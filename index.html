@@ -403,13 +403,26 @@ function attack(){if(!running||attackCd>0||dash)return;sendNetEvent("attack");co
 function genjiShuriken(){
  camera.updateMatrixWorld(true);
  const f=camera.getWorldDirection(new THREE.Vector3()).normalize(),right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion).normalize(),origin=camera.position.clone().addScaledVector(f,.7);
- // 실제 조준선과 로봇 모델의 교차를 즉시 판정해 피해 적용
- const ray=new THREE.Raycaster(camera.position.clone(),f,0,70);
- const intersections=ray.intersectObjects(targets.filter(t=>t.userData.alive),true);
- if(intersections.length){
-  let obj=intersections[0].object,bot=null;
-  while(obj&&!bot){bot=targets.find(t=>t===obj);obj=obj.parent}
-  if(bot&&bot.userData.alive){hitBot(bot,ultTime>0?55:28,origin,0,0,0);spawnBurst(intersections[0].point,0x58f29a,16,4);toast('명중! 28 피해');}
+ // 조준선과 로봇의 충돌을 모델 중심점 기준으로 판정한다.
+ // 작은 부품 메시에 레이캐스터가 빗나가도 몸통을 겨냥하면 명중한다.
+ let best=null,bestAlong=Infinity,bestPoint=null;
+ for(const t of targets){
+  if(!t.userData.alive)continue;
+  const center=t.position.clone().add(new THREE.Vector3(0,1.15,0));
+  const to=center.clone().sub(camera.position);
+  const along=to.dot(f);
+  if(along<0||along>70)continue;
+  const point=camera.position.clone().addScaledVector(f,along);
+  const dist=center.distanceTo(point);
+  if(dist<1.15&&along<bestAlong){best=t;bestAlong=along;bestPoint=point;}
+ }
+ if(best){
+  const dealt=ultTime>0?55:28;
+  hitBot(best,dealt,origin,0,0,0);
+  const impact=best.position.clone().add(new THREE.Vector3(0,1.15,0));
+  spawnBurst(impact,0x58f29a,20,4);
+  ring(impact,0xbaffd5,.18,.85,.16,true);
+  toast('명중! '+dealt+' 피해');
  }
  const offsets=ultTime>0?[0]:[-.045,0,.045];
  offsets.forEach((off)=>{const dir=f.clone().addScaledVector(right,off).normalize();const g=new THREE.Group();const mat=new THREE.MeshStandardMaterial({color:0xd5e2e5,metalness:.96,roughness:.14,emissive:0x145b36,emissiveIntensity:.85});
