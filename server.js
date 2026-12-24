@@ -1,8 +1,14 @@
 // HERO STRIKE 3D - lightweight 3v3 WebSocket relay server
 // Node.js 20+ | npm install | npm start
+const http = require('http');
 const { WebSocketServer, WebSocket } = require('ws');
 const PORT = process.env.PORT || 3000;
-const wss = new WebSocketServer({ port: PORT });
+const httpServer = http.createServer((req, res) => {
+  res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
+  res.end(req.url === '/health' ? 'ok' : 'HERO STRIKE 3D WebSocket server online');
+});
+const wss = new WebSocketServer({ server: httpServer });
+httpServer.listen(PORT, () => console.log(`HERO STRIKE 3D server listening on ${PORT}`));
 const waiting = [];
 const rooms = new Map();
 let nextId = 1;
