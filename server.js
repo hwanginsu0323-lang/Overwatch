@@ -33,19 +33,22 @@ function maxHpFor(hero){return hero==='granite'||hero==='titan'?300:hero==='volt
 function publicPlayer(p){return {playerId:p.id,team:p.team,hero:p.hero,position:p.position,yaw:p.yaw,hp:p.hp,maxHp:maxHpFor(p.hero),kills:p.kills,deaths:p.deaths,ult:p.ult,alive:p.alive};}
 function roomSnapshot(room){return room.players.map(publicPlayer);}
 function makeMatches() {
-  while (waiting.length >= 6) {
-    const group = waiting.splice(0, 6);
-    const room = { id: Math.random().toString(36).slice(2, 9).toUpperCase(), players: [] };
-    group.forEach((p, i) => {
-      const team=i<3?0:1;
-      const player = { ws:p.ws,id:p.id,team,hero:p.hero||'frost',position:{x:team===0?-4+i*2:4-(i-3)*2,z:team===0?7:-7},yaw:team===0?0:Math.PI,hp:maxHpFor(p.hero),ult:0,kills:0,deaths:0,alive:true,lastAction:{},lastState:Date.now(),respawnAt:0 };
-      room.players.push(player); p.ws.roomId = room.id; p.ws.playerId = p.id; p.ws.team = player.team;
-    });
-    rooms.set(room.id, room);
-    room.players.forEach(p => send(p.ws, {
-      type: 'match', room: room.id, playerId: p.id, team: p.team,
-      players: roomSnapshot(room)
-    }));
+  for (const size of [1,2,3]) {
+    while (waiting.filter(p => p.mode === size).length >= size*2) {
+      const group=[];
+      for(let i=waiting.length-1;i>=0&&group.length<size*2;i--) {
+        if(waiting[i].mode===size) group.unshift(waiting.splice(i,1)[0]);
+      }
+      if(group.length!==size*2)break;
+      const room = { id: Math.random().toString(36).slice(2, 9).toUpperCase(), size, players: [] };
+      group.forEach((p, i) => {
+        const team=Math.floor(i/size),slot=i%size,x=(slot-(size-1)/2)*3.2;
+        const player = { ws:p.ws,id:p.id,team,hero:p.hero||'frost',position:{x,z:team===0?7:-7},yaw:team===0?0:Math.PI,hp:maxHpFor(p.hero),ult:0,kills:0,deaths:0,alive:true,lastAction:{},lastState:Date.now(),respawnAt:0 };
+        room.players.push(player); p.ws.roomId = room.id; p.ws.playerId = p.id; p.ws.team = player.team;
+      });
+      rooms.set(room.id, room);
+      room.players.forEach(p => send(p.ws, { type:'match', room:room.id, size, playerId:p.id, team:p.team, players:roomSnapshot(room) }));
+    }
   }
 }
 wss.on('connection', ws => {
@@ -55,8 +58,9 @@ wss.on('connection', ws => {
     if (m.type === 'queue') {
       if (ws.roomId) return;
       removeFromQueue(ws);
-      waiting.push({ ws, id: ws.id, hero: String(m.hero || 'frost').slice(0, 16) });
-      send(ws, { type: 'queued', waiting: waiting.length });
+      const mode=[1,2,3].includes(Number(m.mode))?Number(m.mode):3;
+      waiting.push({ ws, id: ws.id, hero: String(m.hero || 'frost').slice(0, 16), mode });
+      send(ws, { type: 'queued', waiting: waiting.filter(p=>p.mode===mode).length, mode });
       makeMatches();
     } else if (m.type === 'cancel') {
       removeFromQueue(ws); send(ws, { type: 'error', message: '매칭 대기열에서 나왔습니다.' });
