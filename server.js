@@ -75,10 +75,10 @@ wss.on('connection', ws => {
       const p=room.players.find(x=>x.ws===ws);if(!p||!p.alive)return;
       const configs={
         attack:{damage:{frost:22,titan:28,genji:18,volt:32},range:{frost:4.2,titan:3.8,genji:32,volt:55},cd:{frost:330,titan:430,genji:260,volt:280},cone:.48},
-        skill1:{damage:{frost:34,titan:38,genji:30,volt:48},range:{frost:7,titan:5,genji:18,volt:12},cd:{frost:2500,titan:3000,genji:2200,volt:6000},cone:.72},
+        skill1:{damage:{frost:34,titan:38,genji:30,volt:0},range:{frost:7,titan:5,genji:18,volt:0},cd:{frost:2500,titan:3000,genji:2200,volt:6000},cone:.72},
         skill2:{damage:{frost:25,titan:32,genji:0,volt:0},range:{frost:5.5,titan:5,genji:0,volt:0},cd:{frost:3500,titan:4200,genji:2800,volt:9000},cone:.9},
-        skill3:{damage:{frost:28,titan:30,genji:26,volt:0},range:{frost:6,titan:6,genji:10,volt:8},cd:{frost:4000,titan:4500,genji:3500,volt:7000},cone:.8},
-        ult:{damage:{frost:58,titan:65,genji:62,volt:22},range:{frost:8,titan:7,genji:8,volt:7.5},cd:{frost:18000,titan:20000,genji:18000,volt:18000},cone:1.05}
+        skill3:{damage:{frost:28,titan:30,genji:26,volt:62},range:{frost:6,titan:6,genji:10,volt:5.2},cd:{frost:4000,titan:4500,genji:3500,volt:7000},cone:.8},
+        ult:{damage:{frost:58,titan:65,genji:62,volt:18},range:{frost:8,titan:7,genji:8,volt:7},cd:{frost:18000,titan:20000,genji:18000,volt:18000},cone:1.05}
       };
       let c=configs[m.action];if(!c)return;
       if(m.action==='attack'&&p.hero==='genji'&&m.ultActive)c={damage:{genji:78},range:{genji:5.5},cd:{genji:330},cone:.9};
