@@ -433,8 +433,8 @@ function ultimate(){sendNetEvent("ult");if(!running||ult<100)return;ult=0;ultTim
 }
 function choose(type){
  chosen=type;
- const mobileNames=type==='genji'?['표창','질풍참','튕겨내기','사이보그 도약','용검']:type==='titan'?['공격','사슬 해머','철벽 방어','반동 도약','중력 붕괴']:['공격','빙결 사격','빙벽','질주','빙하 폭풍'];
- document.querySelectorAll('#mobile [data-act]').forEach((b,i)=>{b.textContent=mobileNames[i]||b.textContent;});$('pickFrost').classList.toggle('active',type==='frost');$('pickTitan').classList.toggle('active',type==='titan');$('pickGenji').classList.toggle('active',type==='genji');
+ const mobileNames=type==='genji'?{attack:'표창',skill1:'질풍참',skill2:'튕겨내기',skill3:'사이보그 도약',ult:'용검'}:type==='titan'?{attack:'공격',skill1:'사슬 해머',skill2:'철벽 방어',skill3:'반동 도약',ult:'중력 붕괴'}:{attack:'공격',skill1:'빙결 사격',skill2:'빙벽',skill3:'질주',ult:'빙하 폭풍'};
+ document.querySelectorAll('#mobile [data-act]').forEach(b=>{b.textContent=mobileNames[b.dataset.act]||b.textContent;});$('pickFrost').classList.toggle('active',type==='frost');$('pickTitan').classList.toggle('active',type==='titan');$('pickGenji').classList.toggle('active',type==='genji');
 }
 function start(){
  $('menu').style.display='none';$('hud').style.display='block';$('help').style.display=innerWidth>700?'block':'none';running=true;hp=chosen==='frost'?200:chosen==='genji'?200:300;ult=0;kills=0;equip=1;castT=0;shieldTime=0;genjiComboPhase=0;genjiDeflectPulse=0;genjiDrawT=0;dash=null;pend=null;iframe=0;combo=0;slideT=0;waves.forEach(w=>scene.remove(w.g));waves=[];if(aura){scene.remove(aura);aura=null}if(chain){scene.remove(chain.head);scene.remove(chain.link);chain=null}if(zone){scene.remove(zone.dome);scene.remove(zone.core);zone.rocks.forEach(o=>scene.remove(o.r));zone=null}skillCd=[0,0,0];ultTime=0;
