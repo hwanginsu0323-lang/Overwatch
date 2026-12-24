@@ -672,7 +672,7 @@ const mobileActionHandlers={mobileAttack:attack,mobileSkill1:skill1,mobileSkill2
 window.addEventListener('error',e=>{
  const box=document.createElement('div');
  box.style.cssText='position:fixed;z-index:99999;inset:0;background:#160d0d;color:white;padding:20px;font:15px/1.6 monospace;overflow:auto;white-space:pre-wrap';
- box.textContent='JAVASCRIPT ERROR\n'+(e.message||'알 수 없는 오류')+'\n파일: '+(e.filename||'')+'\n줄 번호: '+e.lineno;
+ box.textContent='JAVASCRIPT ERROR\n'+(e.message||'알 수 없는 오류')+'\n파일: '+(e.filename||'')+'\n줄 번호: '+e.lineno+'\n상세: '+(e.error&&e.error.stack?e.error.stack:'브라우저가 오류 상세를 숨겼습니다.');
  document.body.appendChild(box);
 });
 window.addEventListener('unhandledrejection',e=>{
