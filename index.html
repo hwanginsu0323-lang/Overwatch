@@ -78,7 +78,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
   <button class="btn" id="play">전투 시작</button>
   <button class="btn secondary" id="how">조작법</button>
   <button class="btn secondary" id="onlineBtn">온라인 3대3</button>
-  <div id="onlinePanel"><b>온라인 매치메이킹 · 3대3</b><input id="serverUrl" placeholder="서버 주소 (예: wss://your-server.example)" autocomplete="url"><button class="btn" id="queueBtn">빠른 매칭 참가</button><button class="btn secondary" id="cancelQueue">취소</button><div id="onlineStatus">서버 주소를 입력한 뒤 매칭을 시작하세요.</div></div>
+  <div id="onlinePanel"><b>온라인 매치메이킹 · 3대3</b><input id="serverUrl" value="wss://overwatch-p3w4.onrender.com" placeholder="서버 주소 (예: wss://your-server.example)" autocomplete="url"><button class="btn" id="queueBtn">빠른 매칭 참가</button><button class="btn secondary" id="cancelQueue">취소</button><div id="onlineStatus">서버 주소를 입력한 뒤 매칭을 시작하세요.</div></div>
   <div class="sub" id="instructions" style="display:none;font-size:13px">PC: 1인칭 시점 / WASD 이동 / 마우스 시점 / 클릭 공격 / Shift 스킬 / E 보조 스킬 / Q 궁극기 / F 이동기<br>모바일: 왼쪽 패드 이동, 화면 오른쪽 드래그로 시점 조절, 공격·스킬 버튼</div>
  </div>
 </div>
@@ -301,7 +301,7 @@ function updateRemotePlayer(p){let r=remotePlayers.get(p.playerId);if(!r){addRem
 function removeRemotePlayer(id){const r=remotePlayers.get(id);if(r){scene.remove(r.group);remotePlayers.delete(id)}}
 function clearRemotePlayers(){for(const id of remotePlayers.keys())removeRemotePlayer(id)}
 function showRemoteEvent(m){const r=remotePlayers.get(m.playerId);if(!r)return;r.group.scale.set(1.15,1.08,1.15);setTimeout(()=>{if(r.group)r.group.scale.set(1,1,1)},130);}
-function sendNetEvent(action){if(netMode&&player)netSend({type:'event',action,hero:chosen});}
+function sendNetEvent(action){if(netMode&&player)netSend({type:'event',action,hero:chosen,ultActive:ultTime>0});}
 function applyNetHit(m){if(m.targetId===netPlayerId){hp=Math.max(0,m.hp);toast(m.killed?'전투 불능! 3.5초 후 부활':'피격! -'+m.damage+' HP');if(m.killed){player.position.set(0,0,netTeam===0?7:-7);}}const r=remotePlayers.get(m.targetId);if(r){r.data.hp=m.hp;r.group.userData.hp=m.hp;if(m.killed){r.group.visible=false;}}if(m.attackerId===netPlayerId&&Number.isFinite(m.attackerUlt))ult=m.attackerUlt;}
 function applyNetRespawn(m){if(m.playerId===netPlayerId){hp=m.hp||200;player.position.set(m.position?.x||0,0,m.position?.z||(netTeam===0?7:-7));toast('전투 복귀!');}else{const r=remotePlayers.get(m.playerId);if(r){r.group.visible=true;r.group.position.set(m.position?.x||0,0,m.position?.z||0);r.data.hp=m.hp;}}}
 function cancelOnline(){onlineQueued=false;netSend({type:'cancel'});if(net){net.close();net=null}netStatus('매칭이 취소됐습니다.');}
@@ -460,7 +460,7 @@ function choose(type){
 }
 function start(){
  $('menu').style.display='none';$('hud').style.display='block';$('help').style.display=innerWidth>700?'block':'none';running=true;hp=chosen==='frost'?200:chosen==='genji'?200:300;ult=0;kills=0;equip=1;castT=0;shieldTime=0;genjiComboPhase=0;genjiDeflectPulse=0;genjiDrawT=0;dash=null;pend=null;iframe=0;combo=0;slideT=0;waves.forEach(w=>scene.remove(w.g));waves=[];if(aura){scene.remove(aura);aura=null}if(chain){scene.remove(chain.head);scene.remove(chain.link);chain=null}if(zone){scene.remove(zone.dome);scene.remove(zone.core);zone.rocks.forEach(o=>scene.remove(o.r));zone=null}skillCd=[0,0,0];ultTime=0;
- if(player){scene.remove(player);player=makeHero(chosen);player.position.set(0,0,8);player.visible=false;makeViewModel(chosen);targets.forEach(t=>{t.userData.hp=100;t.userData.bar.scale.x=1;t.userData.alive=true;t.visible=true})}
+ if(player){scene.remove(player);player=makeHero(chosen);player.position.set(0,0,8);player.visible=false;makeViewModel(chosen);targets.forEach(t=>{t.userData.hp=100;t.userData.bar.scale.x=1;t.userData.alive=!netMode;t.visible=!netMode})}
  $('heroName').textContent=chosen==='frost'?'BOREAS':chosen==='genji'?'GENJI':'GRANITE';
  $('skillbar').innerHTML=chosen==='frost'?'<div class="skill"><b>SHIFT</b>빙결 돌진</div><div class="skill"><b>E</b>서리 방벽</div><div class="skill"><b>Q</b>설원 폭풍</div><div class=\"skill\"><b>F</b>빙판 활주</div>':chosen==='genji'?'<div class="skill"><b>SHIFT</b>질풍참</div><div class="skill"><b>E</b>튕겨내기</div><div class="skill"><b>Q</b>용검</div><div class=\"skill\"><b>F</b>환영 강습</div>':'<div class="skill"><b>SHIFT</b>사슬 해머</div><div class="skill"><b>E</b>철벽 방어</div><div class="skill"><b>Q</b>중력 붕괴</div><div class=\"skill\"><b>F</b>반동 도약</div>'; 
  if(innerWidth>700)renderer.domElement.requestPointerLock?.();
