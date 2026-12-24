@@ -307,8 +307,9 @@ function cancelOnline(){onlineQueued=false;netSend({type:'cancel'});if(net){net.
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x91a7b9);scene.fog=new THREE.Fog(0x91a7b9,35,95);
  camera=new THREE.PerspectiveCamera(82,innerWidth/innerHeight,.05,180);camera.rotation.order='YXZ';scene.add(camera);
- try {
-  const isMobile=matchMedia('(max-width:700px), (pointer:coarse)').matches;
+ const isMobile=matchMedia('(max-width:700px), (pointer:coarse)').matches;
+try {
+  
  renderer=new THREE.WebGLRenderer({antialias:!isMobile,alpha:false,powerPreference:'high-performance'});
  } catch(err) {
   const msg=document.createElement('div');
