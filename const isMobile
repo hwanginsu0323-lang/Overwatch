@@ -483,7 +483,23 @@ $('pickFrost').onclick=()=>choose('frost');$('pickTitan').onclick=()=>choose('ti
 $('onlineBtn').onclick=()=>{$('onlinePanel').style.display=$('onlinePanel').style.display==='block'?'none':'block'};$('queueBtn').onclick=connectOnline;$('cancelQueue').onclick=cancelOnline;
 $('how').onclick=()=>{$('instructions').style.display=$('instructions').style.display==='none'?'block':'none'};
 document.querySelectorAll('[data-act]').forEach(b=>{b.addEventListener('contextmenu',e=>e.preventDefault());let act=()=>{let a=b.dataset.act;if(a==='attack')attack();if(a==='skill1')skill1();if(a==='skill2')skill2();if(a==='skill3')skill3();if(a==='ult')ultimate()};b.addEventListener('pointerdown',e=>{e.preventDefault();act()})});
-init();
+window.addEventListener('error',e=>{
+ const box=document.createElement('div');
+ box.style.cssText='position:fixed;z-index:99999;inset:0;background:#160d0d;color:white;padding:20px;font:15px/1.6 monospace;overflow:auto;white-space:pre-wrap';
+ box.textContent='JAVASCRIPT ERROR\n'+(e.message||'알 수 없는 오류')+'\n파일: '+(e.filename||'')+'\n줄 번호: '+e.lineno;
+ document.body.appendChild(box);
+});
+window.addEventListener('unhandledrejection',e=>{
+ const box=document.createElement('div');
+ box.style.cssText='position:fixed;z-index:99999;inset:0;background:#160d0d;color:white;padding:20px;font:15px/1.6 monospace;overflow:auto';
+ box.textContent='PROMISE ERROR\n'+e.reason;
+ document.body.appendChild(box);
+});
+try{
+ init();
+}catch(e){
+ document.body.innerHTML='<pre style="color:white;background:#160d0d;padding:20px;white-space:pre-wrap">INIT ERROR\n'+e.stack+'</pre>';
+}
 let pad=$('pad'),stick=$('stick'),active=false,cx=0,cy=0,lookTouch=null,lx=0,ly=0;
  renderer.domElement.addEventListener('pointerdown',e=>{if(!running||innerWidth>700||e.clientX<innerWidth*.38||e.target.closest('#mobile'))return;lookTouch=e.pointerId;lx=e.clientX;ly=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
  renderer.domElement.addEventListener('pointermove',e=>{if(lookTouch!==e.pointerId)return;let dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;const sens=innerWidth<390?.0085:.0072;yaw-=dx*sens;swayX+=dx*.5;swayY+=dy*.5;pitch=THREE.MathUtils.clamp(pitch-dy*sens*.82,-.95,.95);});
