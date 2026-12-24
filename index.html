@@ -116,7 +116,7 @@ function makeHero(type){
   // Signature chest reactor, layered shoulder shells and exposed power spine
   const reactor=new THREE.Mesh(new THREE.TorusGeometry(.22,.055,8,28),cyan);reactor.position.set(0,1.43,-.245);g.add(reactor);
   const reactorCore=new THREE.Mesh(new THREE.IcosahedronGeometry(.14,1),new THREE.MeshBasicMaterial({color:0xeaffff}));reactorCore.position.set(0,1.43,-.27);g.add(reactorCore);
-  const chest=new THREE.Mesh(new THREE.OctahedronGeometry(.43,.1),white);chest.scale.set(1,.72,.24);chest.position.set(0,1.48,-.19);g.add(chest);
+  const chest=new THREE.Mesh(new THREE.OctahedronGeometry(.43,0),white);chest.scale.set(1,.72,.24);chest.position.set(0,1.48,-.19);g.add(chest);
   for(let side of [-1,1]){
    const shoulder=new THREE.Mesh(new THREE.DodecahedronGeometry(.29,1),white);shoulder.scale.set(1.25,.72,1);shoulder.position.set(side*.57,1.88,-.02);g.add(shoulder);
    const shoulderCore=new THREE.Mesh(new THREE.TorusGeometry(.13,.028,6,18),cyan);shoulderCore.position.set(side*.59,1.9,-.2);g.add(shoulderCore);
