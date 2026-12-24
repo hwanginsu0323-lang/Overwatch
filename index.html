@@ -79,7 +79,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
   <button class="btn" id="play">전투 시작</button>
   <button class="btn secondary" id="how">조작법</button>
   <button class="btn secondary" id="onlineBtn">온라인 3대3</button>
-  <div id="onlinePanel"><b>온라인 매치메이킹 · 3대3</b><input id="serverUrl" value="wss://overwatch-p3w4.onrender.com" placeholder="서버 주소 (예: wss://your-server.example)" autocomplete="url"><button class="btn" id="queueBtn">빠른 매칭 참가</button><button class="btn secondary" id="cancelQueue">취소</button><div id="onlineStatus">서버 주소를 입력한 뒤 매칭을 시작하세요.</div></div>
+  <div id="onlinePanel"><b>온라인 매치메이킹</b><label for="modeSelect" style="display:block;margin-top:10px;font-size:13px;color:#d6e0ec">게임 모드</label><select id="modeSelect" style="width:100%;padding:11px;margin:6px 0;background:#101d30;color:#fff;border:1px solid #718198"><option value="1">1대1 개인전</option><option value="2">2대2 팀전</option><option value="3" selected>3대3 팀전</option></select><input id="serverUrl" value="wss://overwatch-p3w4.onrender.com" placeholder="서버 주소 (예: wss://your-server.example)" autocomplete="url"><button class="btn" id="queueBtn">빠른 매칭 참가</button><button class="btn secondary" id="cancelQueue">취소</button><div id="onlineStatus">모드를 선택하고 매칭을 시작하세요.</div></div>
   <div class="sub" id="instructions" style="display:none;font-size:13px">PC: 1인칭 시점 / WASD 이동 / 마우스 시점 / 클릭 공격 / Shift 스킬 / E 보조 스킬 / Q 궁극기 / F 이동기<br>모바일: 왼쪽 패드 이동, 화면 오른쪽 드래그로 시점 조절, 공격·스킬 버튼</div>
  </div>
 </div>
@@ -101,7 +101,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 const $=id=>document.getElementById(id);
 function addUlt(n){if(ultTime>0)return;ult=Math.min(100,ult+n);}
 let shake=0,jump=0,equip=0,castT=0,castK='',genjiDrawT=0,genjiDashRoll=0,genjiComboPhase=0,genjiDeflectPulse=0,bladeG,dagG,hamG,barrier,shurikenG,swingDir=1,dash=null,lunge=0,pend=null,iframe=0,hitstop=0,combo=0,lastAtk=0,ultTick=0,swayX=0,swayY=0,attackDur=.36,waves=[],anim=[],aura=null,ac=null,slideT=0,slowT=0,bolts=[],chain=null,zone=null,fovP=0,jumpH=2.2,jumpRate=2,kills=0,chosen='frost',running=false,scene,camera,renderer,clock,player,weapon,viewModel,targets=[],keys={},yaw=0,pitch=0,hp=200,ult=0,attackCd=0,skillCd=[0,0,0],ultTime=0,shieldTime=0,moveVec={x:0,z:0},lastToast=0,attackAnim=0,fx=[];
-let net=null,netMode=false,netPlayerId=null,netRoom=null,netTeam=null,remotePlayers=new Map(),netSendAt=0,onlineQueued=false;
+let net=null,netMode=false,netPlayerId=null,netRoom=null,netTeam=null,netSize=3,remotePlayers=new Map(),netSendAt=0,onlineQueued=false;
 let voltNodes=[],voltLink=null,voltFieldTick=0,voltFieldTime=0,voltUltActive=0,voltFieldActive=false,voltUltFx=null;
 const bladeMat=new THREE.MeshStandardMaterial({color:0xe8f7ff,metalness:.9,roughness:.16,emissive:0x1b3545,emissiveIntensity:.35}),glowBladeMat=new THREE.MeshStandardMaterial({color:0x5ad8ff,emissive:0x1aa6e6,emissiveIntensity:2,metalness:.8});
 const mats={navy:new THREE.MeshStandardMaterial({color:0x17263b,roughness:.8}),dark:new THREE.MeshStandardMaterial({color:0x101722,metalness:.35,roughness:.45}),steel:new THREE.MeshStandardMaterial({color:0x9eabb9,metalness:.75,roughness:.28}),green:new THREE.MeshStandardMaterial({color:0x5ad8ff,metalness:.25}),orange:new THREE.MeshStandardMaterial({color:0xf2a13a,metalness:.25}),red:new THREE.MeshStandardMaterial({color:0xd64c55}),white:new THREE.MeshStandardMaterial({color:0xe3e9ef})};
@@ -329,13 +329,13 @@ function netSend(data){if(net&&net.readyState===WebSocket.OPEN)net.send(JSON.str
 function connectOnline(){
  const url=$('serverUrl').value.trim();if(!url){netStatus('먼저 배포한 멀티플레이 서버의 주소를 입력하세요.');return}
  if(!/^wss?:\/\//i.test(url)){netStatus('주소는 wss:// 또는 ws:// 로 시작해야 합니다.');return}
- if(net&&net.readyState===WebSocket.OPEN){netSend({type:'queue',hero:chosen});netStatus('3대3 상대를 찾는 중...');onlineQueued=true;return}
+ if(net&&net.readyState===WebSocket.OPEN){const n=Number($('modeSelect').value);netSend({type:'queue',hero:chosen,mode:n});netStatus(n+'대'+n+' 매칭 상대를 찾는 중...');onlineQueued=true;return}
  netStatus('서버에 연결하는 중...');
  try{net=new WebSocket(url)}catch(e){netStatus('서버 주소를 확인해 주세요.');return}
- net.onopen=()=>{netSend({type:'queue',hero:chosen});netStatus('서버 연결 완료 · 3대3 매칭 대기 중...');onlineQueued=true};
+ net.onopen=()=>{const n=Number($('modeSelect').value);netSend({type:'queue',hero:chosen,mode:n});netStatus('서버 연결 완료 · '+n+'대'+n+' 매칭 대기 중...');onlineQueued=true};
  net.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
   if(m.type==='queued')netStatus('대기열 참가 완료 · '+m.waiting+'명 대기 중');
-  if(m.type==='match'){netRoom=m.room;netPlayerId=m.playerId;netTeam=m.team;netMode=true;onlineQueued=false;netStatus('매칭 성공! 전투에 입장합니다.');$('onlinePanel').style.display='none';$('menu').style.display='none';start();const me=(m.players||[]).find(p=>p.playerId===netPlayerId);if(me){player.position.set(me.position.x,0,me.position.z);hp=me.hp||200;} $('teamHud').style.display='block';updateTeamHud(m.players||[]);(m.players||[]).forEach(addRemotePlayer);}
+  if(m.type==='match'){netRoom=m.room;netPlayerId=m.playerId;netTeam=m.team;netSize=m.size||Number($('modeSelect').value)||3;netMode=true;onlineQueued=false;netStatus('매칭 성공! 전투에 입장합니다.');$('onlinePanel').style.display='none';$('menu').style.display='none';start();const me=(m.players||[]).find(p=>p.playerId===netPlayerId);if(me){player.position.set(me.position.x,0,me.position.z);hp=me.hp||200;} $('teamHud').style.display='block';updateTeamHud(m.players||[]);(m.players||[]).forEach(addRemotePlayer);}
   if(m.type==='state'){if(m.playerId!==netPlayerId)updateRemotePlayer(m)}
   if(m.type==='combat'){if(m.playerId!==netPlayerId)showRemoteEvent(m)}
   if(m.type==='hit'){applyNetHit(m)}
@@ -348,7 +348,7 @@ function connectOnline(){
  net.onerror=()=>netStatus('서버 연결에 실패했습니다. 서버 실행 및 주소를 확인하세요.');
  net.onclose=()=>{netStatus('서버 연결이 종료됐습니다.');netMode=false;netRoom=null;clearRemotePlayers()};
 }
-function updateTeamHud(players){const allies=players.filter(p=>p.team===netTeam).length,enemies=players.length-allies;const rows=players.map(p=>{const mine=p.playerId===netPlayerId;return `<div style="display:flex;justify-content:space-between;gap:8px;color:${p.team===netTeam?'#75c9ff':'#ff8585'};opacity:${p.alive===false?.55:1}"><span>${p.team===netTeam?'아군':'적'} ${p.hero||''}${mine?' (나)':''}</span><span>${p.hp??'—'} HP · ${p.kills||0}킬</span></div>`}).join('');$('teamHud').innerHTML=`ONLINE 3v3 · ${netTeam===0?'BLUE':'RED'}<br>아군 ${allies}/3 · 상대 ${enemies}/3<div style="margin-top:5px;font-size:11px;line-height:1.55">${rows}</div>`;}
+function updateTeamHud(players){const allies=players.filter(p=>p.team===netTeam).length,enemies=players.length-allies;const rows=players.map(p=>{const mine=p.playerId===netPlayerId;return `<div style="display:flex;justify-content:space-between;gap:8px;color:${p.team===netTeam?'#75c9ff':'#ff8585'};opacity:${p.alive===false?.55:1}"><span>${p.team===netTeam?'아군':'적'} ${p.hero||''}${mine?' (나)':''}</span><span>${p.hp??'—'} HP · ${p.kills||0}킬</span></div>`}).join('');$('teamHud').innerHTML=`ONLINE ${netSize}v${netSize} · ${netTeam===0?'BLUE':'RED'}<br>아군 ${allies}/${netSize} · 상대 ${enemies}/${netSize}<div style="margin-top:5px;font-size:11px;line-height:1.55">${rows}</div>`;}
 function addRemotePlayer(p){if(!scene||p.playerId===netPlayerId||remotePlayers.has(p.playerId))return;const g=new THREE.Group();const color=p.team===netTeam?0x46b8ff:0xff6262;const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,1.05,4,8),new THREE.MeshStandardMaterial({color,metalness:.35,roughness:.45}));body.position.y=1.05;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),new THREE.MeshStandardMaterial({color:0xd9e6f2}));head.position.y=1.85;g.add(head);const ring=new THREE.Mesh(new THREE.TorusGeometry(.48,.035,6,18),new THREE.MeshBasicMaterial({color}));ring.rotation.x=Math.PI/2;ring.position.y=.08;g.add(ring);scene.add(g);remotePlayers.set(p.playerId,{group:g,data:p,lastSeen:performance.now()});updateRemotePlayer(p);}
 function updateRemotePlayer(p){let r=remotePlayers.get(p.playerId);if(!r){addRemotePlayer(p);r=remotePlayers.get(p.playerId);if(!r)return}r.data=p;r.lastSeen=performance.now();r.group.visible=p.alive!==false;if(p.position){r.group.position.set(p.position.x||0,0,p.position.z||0);r.group.rotation.y=p.yaw||0}}
 function removeRemotePlayer(id){const r=remotePlayers.get(id);if(r){scene.remove(r.group);remotePlayers.delete(id)}}
