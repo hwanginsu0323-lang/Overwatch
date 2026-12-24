@@ -1,0 +1,10 @@
+{
+  "name": "hero-strike-3d-online-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WebSocket matchmaking relay for HERO STRIKE 3D 3v3",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "^8.18.0" }
+}
