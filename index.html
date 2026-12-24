@@ -449,43 +449,107 @@ function titanHit(cc){const f=forward(),P=player.position;
  ring(c.clone().setY(.05),0xffa13a,.3,8,.4);ring(c.clone().setY(.05),0xffd08a,.2,5,.3);spawnBurst(c.clone().setY(.4),0xffa13a,22,5);debris(c,16,0xffa13a,6);cracks(c,3.5,0xffd08a);shootWave(0xffa13a,35,16,true);fovP=10;shake=n?1:.6;hitstop=n?.12:.05;sfx(60,.4,'sawtooth',.25,.4)}
 function landFx(kind){const big=kind==='ult',r=big?9:4,P=player.position.clone();targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(P)<r)hitBot(t,big?100:40,P,big?2.5:1.5,big?1.5:.8,0)});spawnBurst(P.clone().setY(.4),big?0xff762b:0xffa13a,big?65:35,big?10:7);[0,120,240].slice(0,big?3:2).forEach((d,i)=>setTimeout(()=>ring(P.clone().setY(.05),0xffa13a,.5,big?10-i*2:8-i*2,.6),d));if(big){debris(P,40,0xffa13a,9);cracks(P,10,0xffd08a);spikes(P,18,8,0x8a5a2a,2.2);flash('#ffe2b0');fovP=14;setTimeout(()=>{if(running){targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(P)<11)hitBot(t,40,P,2,.5,0)});ring(P.clone().setY(.05),0xffd08a,.5,12,.6);shake=1}},450)}else{debris(P,14,0xffa13a,5);cracks(P,4,0xffd08a)}sfx(70,.5,'sawtooth',.25,.3);shake=big?1.6:.9;hitstop=.07}
 function attack(){if(!running||attackCd>0||dash)return;sendNetEvent("attack");const fr=chosen==='frost',now=performance.now();
- if(chosen==='volt'){attackCd=.34;attackDur=.32;attackAnim=1;combo=combo%2+1;castT=.22;castK='throw';voltAttack();return}
+ if(chosen==='volt'){attackCd=.19;attackDur=.2;attackAnim=1;combo=combo%2+1;castT=.16;castK='zap';voltAttack();return}
  if(chosen==='genji'){attackCd=ultTime>0?.34:.42;attackDur=ultTime>0?.34:.27;attackAnim=1;combo=combo%3+1;genjiComboPhase=combo;castT=ultTime>0?.28:.22;castK=ultTime>0?'slash':'throw';if(ultTime>0){lunge=combo===3?10:7;hitstop=.045;genjiMelee()}else genjiShuriken();sfx(ultTime>0?220:620,ultTime>0?.16:.09,ultTime>0?'sawtooth':'triangle',.09,ultTime>0?1.8:.55);swingFx();return}combo=now-lastAtk<900?combo%3+1:1;lastAtk=now;sfx(300,.12,'sawtooth',.06,.4);
  if(fr){const fin=combo===3;const U=ultTime>0;attackCd=fin?(U?.35:.6):(U?.2:.34);attackDur=fin?(U?.32:.5):(U?.22:.36);attackAnim=1;lunge=fin?9:6;pend={t:fin?.2:.11,f:()=>frostHit(fin)}}
  else{const fin=combo===3,cc=combo;attackCd=fin?.8:.45;attackDur=fin?.78:.5;attackAnim=1;lunge=fin?3:5;pend={t:fin?.4:.2,f:()=>titanHit(cc)}}
  swingFx()}
+function createVoltArc(a,b,branches=2){
+ const g=new THREE.Group(),segments=[];
+ const addPath=(points,radius,color,opacity=1)=>{
+  for(let i=0;i<points.length-1;i++){
+   const d=points[i+1].clone().sub(points[i]),len=d.length();
+   const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.45,radius,len,5),new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:false}));
+   mesh.position.copy(points[i]).addScaledVector(d,.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());g.add(mesh);
+  }
+ };
+ const main=[a.clone()];for(let i=1;i<7;i++){const p=a.clone().lerp(b,i/7);p.x+=(Math.random()-.5)*.55;p.y+=(Math.random()-.5)*.55;p.z+=(Math.random()-.5)*.55;main.push(p)}main.push(b.clone());
+ addPath(main,.105,0x25cfff,.62);addPath(main,.035,0xeaffff,1);
+ for(let k=0;k<branches;k++){
+  const idx=2+Math.floor(Math.random()*3),from=main[idx],side=new THREE.Vector3((Math.random()-.5)*1.8,(Math.random()-.2)*1.2,(Math.random()-.5)*1.8),tip=from.clone().add(side);
+  addPath([from,from.clone().lerp(tip,.48).add(new THREE.Vector3(0,.25,0)),tip],.035,0x8af0ff,.9);
+ }
+ scene.add(g);bolts.push({g,l:.13,kind:'arc'});
+}
 function voltAttack(){
  camera.updateMatrixWorld(true);
  const f=camera.getWorldDirection(new THREE.Vector3()).normalize();
- const origin=camera.position.clone().addScaledVector(f,.82).add(new THREE.Vector3(.18,-.12,0));
- const g=new THREE.Group();
- const core=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),new THREE.MeshBasicMaterial({color:0xe7fcff}));
- const shell=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),new THREE.MeshBasicMaterial({color:0x25cfff,transparent:true,opacity:.28}));
- const halo=new THREE.Mesh(new THREE.TorusGeometry(.2,.025,6,18),new THREE.MeshBasicMaterial({color:0x8af0ff}));
- halo.rotation.x=Math.PI/2;g.add(shell,core,halo);g.position.copy(origin);scene.add(g);
- bolts.push({g,dir:f.clone(),l:1.35,kind:'volt',hit:false,trailAt:0});
- part(origin.clone(),new THREE.Vector3(0,.1,0),0x65e6ff,.18,.07);
- sfx(610,.12,'triangle',.075,.55);
+ const origin=camera.position.clone().addScaledVector(f,.72).add(new THREE.Vector3(.18,-.1,0));
+ let best=null,bestAlong=Infinity,aimPoint=null;
+ for(const t of targets){
+  if(!t.userData.alive)continue;
+  const center=t.position.clone().add(new THREE.Vector3(0,1.15,0)),to=center.clone().sub(camera.position),along=to.dot(f);
+  if(along<0||along>34)continue;
+  const closest=camera.position.clone().addScaledVector(f,along);
+  const miss=center.distanceTo(closest);
+  if(miss<1.45&&along<bestAlong){best=t;bestAlong=along;aimPoint=center;}
+ }
+ const end=best?aimPoint:camera.position.clone().addScaledVector(f,27);
+ createVoltArc(origin,end,2);
+ if(best){
+  hitBot(best,17,origin,0,0,0);
+  spawnBurst(aimPoint,0x8af0ff,13,2.8);
+  ring(aimPoint,0x25cfff,.08,.52,.12,true);
+  let next=null,near=3.6;
+  for(const t of targets){if(t===best||!t.userData.alive)continue;const d=t.position.distanceTo(best.position);if(d<near){near=d;next=t}}
+  if(next){const p=next.position.clone().add(new THREE.Vector3(0,1.15,0));createVoltArc(aimPoint,p,1);hitBot(next,8,aimPoint,0,0,0);spawnBurst(p,0x65e6ff,7,1.8)}
+  addUlt(2.5);
+ }
+ part(origin.clone(),new THREE.Vector3(0,.15,0),0x65e6ff,.13,.06);
+ sfx(480+Math.random()*140,.09,'sawtooth',.055,.75);
 }
-
 function startVoltUltimate(){
- if(!voltNodes.length){const f=forward(),base=player.position.clone();const p1=base.clone().addScaledVector(f,6);placeVoltNode();player.position.addScaledVector(f,-12);placeVoltNode();player.position.copy(base);}
- voltUltActive=6;voltFieldActive=true;voltFieldTime=6;voltFieldTick=0;voltNodes.forEach(n=>{n.life=Math.max(n.life,7);spawnBurst(n.pos.clone().setY(.8),0x65e6ff,65,10)});
+ const f=forward(),P=player.position.clone();
+ const aim=P.clone().addScaledVector(f,11);aim.x=THREE.MathUtils.clamp(aim.x,-34,34);aim.z=THREE.MathUtils.clamp(aim.z,-34,34);aim.y=0;
+ // A short warning gives the player a clear target point, then one enormous bolt crashes down.
+ voltUltActive=1.45;voltFieldActive=false;voltFieldTime=0;ultTime=1.45;
  if(voltUltFx){scene.remove(voltUltFx.group);voltUltFx=null}
- const group=new THREE.Group();group.position.copy(player.position);scene.add(group);
- const shell=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),new THREE.MeshBasicMaterial({color:0x25cfff,wireframe:true,transparent:true,opacity:.12,depthWrite:false}));shell.scale.set(11,5.5,11);shell.position.y=2.8;group.add(shell);
- const rings=[];for(let i=0;i<3;i++){const ringMesh=new THREE.Mesh(new THREE.TorusGeometry(7.5+i*.8,.045,8,72),new THREE.MeshBasicMaterial({color:i===1?0xeaffff:0x25cfff,transparent:true,opacity:.9}));ringMesh.rotation.x=Math.PI/2+(i-1)*.28;ringMesh.position.y=.25+i*.55;group.add(ringMesh);rings.push(ringMesh)}
- const crown=new THREE.Mesh(new THREE.CylinderGeometry(.18,.55,7,12,1,true),new THREE.MeshBasicMaterial({color:0x8af0ff,transparent:true,opacity:.24,side:THREE.DoubleSide,depthWrite:false}));crown.position.y=4;group.add(crown);
- voltUltFx={group,shell,rings,crown,tick:0,spin:0};
- flash('#c9f8ff');fovP=19;shake=1.8;slowT=.18;hitstop=.08;banner('VOLT // ZERO POINT');toast('제로 포인트! 전장을 전류 폭풍으로 봉쇄한다');ring(player.position.clone().setY(.08),0x25cfff,.4,18,.8);ring(player.position.clone().setY(.1),0xeaffff,.3,12,.65);spawnBurst(player.position.clone().setY(1.5),0x8af0ff,100,13);
- targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(player.position)<12){hitBot(t,38,player.position,2.2,.45,.8)}});
- sfx(75,.9,'sawtooth',.32,3);setTimeout(()=>{if(running&&chosen==='volt')sfx(920,.18,'triangle',.08,.3)},280);
+ const group=new THREE.Group();group.position.copy(aim);scene.add(group);
+ const warning=new THREE.Mesh(new THREE.RingGeometry(.7,1.05,48),new THREE.MeshBasicMaterial({color:0x65e6ff,side:THREE.DoubleSide,transparent:true,opacity:.95}));
+ warning.rotation.x=-Math.PI/2;warning.position.y=.08;group.add(warning);
+ const inner=new THREE.Mesh(new THREE.CircleGeometry(.72,40),new THREE.MeshBasicMaterial({color:0x25cfff,transparent:true,opacity:.12,side:THREE.DoubleSide}));
+ inner.rotation.x=-Math.PI/2;inner.position.y=.07;group.add(inner);
+ const column=new THREE.Mesh(new THREE.CylinderGeometry(.12,.42,22,12,1,true),new THREE.MeshBasicMaterial({color:0x25cfff,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false}));
+ column.position.y=11;group.add(column);
+ const charge=new THREE.Mesh(new THREE.TorusGeometry(1.3,.045,8,48),new THREE.MeshBasicMaterial({color:0xeaffff,transparent:true,opacity:.9}));
+ charge.rotation.x=-Math.PI/2;charge.position.y=.14;group.add(charge);
+ voltUltFx={group,warning,inner,column,charge,aim:aim.clone(),tick:.72,spin:0,struck:false};
+ banner('VOLT // SKYFALL');toast('천뢰 강하! 번개가 떨어질 지점을 조준했다');flash('#b9f5ff');fovP=12;shake=.65;
+ ring(aim.clone().setY(.1),0x25cfff,.2,3.2,.3,true);sfx(900,.25,'sawtooth',.12,.3);
+}
+function resolveVoltStrike(v){
+ const p=v.aim.clone(),top=p.clone().add(new THREE.Vector3(0,24,0));
+ // Jagged, branching column with a bright central core.
+ const strike=new THREE.Group(),pts=[top.clone()];
+ for(let i=1;i<9;i++){const q=top.clone().lerp(p,i/9);q.x+=(Math.random()-.5)*1.5;q.z+=(Math.random()-.5)*1.5;pts.push(q)}
+ pts.push(p.clone().add(new THREE.Vector3(0,.3,0)));
+ for(let i=0;i<pts.length-1;i++){
+  const d=pts[i+1].clone().sub(pts[i]),len=d.length();
+  const outer=new THREE.Mesh(new THREE.CylinderGeometry(.12,.22,len,6),new THREE.MeshBasicMaterial({color:0x25cfff,transparent:true,opacity:.82,depthWrite:false}));
+  outer.position.copy(pts[i]).addScaledVector(d,.5);outer.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());strike.add(outer);
+  const core=new THREE.Mesh(new THREE.CylinderGeometry(.045,.075,len,5),new THREE.MeshBasicMaterial({color:0xf4ffff,depthWrite:false}));
+  core.position.copy(outer.position);core.quaternion.copy(outer.quaternion);strike.add(core);
+ }
+ for(let b=0;b<5;b++){const from=pts[2+b%5],side=new THREE.Vector3((Math.random()-.5)*4,-2-Math.random()*3,(Math.random()-.5)*4),to=from.clone().add(side),d=to.clone().sub(from),mesh=new THREE.Mesh(new THREE.CylinderGeometry(.035,.07,d.length(),5),new THREE.MeshBasicMaterial({color:0x8af0ff}));mesh.position.copy(from).addScaledVector(d,.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());strike.add(mesh)}
+ scene.add(strike);bolts.push({g:strike,l:.34,kind:'arc'});
+ flash('#eaffff');shake=2.8;fovP=24;slowT=.28;hitstop=.12;
+ spawnBurst(p.clone().setY(.8),0xeaffff,100,12);spawnBurst(p.clone().setY(1.2),0x25cfff,75,10);
+ ring(p.clone().setY(.08),0xffffff,.25,13,.62,true);ring(p.clone().setY(.1),0x25cfff,.18,18,.78,true);
+ for(let i=0;i<8;i++){const a=i*Math.PI/4,end=p.clone().add(new THREE.Vector3(Math.cos(a)*8,.25,Math.sin(a)*8));createVoltArc(p.clone().add(new THREE.Vector3(0,.6,0)),end,0)}
+ targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(p)<8.5){hitBot(t,145,p,3.2,.9,0);spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.2,0)),0x8af0ff,22,5)}});
+ if(voltNodes.length){voltNodes.forEach(n=>{spawnBurst(n.pos.clone().setY(.8),0x65e6ff,18,4);n.life=Math.max(n.life,8)})}
+ sfx(48,.85,'sawtooth',.42,.25);setTimeout(()=>{if(running&&chosen==='volt')sfx(1200,.16,'square',.08,.25)},100);
 }
 function updateVoltUltimate(dt){
- if(!voltUltFx)return;const v=voltUltFx;v.tick-=dt;v.spin+=dt;v.group.position.copy(player.position);v.group.rotation.y=v.spin*.28;v.shell.rotation.y-=dt*.35;v.rings.forEach((r,i)=>{r.rotation.z+=dt*(i%2?1.8:-1.25);r.rotation.x+=dt*(i===1?.45:-.22)});v.crown.scale.set(1+Math.sin(v.spin*8)*.12,1,1);
- if(Math.random()<dt*55){const a=Math.random()*Math.PI*2,r=2+Math.random()*8;part(player.position.clone().add(new THREE.Vector3(Math.cos(a)*r,.4+Math.random()*4,Math.sin(a)*r)),new THREE.Vector3(-Math.sin(a)*2,1,-Math.cos(a)*2),Math.random()<.5?0x25cfff:0xeaffff,.5,.065)}
- if(v.tick<=0){v.tick=.48;const alive=targets.filter(t=>t.userData.alive&&t.position.distanceTo(player.position)<14).sort((a,b)=>a.position.distanceTo(player.position)-b.position.distanceTo(player.position)).slice(0,3);alive.forEach((t,i)=>{const from=new THREE.Vector3(t.position.x,15+Math.random()*5,t.position.z);bolt(from,t.position.clone().add(new THREE.Vector3(0,1.15,0)),0xeaffff);hitBot(t,27,player.position,1.35,.22,.65);spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.2,0)),0x8af0ff,18,4);ring(t.position.clone().setY(.08),0x25cfff,.2,3.2,.28,true)});ring(player.position.clone().setY(.09),0x25cfff,.35,11,.3)}
- if(ultTime<=dt){scene.remove(v.group);voltUltFx=null;voltUltActive=0;voltFieldActive=false;voltFieldTime=0;toast('제로 포인트 해제');flash('#8adfff')}
+ if(!voltUltFx)return;
+ const v=voltUltFx;v.tick-=dt;v.spin+=dt;
+ v.warning.scale.setScalar(1+Math.sin(v.spin*13)*.16);v.warning.material.opacity=.55+Math.sin(v.spin*18)*.35;
+ v.inner.material.opacity=.08+Math.abs(Math.sin(v.spin*10))*.12;
+ v.charge.rotation.z+=dt*5;v.charge.scale.setScalar(1+Math.sin(v.spin*11)*.2);
+ v.column.material.opacity=.08+Math.abs(Math.sin(v.spin*16))*.12;
+ if(Math.random()<dt*28){const a=Math.random()*Math.PI*2,r=.5+Math.random()*1.2;part(v.aim.clone().add(new THREE.Vector3(Math.cos(a)*r,.15+Math.random()*1.8,Math.sin(a)*r)),new THREE.Vector3(0,1+Math.random()*2,0),0x8af0ff,.32,.055)}
+ if(v.tick<=0&&!v.struck){v.struck=true;resolveVoltStrike(v);v.tick=.42}
+ else if(v.struck){v.tick-=dt;if(v.tick<=0){scene.remove(v.group);voltUltFx=null;voltUltActive=0;ultTime=0;toast('천뢰 강하 완료')}} 
 }
 function clearVoltNodes(){voltNodes.forEach(n=>scene.remove(n.group));voltNodes=[];voltFieldActive=false;voltFieldTime=0;if(voltLink){scene.remove(voltLink);voltLink=null}if(voltUltFx){scene.remove(voltUltFx.group);voltUltFx=null}voltUltActive=0}
 function placeVoltNode(){const dir=forward(),p=player.position.clone().addScaledVector(dir,5.5);p.x=THREE.MathUtils.clamp(p.x,-36,36);p.z=THREE.MathUtils.clamp(p.z,-36,36);p.y=.08;if(voltNodes.length>=2){const old=voltNodes.shift();scene.remove(old.group)}const g=new THREE.Group();const base=new THREE.Mesh(new THREE.CylinderGeometry(.48,.62,.18,8),new THREE.MeshStandardMaterial({color:0x17283b,metalness:.8,roughness:.22,emissive:0x087eae,emissiveIntensity:.7}));base.position.y=.12;g.add(base);const core=new THREE.Mesh(new THREE.OctahedronGeometry(.38,1),new THREE.MeshBasicMaterial({color:0x65e6ff,wireframe:true}));core.position.y=.65;g.add(core);const ringMesh=new THREE.Mesh(new THREE.TorusGeometry(.62,.045,8,24),new THREE.MeshBasicMaterial({color:0x25cfff}));ringMesh.rotation.x=Math.PI/2;ringMesh.position.y=.22;g.add(ringMesh);g.position.copy(p);scene.add(g);voltNodes.push({group:g,pos:p.clone(),life:24,flash:0});ring(p.clone().setY(.12),0x25cfff,.25,2.1,.3,true);spawnBurst(p.clone().setY(.6),0x65e6ff,18,3);toast('전극 설치 '+voltNodes.length+'/2');sfx(430,.14,'triangle',.1,1.8)}
@@ -556,7 +620,7 @@ function choose(type){
 }
 function start(){
  $('menu').style.display='none';$('hud').style.display='block';$('help').style.display=innerWidth>700?'block':'none';running=true;hp=chosen==='frost'?200:chosen==='genji'?200:chosen==='volt'?225:300;ult=0;kills=0;equip=1;castT=0;shieldTime=0;genjiComboPhase=0;genjiDeflectPulse=0;genjiDrawT=0;dash=null;pend=null;iframe=0;combo=0;slideT=0;waves.forEach(w=>scene.remove(w.g));waves=[];if(aura){scene.remove(aura);aura=null}if(chain){scene.remove(chain.head);scene.remove(chain.link);chain=null}if(zone){scene.remove(zone.dome);scene.remove(zone.core);zone.rocks.forEach(o=>scene.remove(o.r));zone=null}skillCd=[0,0,0];ultTime=0;
- if(player){clearVoltNodes();voltUltActive=0;bolts=bolts.filter(b=>{if(b.kind==='volt'){scene.remove(b.g);return false}return true});scene.remove(player);player=makeHero(chosen);player.position.set(0,0,8);player.visible=false;makeViewModel(chosen);targets.forEach(t=>{t.userData.hp=100;t.userData.bar.scale.x=1;t.userData.alive=!netMode;t.visible=!netMode})}
+ if(player){clearVoltNodes();voltUltActive=0;bolts=bolts.filter(b=>{if(b.kind==='volt'||b.kind==='arc'){scene.remove(b.g);return false}return true});scene.remove(player);player=makeHero(chosen);player.position.set(0,0,8);player.visible=false;makeViewModel(chosen);targets.forEach(t=>{t.userData.hp=100;t.userData.bar.scale.x=1;t.userData.alive=!netMode;t.visible=!netMode})}
  $('heroName').textContent=chosen==='frost'?'BOREAS':chosen==='genji'?'GENJI':chosen==='volt'?'VOLT':'GRANITE';
  $('skillbar').innerHTML=chosen==='volt'?'<div class="skill"><b>SHIFT</b>전극 설치</div><div class="skill"><b>E</b>전류장 연결</div><div class="skill"><b>Q</b>과부하</div><div class="skill"><b>F</b>극성 폭발</div>':chosen==='frost'?'<div class="skill"><b>SHIFT</b>빙결 돌진</div><div class="skill"><b>E</b>서리 방벽</div><div class="skill"><b>Q</b>설원 폭풍</div><div class=\"skill\"><b>F</b>빙판 활주</div>':chosen==='genji'?'<div class="skill"><b>SHIFT</b>질풍참</div><div class="skill"><b>E</b>튕겨내기</div><div class="skill"><b>Q</b>용검</div><div class=\"skill\"><b>F</b>환영 강습</div>':'<div class="skill"><b>SHIFT</b>사슬 해머</div><div class="skill"><b>E</b>철벽 방어</div><div class="skill"><b>Q</b>중력 붕괴</div><div class=\"skill\"><b>F</b>반동 도약</div>'; 
  if(innerWidth>700)renderer.domElement.requestPointerLock?.();
@@ -597,7 +661,7 @@ function animate(){
   {const sk=$('skillbar').children;[skillCd[0],skillCd[1]].forEach((c,i)=>{if(sk[i]){sk[i].dataset.cd=c>0?c.toFixed(1):'';sk[i].style.opacity=c>0?.55:1}});if(sk[3]){const c=skillCd[2];sk[3].dataset.cd=c>0?c.toFixed(1):'';sk[3].style.opacity=c>0?.55:1}if(sk[2]){sk[2].style.opacity=ult>=100?1:.55;sk[2].style.borderColor=ult>=100?'#ffbd54':'#8794a8'}}
   if(hp<=0&&!netMode){toast('전투 불능 · 메뉴에서 다시 시작');showMenu()}
  }
- updChain(dt);updZone(dt);updateVoltNetwork(dt);bolts=bolts.filter(b=>{b.l-=dt;if(b.kind==='genji'){b.g.position.addScaledVector(b.dir,32*dt);b.g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),b.dir);b.g.rotateZ(performance.now()*.012);}else if(b.kind==='volt'){b.g.position.addScaledVector(b.dir,46*dt);b.g.rotation.z+=dt*5;b.g.rotation.y+=dt*7;b.trailAt-=dt;if(b.trailAt<=0){b.trailAt=.045;part(b.g.position.clone(),new THREE.Vector3((Math.random()-.5)*.6,(Math.random()-.5)*.6,(Math.random()-.5)*.6),0x65e6ff,.22,.045)}for(const t of targets){if(b.hit||!t.userData.alive)continue;const c=t.position.clone().add(new THREE.Vector3(0,1.1,0));if(c.distanceTo(b.g.position)<1.05){b.hit=true;hitBot(t,27,b.g.position,.15,0,0);const impact=c.clone();spawnBurst(impact,0x65e6ff,16,3.5);ring(impact,0x9cefff,.12,.65,.16,true);let next=null,near=5.5;for(const other of targets){if(other===t||!other.userData.alive)continue;const d=other.position.distanceTo(t.position);if(d<near){near=d;next=other}}if(next){const a=impact.clone(),z=next.position.clone().add(new THREE.Vector3(0,1.1,0));bolt(a,z,0x25cfff);hitBot(next,13,t.position,.2,0,.25);spawnBurst(z,0x65e6ff,9,2)}addUlt(6);sfx(180,.1,'sawtooth',.08,.8);b.l=0;break}}}if(b.l<=0){scene.remove(b.g);return false}return true});waves=waves.filter(w=>{w.g.position.addScaledVector(w.dir,w.sp*dt);w.life-=dt;const wp=w.g.position.clone().setY(0);targets.forEach(t=>{if(t.userData.alive&&!w.hit.has(t)&&t.position.distanceTo(wp)<2.6){w.hit.add(t);hitBot(t,w.dmg,w.g.position,1.6,.3,1.5);spawnBurst(t.position.clone().setY(1.3),w.dmg>38?0x9fefff:0xffa13a,22,6)}});w.g.children.forEach((c,i)=>c.material.opacity=Math.min([.9,.5,.25][i],w.life*2));if(w.life<=0){scene.remove(w.g);return false}return true});
+ updChain(dt);updZone(dt);updateVoltNetwork(dt);bolts=bolts.filter(b=>{b.l-=dt;if(b.kind==='genji'){b.g.position.addScaledVector(b.dir,32*dt);b.g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),b.dir);b.g.rotateZ(performance.now()*.012);}else if(b.kind==='volt'){b.l=0;}if(b.l<=0){scene.remove(b.g);return false}return true});waves=waves.filter(w=>{w.g.position.addScaledVector(w.dir,w.sp*dt);w.life-=dt;const wp=w.g.position.clone().setY(0);targets.forEach(t=>{if(t.userData.alive&&!w.hit.has(t)&&t.position.distanceTo(wp)<2.6){w.hit.add(t);hitBot(t,w.dmg,w.g.position,1.6,.3,1.5);spawnBurst(t.position.clone().setY(1.3),w.dmg>38?0x9fefff:0xffa13a,22,6)}});w.g.children.forEach((c,i)=>c.material.opacity=Math.min([.9,.5,.25][i],w.life*2));if(w.life<=0){scene.remove(w.g);return false}return true});
  anim=anim.filter(a=>{a.t+=dt;const k=a.t-a.d;if(k<=0)return true;const g=Math.min(1,k/.12),f=k>.7?Math.max(0,1-(k-.7)/.4):1;a.m.scale.y=a.h*g*f+.01;a.m.position.y=a.m.scale.y/2;a.m.material.opacity=.95*f;if(k>1.1){scene.remove(a.m);return false}return true});
  updateFx(dt);renderer.render(scene,camera);
 }
