@@ -23,7 +23,7 @@ function leave(ws) {
   }
   ws.roomId = null; ws.playerId = null;
 }
-function maxHpFor(hero){return hero==='granite'?300:200;}
+function maxHpFor(hero){return hero==='granite'||hero==='titan'?300:200;}
 function publicPlayer(p){return {playerId:p.id,team:p.team,hero:p.hero,position:p.position,yaw:p.yaw,hp:p.hp,maxHp:maxHpFor(p.hero),kills:p.kills,deaths:p.deaths,ult:p.ult,alive:p.alive};}
 function roomSnapshot(room){return room.players.map(publicPlayer);}
 function makeMatches() {
@@ -63,19 +63,19 @@ wss.on('connection', ws => {
       const dx=clamp(x,-38,38)-p.position.x,dz=clamp(z,-38,38)-p.position.z,dist=Math.hypot(dx,dz);
       if(dist>maxStep&&dist>0){p.position.x+=dx/dist*maxStep;p.position.z+=dz/dist*maxStep;}else p.position={x:clamp(x,-38,38),z:clamp(z,-38,38)};
       p.yaw=yaw;p.hero=String(m.hero||p.hero).slice(0,16);p.lastState=now;
-      if(Number.isFinite(Number(m.ult)))p.ult=clamp(Number(m.ult),0,100);
       broadcast(room,{type:'state',playerId:p.id,team:p.team,position:p.position,yaw:p.yaw,hero:p.hero,hp:p.hp,ult:p.ult},ws);
     } else if (m.type === 'event' && ws.roomId) {
       const room=rooms.get(ws.roomId);if(!room)return;
       const p=room.players.find(x=>x.ws===ws);if(!p||!p.alive)return;
       const configs={
-        attack:{damage:{frost:22,granite:28,genji:18},range:{frost:4.2,granite:3.8,genji:4.5},cd:{frost:330,granite:430,genji:260},cone:.48},
-        skill1:{damage:{frost:34,granite:38,genji:30},range:{frost:7,granite:5,genji:7},cd:{frost:2500,granite:3000,genji:2200},cone:.72},
-        skill2:{damage:{frost:25,granite:32,genji:24},range:{frost:5.5,granite:5,genji:6},cd:{frost:3500,granite:4200,genji:2800},cone:.9},
-        skill3:{damage:{frost:28,granite:30,genji:26},range:{frost:6,granite:6,genji:8},cd:{frost:4000,granite:4500,genji:3500},cone:.8},
-        ult:{damage:{frost:58,granite:65,genji:62},range:{frost:8,granite:7,genji:8},cd:{frost:18000,granite:20000,genji:18000},cone:1.05}
+        attack:{damage:{frost:22,titan:28,genji:18},range:{frost:4.2,titan:3.8,genji:32},cd:{frost:330,titan:430,genji:260},cone:.48},
+        skill1:{damage:{frost:34,titan:38,genji:30},range:{frost:7,titan:5,genji:18},cd:{frost:2500,titan:3000,genji:2200},cone:.72},
+        skill2:{damage:{frost:25,titan:32,genji:0},range:{frost:5.5,titan:5,genji:0},cd:{frost:3500,titan:4200,genji:2800},cone:.9},
+        skill3:{damage:{frost:28,titan:30,genji:26},range:{frost:6,titan:6,genji:10},cd:{frost:4000,titan:4500,genji:3500},cone:.8},
+        ult:{damage:{frost:58,titan:65,genji:62},range:{frost:8,titan:7,genji:8},cd:{frost:18000,titan:20000,genji:18000},cone:1.05}
       };
-      const c=configs[m.action];if(!c)return;
+      let c=configs[m.action];if(!c)return;
+      if(m.action==='attack'&&p.hero==='genji'&&m.ultActive)c={damage:{genji:78},range:{genji:5.5},cd:{genji:330},cone:.9};
       const now=Date.now(),cd=c.cd[p.hero]||500;if(now-(p.lastAction[m.action]||0)<cd)return;
       if(m.action==='ult'&&p.ult<100)return;p.lastAction[m.action]=now;if(m.action==='ult')p.ult=0;
       const fx=-Math.sin(p.yaw),fz=-Math.cos(p.yaw),range=c.range[p.hero]||4;let target=null,best=Infinity;
