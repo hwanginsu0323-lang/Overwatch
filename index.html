@@ -739,6 +739,7 @@ if(bladeG)bladeG.rotation.set(.025*Math.sin(p*Math.PI),.018*Math.sin(p*Math.PI*2
  if(bladeArmG)ap(bladeArmG,B,'B',k,dt);else if(bladeG)ap(bladeG,B,'B',k,dt);
  if(dagArmG)ap(dagArmG,Dg,'D',k,dt);else if(dagG)ap(dagG,Dg,'D',k,dt);
 }}if(hamG){ap(hamG,Hm,'H',k,dt);hamG.visible=!chain}
+ if(chosen==='eclipse'&&eclipseBladeG){const swing=Math.sin((1-p)*Math.PI);const recover=1-p;eclipseBladeG.position.set(.5-.34*swing,-.16+.12*swing,-.78-.18*swing);eclipseBladeG.rotation.set(-.08+.22*swing,.08*Math.sin(t*1.8),-.08+1.22*swing);}
  viewModel.position.set(sm('vx',vx,14,dt),sm('vy',vy,14,dt),sm('vz',vz,14,dt));viewModel.rotation.set(sm('vrx',rx,14,dt),sm('vry',ry,14,dt),sm('vrz',rz,14,dt));
  // 방어막 참조 누락 시에도 프레임 업데이트가 중단되지 않도록 안전 처리
  if(barrier){
@@ -1946,7 +1947,7 @@ function createNovarBarrierFx(position,dir,life=5){
  return g;
 }
 function skill3(){if(!running||skillCd[2]>0||dash)return;sendNetEvent("skill3",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)},nodes:chosen==="volt"?voltNodes.map(n=>({x:n.pos.x,z:n.pos.z})):[]});skillCd[2]=chosen==='novar'?12:chosen==='genji'?7.5:chosen==='volt'?8:chosen==='frog'?9:chosen==='drake'?8:7;
- if(chosen==='drake'){drakeRoar();return}if(chosen==='eclipse'){sendNetEvent('skill3');skillCd[2]=7;bladeVault();return}
+ if(chosen==='drake'){drakeRoar();return}if(chosen==='eclipse'){skillCd[2]=7;bladeVault();return}
  if(chosen==='novar'){const dir=forward().setY(0).normalize(),pos=player.position.clone();createNovarBarrierFx(pos,dir,5);castT=.45;castK='novarBarrier';shake=.18;flash('#d5b8ff');toast('중력 장벽 전개!');sfx(155,.28,'sawtooth',.13,.65);return;}
  if(chosen==='frog'){
   camera.updateMatrixWorld(true);const dir=camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(),from=player.position.clone();
