@@ -813,8 +813,8 @@ function titanGroundSlam(origin,dir){
   segments.forEach(({piece,index,delay})=>{
    const local=age-delay;
    const up=ease(local/.42);
-   const breakT=.42;
-   const down=1-ease((local-breakT)/.28);
+   const breakT=.20;
+   const down=1-ease((local-breakT)/.22);
    piece.position.y=1.72*up*down;
    piece.rotation.x=Math.sin(Math.max(0,local)*2.4)*.012*up;
    // 암반이 내려오기 시작하는 순간 조각으로 부서져 사방으로 튄다.
@@ -827,7 +827,7 @@ function titanGroundSlam(origin,dir){
      shard.scale.set(.8+Math.random()*.8,.45+Math.random()*.6,.7+Math.random()*.7);
      shard.position.copy(wp).add(new THREE.Vector3((Math.random()-.5)*4,.45+Math.random()*.8,(Math.random()-.5)*1.8));
      shard.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);shard.castShadow=true;scene.add(shard);
-     const v=new THREE.Vector3((Math.random()-.5)*7,2.5+Math.random()*4,(Math.random()-.5)*5);
+     const v=new THREE.Vector3((Math.random()-.5)*7,3.8+Math.random()*5,(Math.random()-.5)*5);
      fx.push({mesh:shard,vel:v,life:.72+Math.random()*.3,max:1.02,update:(sf,sdt)=>{
       sf.life-=sdt;sf.mesh.position.addScaledVector(sf.vel,sdt);sf.vel.y-=13*sdt;
       sf.mesh.rotation.x+=sdt*5;sf.mesh.rotation.z+=sdt*4;
