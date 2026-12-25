@@ -681,45 +681,38 @@ function frostUlt(){
  const eyeMat=new THREE.MeshBasicMaterial({color:0x20eaff});
  const add=(geo,mat,pos,scale,rot)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);m.scale.set(...scale);if(rot)m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
  const link=(from,to,r,mat)=>{const v=new THREE.Vector3(...to).sub(new THREE.Vector3(...from));const m=add(new THREE.CylinderGeometry(r*.72,r,v.length(),8),mat,[(from[0]+to[0])/2,(from[1]+to[1])/2,(from[2]+to[2])/2],[1,1,1]);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return m};
- // 거대한 몸통: 머리는 -Z, 꼬리는 +Z
- add(new THREE.SphereGeometry(1,20,16),ice,[0,0,0],[.78,.82,1.65]);
- add(new THREE.SphereGeometry(1,16,12),blue,[0,-.12,.55],[.72,.7,1.05]);
- // 길고 가늘어지는 다섯 마디 꼬리
- for(let i=0;i<7;i++){const z=1.25+i*.48,r=.48-i*.055;add(new THREE.SphereGeometry(1,12,10),i%2?blue:ice,[0,-.02,z],[r,r,r*.78]);}
- add(new THREE.ConeGeometry(.13,.8,7),white,[0,.02,4.65],[1,1,1],[Math.PI/2,0,0]);
- // 목과 머리, 눈에 띄는 주둥이와 턱
- add(new THREE.SphereGeometry(1,16,12),ice,[0,.12,-1.35],[.48,.48,1.0]);
- add(new THREE.SphereGeometry(1,18,14),ice,[0,.2,-2.15],[.68,.52,.78]);
- add(new THREE.SphereGeometry(1,14,10),white,[0,-.12,-2.72],[.39,.22,.66]);
- add(new THREE.ConeGeometry(.34,.92,8),blue,[0,.13,-3.12],[1,1,1],[-Math.PI/2,0,0]);
- // 눈, 뒤로 휘는 뿔, 광대 가시
+ // 동양 용 실루엣: 날개 없는 긴 뱀형 몸통과 사슴뿔, 수염, 갈기
+ // 머리는 -Z, 꼬리는 +Z 방향
+ const body=[];
+ for(let i=0;i<13;i++){
+  const z=-3.05+i*.66,taper=1-Math.max(0,i-7)*.105,x=Math.sin(i*.48)*(.12+i*.012),y=Math.sin(i*.62)*.12,r=(.43-i*.019)*taper;
+  body.push(add(new THREE.SphereGeometry(1,14,12),i%2?blue:ice,[x,y,z],[r,r*.92,.48]));
+ }
+ // 길고 유연한 목과 용의 머리
+ add(new THREE.SphereGeometry(1,16,12),ice,[0,.12,-3.55],[.38,.42,.92]);
+ add(new THREE.SphereGeometry(1,18,14),ice,[0,.22,-4.25],[.68,.5,.78]);
+ add(new THREE.SphereGeometry(1,14,10),white,[0,-.13,-4.72],[.48,.2,.62]);
+ add(new THREE.ConeGeometry(.3,.78,8),blue,[0,.12,-4.98],[1,1,1],[-Math.PI/2,0,0]);
+ // 빛나는 눈, 사슴뿔, 길게 뻗는 용수염
  for(const side of [-1,1]){
-  add(new THREE.SphereGeometry(.105,10,8),eyeMat,[side*.52,.34,-2.43],[1,1,1]);
-  link([side*.38,.48,-2.05],[side*.55,.95,-1.88],.12,blue);
-  link([side*.55,.95,-1.88],[side*.68,1.25,-2.05],.075,white);
-  add(new THREE.ConeGeometry(.13,.55,7),white,[side*.58,.0,-1.85],[1,1,1],[0,0,side*.55]);
-  // 네 다리 중 앞다리와 뒷다리
-  for(const z of [-.75,1.05]){
-   link([side*.52,-.35,z],[side*.78,-.9,z-.15],.19,blue);
-   link([side*.78,-.9,z-.15],[side*.82,-1.02,z-.48],.13,ice);
-   for(let c=-1;c<=1;c++)add(new THREE.ConeGeometry(.065,.28,6),white,[side*.82+c*.12,-1.04,z-.62],[1,1,1],[Math.PI/2,0,0]);
+  add(new THREE.SphereGeometry(.11,10,8),eyeMat,[side*.53,.39,-4.42],[1,1,1]);
+  link([side*.32,.48,-4.05],[side*.5,1.0,-3.92],.13,blue);
+  link([side*.5,1.0,-3.92],[side*.72,1.32,-4.12],.075,white);
+  link([side*.43,.12,-4.48],[side*1.15,-.02,-4.72],.055,white);
+  link([side*1.15,-.02,-4.72],[side*1.48,.18,-5.08],.035,ice);
+  // 몸통 아래로 뻗은 네 다리와 발톱
+  for(const z of [-3.0,-1.45]){
+   link([side*.3,-.22,z],[side*.62,-.62,z-.12],.17,blue);
+   link([side*.62,-.62,z-.12],[side*.72,-.76,z-.38],.115,ice);
+   for(let c=-1;c<=1;c++)add(new THREE.ConeGeometry(.045,.2,6),white,[side*.72+c*.085,-.79,z-.48],[1,1,1],[Math.PI/2,0,0]);
   }
  }
- // 양쪽 거대한 날개: 어깨 관절에서 부채처럼 펼쳐지는 막과 뼈대
- const wings=[];
- for(const side of [-1,1]){
-  const pivot=new THREE.Group();pivot.position.set(side*.48,.42,-.15);g.add(pivot);wings.push({pivot,side});
-  const v=new Float32Array([
-   0,0,0, side*3.9,.18,-.25, side*3.45,.05,-1.45,
-   side*2.35,-.12,-2.15, side*.85,-.08,-1.55,
-   side*.38,.02,-.7
-  ]);
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(v,3));geo.setIndex([0,1,2,0,2,3,0,3,4,0,4,5]);geo.computeVertexNormals();
-  pivot.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x65c9ed,emissive:0x238dbb,emissiveIntensity:1.25,transparent:true,opacity:.94,side:THREE.DoubleSide,metalness:.25,roughness:.28})));
-  link([0,0,0],[side*3.9,.18,-.25],.075,white);
-  link([0,0,0],[side*2.35,-.12,-2.15],.06,ice);
-  link([side*2.35,-.12,-2.15],[side*3.45,.05,-1.45],.045,white);
+ // 등줄기 갈기와 가늘어지는 꼬리 끝
+ for(let i=0;i<10;i++){
+  const z=-2.9+i*.72;
+  add(new THREE.ConeGeometry(.14,.48,7),white,[Math.sin(i*.48)*.16,.42,z],[1,1,1],[Math.PI/2,0,Math.sin(i*.4)*.12]);
  }
+ add(new THREE.ConeGeometry(.16,.95,8),white,[0,.02,5.65],[1,1,1],[Math.PI/2,0,0]);
  g.scale.setScalar(1.45);g.position.copy(start);g.rotation.y=Math.atan2(-dir.x,-dir.z);scene.add(g);
  frostDragon={g,dir,speed:22,life:2.25,age:0,trail:0,hit:new Set(),wings};
  // 강림 연출: 화면 충격, 포효, 얼음 파편과 전방 충격파
@@ -736,7 +729,7 @@ function updateFrostDragon(dt){
  const d=frostDragon;if(!d)return;d.age+=dt;d.life-=dt;d.trail-=dt;
  const previous=d.g.position.clone();d.g.position.addScaledVector(d.dir,d.speed*dt);
  d.g.position.y=2.5+Math.sin(d.age*8)*.28;
- d.wings.forEach(({pivot,side})=>{pivot.rotation.z=side*Math.sin(d.age*15)*.42;pivot.rotation.x=Math.sin(d.age*15)*.08});
+ d.g.rotation.z=Math.sin(d.age*5.5)*.045;
  d.g.rotation.z=Math.sin(d.age*4)*.035;
  if(d.trail<=0){
   d.trail=.035;
