@@ -813,35 +813,28 @@ function titanGroundSlam(origin,dir){
   segments.forEach(({piece,index,delay})=>{
    const local=age-delay;
    const up=ease(local/.42);
-   const breakT=.20;
-   const down=1-ease((local-breakT)/.22);
+   const breakT=.12;
+   const down=1-ease((local-breakT)/.18);
    piece.position.y=1.72*up*down;
    piece.rotation.x=Math.sin(Math.max(0,local)*2.4)*.012*up;
-   // 암반이 내려오기 시작하는 순간 조각으로 부서져 사방으로 튄다.
-   if(local>=breakT&&!shattered.has(index)){
+   // 상승 도중 암반 본체를 숨기고, 기본 FX 물리로 파편을 즉시 튀긴다.
+   if(local>=.12&&!shattered.has(index)){
     shattered.add(index);
     const wp=new THREE.Vector3();piece.getWorldPosition(wp);
     piece.visible=false;
-    for(let n=0;n<8;n++){
-     const shard=new THREE.Mesh(new THREE.DodecahedronGeometry(.18+Math.random()*.2,0),n%3===0?edgeMat:rockMat);
-     shard.scale.set(.8+Math.random()*.8,.45+Math.random()*.6,.7+Math.random()*.7);
-     shard.position.copy(wp).add(new THREE.Vector3((Math.random()-.5)*4,.45+Math.random()*.8,(Math.random()-.5)*1.8));
+    for(let n=0;n<14;n++){
+     const shard=new THREE.Mesh(new THREE.DodecahedronGeometry(.16+Math.random()*.24,0),n%3===0?edgeMat:rockMat);
+     shard.scale.set(.75+Math.random()*.9,.5+Math.random()*.7,.65+Math.random()*.8);
+     shard.position.copy(wp).add(new THREE.Vector3((Math.random()-.5)*4,.35+Math.random()*.9,(Math.random()-.5)*1.8));
      shard.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);shard.castShadow=true;scene.add(shard);
-     const v=new THREE.Vector3((Math.random()-.5)*7,3.8+Math.random()*5,(Math.random()-.5)*5);
-     fx.push({mesh:shard,vel:v,life:.72+Math.random()*.3,max:1.02,update:(sf,sdt)=>{
-      sf.life-=sdt;sf.mesh.position.addScaledVector(sf.vel,sdt);sf.vel.y-=13*sdt;
-      sf.mesh.rotation.x+=sdt*5;sf.mesh.rotation.z+=sdt*4;
-      const fade=THREE.MathUtils.clamp(sf.life/.25,0,1);
-      sf.mesh.scale.multiplyScalar(Math.max(.01,1-sdt*1.1));
-      if(sf.mesh.material){sf.mesh.material.transparent=true;sf.mesh.material.opacity=fade}
-      if(sf.life<=0){sf.mesh.parent?.remove(sf.mesh);const ix=fx.indexOf(sf);if(ix>=0)fx.splice(ix,1)}
-     }});
+     const velocity=new THREE.Vector3((Math.random()-.5)*9,4+Math.random()*6,(Math.random()-.5)*7);
+     fx.push({mesh:shard,vel:velocity,life:.95+Math.random()*.25,max:1.2});
     }
-    spawnBurst(wp.clone().setY(.28),0x9a8170,12,3.2);
-    cracks(wp.clone().setY(0),1.35,0xff642e);
-    sfx(75+Math.random()*25,.06,'square',.035,.18);
-   }
-  });
+    spawnBurst(wp.clone().setY(.35),0xb7a08c,22,4.2);
+    spawnBurst(wp.clone().setY(.55),0xff642e,10,2.6);
+    cracks(wp.clone().setY(0),1.5,0xff642e);
+    sfx(75+Math.random()*25,.08,'square',.045,.2);
+   }  });
   if(age>2.55&&!f.burstDone){
    f.burstDone=true;
    const p=c.clone().addScaledVector(d,10);
