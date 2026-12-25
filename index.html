@@ -126,6 +126,22 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" crossorigin="anonymous"></script>
 <script>
 (()=> {
+ // Mobile WebView may invalidate a pointer between pointerdown and capture.
+ // Guard every caller (including browser/WebView-specific handlers) against InvalidStateError.
+ if(Element.prototype.setPointerCapture&&!Element.prototype.__safePointerCapture){
+  const nativeSetPointerCapture=Element.prototype.setPointerCapture;
+  Object.defineProperty(Element.prototype,'__safePointerCapture',{value:true});
+  Element.prototype.setPointerCapture=function(pointerId){
+   try{
+    if(!this.isConnected||typeof pointerId!=='number')return;
+    if(this.hasPointerCapture&&this.hasPointerCapture(pointerId))return;
+    return nativeSetPointerCapture.call(this,pointerId);
+   }catch(err){
+    if(err&&err.name==='InvalidStateError')return;
+    throw err;
+   }
+  };
+ }
 const $=id=>document.getElementById(id);
 function addUlt(n){if(ultTime>0)return;ult=Math.min(100,ult+n);}
 let shake=0,jump=0,equip=0,castT=0,castK='',genjiDrawT=0,genjiDashRoll=0,genjiComboPhase=0,genjiDeflectPulse=0,genjiDeflectHitAt=0,bladeG,dagG,hamG,bladeArmG=null,dagArmG=null,barrier,shurikenG,swingDir=1,dash=null,lunge=0,pend=null,iframe=0,hitstop=0,combo=0,frostComboPhase=0,lastAtk=0,ultTick=0,swayX=0,swayY=0,attackDur=.36,waves=[],anim=[],aura=null,ac=null,slideT=0,slowT=0,bolts=[],chain=null,zone=null,fovP=0,jumpH=2.2,jumpRate=2,kills=0,chosen='frost',running=false,scene,camera,renderer,clock,player,weapon,viewModel,targets=[],keys={},yaw=0,pitch=0,hp=200,ult=0,attackCd=0,skillCd=[0,0,0],ultTime=0,shieldTime=0,moveVec={x:0,z:0},lastToast=0,attackAnim=0,fx=[];
