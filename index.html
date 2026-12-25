@@ -1195,6 +1195,7 @@ function frogTongueWhip(){
  }});
 }
 function frogTongueGrab(){
+ // 물감옥: 조준한 적 한 명을 투명한 물방울에 가두어 잠시 행동을 봉쇄한다.
  const dir=camera.getWorldDirection(new THREE.Vector3()).normalize();
  const from=camera.position.clone().addScaledVector(dir,.75);
  let target=null,near=99;
@@ -1204,55 +1205,50 @@ function frogTongueGrab(){
   const d=p.clone().sub(from).dot(dir);
   if(d>1&&d<15&&p.distanceTo(from.clone().addScaledVector(dir,d))<1.35&&d<near){target=t;near=d}
  }
- const end=target?target.position.clone().add(new THREE.Vector3(0,1.05,0)):from.clone().addScaledVector(dir,15);
- // Camera-local tongue: it visibly emerges from the mouth at the bottom of the first-person view.
- const root=new THREE.Group();root.position.set(0,-.52,-1.08);camera.add(root);
- const steps=36,sides=10,positions=[],indices=[],colors=[];
- const c0=new THREE.Color(0xb92f5b),c1=new THREE.Color(0xf36d91),c2=new THREE.Color(0xffb2c5);
- const curve=new THREE.CatmullRomCurve3([
-  new THREE.Vector3(0,0,0),new THREE.Vector3(-.06,.025,-1.7),
-  new THREE.Vector3(.08,.02,-4.2),new THREE.Vector3(.12,-.08,-7.6)
- ]);
- for(let i=0;i<=steps;i++){
-  const t=i/steps,center=curve.getPoint(t),tangent=curve.getTangent(t);
-  const side=new THREE.Vector3().crossVectors(tangent,new THREE.Vector3(0,1,0)).normalize();
-  const width=(.025+.22*Math.pow(Math.sin(Math.PI*t),.7))*(t>.9?Math.sqrt(Math.max(.01,(1-t)/.1)):1);
-  for(let j=0;j<=sides;j++){
-   const v=j/sides*2-1,p=center.clone().addScaledVector(side,v*width).add(new THREE.Vector3(0,(1-v*v)*.035,0));
-   positions.push(p.x,p.y,p.z);
-   const c=c0.clone().lerp(c1,Math.min(1,t*1.6)).lerp(c2,Math.max(0,(t-.72)/.28)*.65);colors.push(c.r,c.g,c.b);
-   if(i<steps&&j<sides){const n=i*(sides+1)+j;indices.push(n,n+sides+1,n+1,n+1,n+sides+1,n+sides+2)}
-  }
+ if(!target){
+  const miss=from.clone().addScaledVector(dir,15);
+  const splash=new THREE.Mesh(new THREE.SphereGeometry(.42,16,12),new THREE.MeshBasicMaterial({color:0x72eaff,transparent:true,opacity:.65,wireframe:true,depthWrite:false}));
+  splash.position.copy(miss);scene.add(splash);
+  fx.push({mesh:splash,life:.32,max:.32,update:f=>{const k=1-f.life/f.max;splash.scale.setScalar(.5+k*2);splash.material.opacity=f.life/f.max}});
+  spawnBurst(miss,0x72dfff,12,2.4);
+  return;
  }
- const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
- const mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:1,depthWrite:false});
- root.add(new THREE.Mesh(geo,mat));
- const tip=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),new THREE.MeshBasicMaterial({color:0xff9ab4,transparent:true,opacity:1,depthWrite:false}));
- tip.position.set(.12,-.08,-7.6);tip.scale.set(1.3,.6,.7);root.add(tip);
- let coil=null;
- if(target){
-  coil=new THREE.Mesh(new THREE.TorusGeometry(.48,.075,8,28),new THREE.MeshBasicMaterial({color:0xff8eaa,transparent:true,opacity:.9,depthWrite:false}));
-  coil.position.copy(end);coil.rotation.x=Math.PI/2;scene.add(coil);
-  hitBot(target,24,player.position,0,.25,.8);spawnBurst(end,0xffb0bd,18,3.2);addUlt(8);
- }else spawnBurst(end,0xff91a8,9,2);
- fx.push({mesh:root,life:.62,max:.62,update:f=>{
+ hitBot(target,18,player.position,0,1.65,.25);
+ addUlt(5);
+ const cage=new THREE.Group();scene.add(cage);
+ const shellMat=new THREE.MeshBasicMaterial({color:0x65ddff,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false});
+ const shell=new THREE.Mesh(new THREE.SphereGeometry(.98,28,20),shellMat);shell.scale.set(.78,1.18,.78);cage.add(shell);
+ const wireMat=new THREE.MeshBasicMaterial({color:0xc8f8ff,wireframe:true,transparent:true,opacity:.24,depthWrite:false});
+ const wire=new THREE.Mesh(new THREE.IcosahedronGeometry(1.01,2),wireMat);wire.scale.copy(shell.scale);cage.add(wire);
+ const ringMat=new THREE.MeshBasicMaterial({color:0x9af0ff,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false});
+ for(let i=0;i<2;i++){
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.78,.035,8,36),ringMat);
+  ring.rotation.x=Math.PI/2+(i*.55);ring.scale.set(.82,1,1);ring.position.y=(i?-.38:.38);cage.add(ring);
+ }
+ const bubbles=[];
+ for(let i=0;i<7;i++){
+  const b=new THREE.Mesh(new THREE.SphereGeometry(.07+(i%3)*.025,10,8),new THREE.MeshBasicMaterial({color:0xd7fbff,transparent:true,opacity:.8,depthWrite:false}));
+  b.userData.phase=i*1.7;bubbles.push(b);cage.add(b);
+ }
+ fx.push({mesh:cage,life:1.65,max:1.65,update:f=>{
+  if(!target.userData.alive){f.life=0;return}
   const age=f.max-f.life;
-  const extend=THREE.MathUtils.clamp(age/.22,0,1);
-  const retract=age>.36?THREE.MathUtils.clamp(1-(age-.36)/.26,0,1):1;
-  const k=extend*retract;
-  root.scale.set(1,1,k);mat.opacity=k;tip.material.opacity=k;
-  if(coil){
-   coil.position.copy(target.position).add(new THREE.Vector3(0,1.05,0));
-   coil.rotation.y=age*12;coil.scale.setScalar(.8+Math.sin(age*25)*.12);
-   coil.material.opacity=Math.max(0,1-age/.62);
-   if(target.userData.alive&&age>.22){
-    const pull=THREE.MathUtils.clamp((age-.22)/.30,0,1);
-    const destination=player.position.clone().addScaledVector(dir,2.7);
-    target.position.lerp(destination,Math.min(.22,pull*.22));
-   }
-  }
+  cage.position.copy(target.position).add(new THREE.Vector3(0,1.15,0));
+  cage.rotation.y=age*1.25;
+  const pulse=1+Math.sin(age*12)*.035;
+  cage.scale.set(.9*pulse,.9*pulse,.9*pulse);
+  shellMat.opacity=.16+Math.sin(age*9)*.055;
+  wireMat.opacity=.2+Math.sin(age*11)*.06;
+  bubbles.forEach((b,i)=>{
+   const a=age*2.4+b.userData.phase;
+   b.position.set(Math.cos(a)*(.48+(i%3)*.12),- .72+((age*1.5+i*.23)%1.45),Math.sin(a)*(.48+(i%3)*.12));
+  });
  }});
+ spawnBurst(target.position.clone().add(new THREE.Vector3(0,1.15,0)),0x8ceeff,18,2.8);
+ ring(target.position.clone().setY(.08),0x75e5ff,.5,2.2,.45);
+ sfx(620,.22,'sine',.12,.45);
 }
+
 function frogGuard(){
  shieldTime=2.3;iframe=.2;
  const shieldFx=new THREE.Group();
