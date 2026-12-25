@@ -323,7 +323,7 @@ function makeBot(x,z){
  let g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
  box(g,.9,1.15,.65,mats.red,0,1,0);sphere(g,.42,mats.dark,0,1.85,0);sphere(g,.16,mats.orange,0,1.86,-.36);
  for(let s of [-1,1]){box(g,.25,.75,.28,mats.dark,s*.62,1,0);box(g,.3,.8,.32,mats.dark,s*.22,.35,0);}
- let bar=box(g,1,.09,.09,new THREE.MeshBasicMaterial({color:0x55d58a}),0,2.55,0);bar.castShadow=false;g.userData={hp:100,alive:true,home:new THREE.Vector3(x,0,z),hit:0,bar};targets.push(g);return g;
+ let bar=box(g,1,.09,.09,new THREE.MeshBasicMaterial({color:0x55d58a}),0,2.55,0);bar.castShadow=false;g.userData={hp:100,alive:true,home:new THREE.Vector3(x,0,z),hit:0,bar,respawnAt:0};targets.push(g);return g;
 }
 function netStatus(msg){$('onlineStatus').textContent=msg;}
 function netSend(data){if(net&&net.readyState===WebSocket.OPEN)net.send(JSON.stringify(data));}
@@ -676,7 +676,7 @@ function genjiShuriken(){
 function genjiMelee(){const f=forward(),P=player.position,phase=genjiComboPhase,fin=phase===3;let n=0;targets.forEach(t=>{if(!t.userData.alive)return;const v=t.position.clone().sub(P).setY(0),d=v.length(),dot=d<.01?1:v.clone().normalize().dot(f);if(d<(fin?6.2:5.1)&&(d<1||dot>(fin?.12:.38))){n++;const side=new THREE.Vector3(f.z,0,-f.x).multiplyScalar((phase===2?-1:1)*1.8);hitBot(t,fin?115:78,P.clone().add(side),fin?2.1:1.45,fin?.55:.28,fin?1.1:.2);addUlt(9);spawnBurst(t.position.clone().setY(1.25),fin?0xbaffd5:0x58f29a,fin?34:22,fin?7:5)}});if(!n)spawnBurst(P.clone().addScaledVector(f,fin?4:3).setY(1.2),fin?0xbaffd5:0x58f29a,fin?20:10,fin?4:2);if(fin){ring(P.clone().addScaledVector(f,2.7).setY(1.1),0x9cffbd,.35,5.8,.28,true);shake=n?.72:.3;hitstop=n?.085:.025}else{shake=n?.35:.12;hitstop=n?.05:.015}}
 function hitMark(){const h=$("hm");h.classList.add("on");setTimeout(()=>h.classList.remove("on"),90)}
 function hurtFlash(){const v=$("vig");v.style.transition="none";v.style.opacity=.9;setTimeout(()=>{v.style.transition="opacity .5s";v.style.opacity=0},30)}
-function damage(t,n){spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.1,0)),chosen==='frost'?0x6fe0ff:chosen==='genji'?0x58f29a:0xffa13a,12,3);t.userData.hp-=n;t.userData.bar.scale.x=Math.max(.001,t.userData.hp/100);hitMark();t.scale.set(1.08,1.08,1.08);setTimeout(()=>{if(t)t.scale.set(1,1,1)},90);if(t.userData.hp<=0){t.userData.alive=false;t.visible=false;kills++;addUlt(12);toast('훈련 로봇 격파!');setTimeout(()=>{if(running){t.position.copy(t.userData.home);t.userData.hp=100;t.userData.bar.scale.x=1;t.userData.alive=true;t.visible=true}},4000)}}
+function damage(t,n){spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.1,0)),chosen==='frost'?0x6fe0ff:chosen==='genji'?0x58f29a:0xffa13a,12,3);t.userData.hp-=n;t.userData.bar.scale.x=Math.max(.001,t.userData.hp/100);hitMark();t.scale.set(1.08,1.08,1.08);setTimeout(()=>{if(t)t.scale.set(1,1,1)},90);if(t.userData.hp<=0){t.userData.alive=false;t.userData.respawnAt=performance.now()+4000;t.visible=false;kills++;addUlt(12);toast('훈련 로봇 격파!');setTimeout(()=>{if(!t||!t.userData||t.userData.alive)return;t.position.copy(t.userData.home);t.userData.hp=100;t.userData.bar.scale.x=1;t.userData.alive=true;t.userData.respawnAt=0;t.visible=true;t.scale.set(1,1,1)},4000)}}
 function startDash(kind,d,dist,T){dash={kind,dir:d.clone(),T,t:T,sp:dist/T,hit:new Set()};if(kind!=='frost'&&kind!=='genji'){jump=1;jumpH=kind==='ult'?4:2.2;jumpRate=1/T}}
 function skill1(){if(!running||skillCd[0]>0||dash)return;sendNetEvent("skill1",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});skillCd[0]=chosen==='frost'?5:chosen==='genji'?8:chosen==='volt'?6:7;castT=1;castK='dash';const d=forward();
  if(chosen==='genji'){const from=player.position.clone();startDash('genji',d,19,.32);iframe=.32;genjiDashRoll=.32;speedFx();trail(from,from.clone().addScaledVector(d,7),0x58f29a);ring(from.clone().setY(.9),0x58f29a,.45,3.8,.28,true);toast('질풍참!');shake=.45;sfx(260,.22,'sawtooth',.13,2.4);return}
@@ -733,6 +733,7 @@ function animateOriginal(){
  if(running){
   if(netMode&&performance.now()>=netDeadUntil&&performance.now()-netSendAt>50){netSendAt=performance.now();netSend({type:"state",position:{x:player.position.x,z:player.position.z},yaw,hero:chosen,hp,ult,team:netTeam});}
   for(const r of remotePlayers.values()){r.group.position.lerp(new THREE.Vector3(r.data.position?.x||0,0,r.data.position?.z||0),Math.min(1,dt*12));r.group.rotation.y=r.data.yaw||0;}
+  for(const t of targets){if(!t.userData.alive&&t.userData.respawnAt&&performance.now()>=t.userData.respawnAt){t.position.copy(t.userData.home);t.userData.hp=100;t.userData.bar.scale.x=1;t.userData.alive=true;t.userData.respawnAt=0;t.visible=true;t.scale.set(1,1,1);}}
    if(netDeadUntil>0){const left=Math.max(0,(netDeadUntil-performance.now())/1000);$('respawnTimer').textContent='부활 중... '+left.toFixed(1);}
   attackCd=Math.max(0,attackCd-dt);skillCd=skillCd.map(x=>Math.max(0,x-dt));ultTime=Math.max(0,ultTime-dt);shieldTime=Math.max(0,shieldTime-dt);
   let f=forward(),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),move=new THREE.Vector3();if(netMode&&performance.now()<netDeadUntil){keys={};dash=null;pend=null;}
