@@ -438,7 +438,7 @@ function updateViewModel(dt){
  const k=p<1?26:14;
  if(bladeG){if(gj){bladeG.visible=ultTime>0||shieldTime>0;if(shurikenG)shurikenG.visible=ultTime<=0&&shieldTime<=0;const draw=ease(1-Math.min(1,genjiDrawT/.82));const G={rx:0,ry:Math.sin(t*1.8)*.035,rz:Math.sin(t*1.8)*.018,px:.47,py:-.12,pz:-.76};if(castK==='genjiFlurry'&&castT>0){
  const q=1-THREE.MathUtils.clamp(castT/1.08,0,1);
- const wind=1-smooth01(.12,.36,q),lift=smooth01(.28,.48,q)*(1-smooth01(.5,.66,q)),cut=smooth01(.56,.72,q)*(1-smooth01(.82,.98,q)),follow=smooth01(.8,.96,q);
+ const wind=1-smooth01(.08,.32,q),lift=smooth01(.26,.43,q)*(1-smooth01(.53,.61,q)),cut=smooth01(.56,.68,q)*(1-smooth01(.84,.99,q)),follow=smooth01(.82,.98,q);
  // 마지막 베기: 먼저 검을 머리 위까지 확실히 치켜들어 짧게 멈춘 뒤, 전신을 실어 대각선 아래로 내리친다.
  G.rx+=-.82*wind-1.18*lift-.48*cut+.3*follow;
  G.ry+=-.42*wind-.18*lift+.72*cut-.14*follow;
@@ -1279,7 +1279,16 @@ function genjiPhantomFlurry(){
   fx.push({mesh:shock,life:.48,max:.48,expand:true,grow:6});
   // 주변에 남은 잔영을 빛 조각으로 흩어 마무리
   for(let n=0;n<22;n++){const an=n/22*Math.PI*2,v=new THREE.Vector3(Math.cos(an)*3,1+Math.random()*3,Math.sin(an)*3);part(center.clone(),v, n%3?glow:white,.55,.06)}
-  toast(hits?'잔영 난무 적중!':'잔영 난무!');shake=Math.max(shake,hits?.82:.48);hitstop=Math.max(hitstop,.12);fovP=Math.max(fovP,10);sfx(330,.38,'sawtooth',.22,2.7);
+  // 피니시 타격감: 짧은 정지와 강한 카메라 킥, 낮은 충격음으로 베기의 무게를 전달
+  const impactFlash=new THREE.Mesh(new THREE.PlaneGeometry(5.8,5.8),mat(white,.28));
+  impactFlash.position.set(0,0,-2.15);camera.add(impactFlash);
+  fx.push({mesh:impactFlash,life:.095,max:.095,expand:true,grow:1.6});
+  const impactRing=new THREE.Mesh(new THREE.TorusGeometry(.48,.14,12,64),mat(white,.95));
+  impactRing.position.copy(center);impactRing.rotation.x=Math.PI/2;scene.add(impactRing);
+  fx.push({mesh:impactRing,life:.34,max:.34,expand:true,grow:7.5});
+  toast(hits?'잔영 난무 적중!':'잔영 난무!');
+  shake=Math.max(shake,hits?1.05:.72);hitstop=Math.max(hitstop,.19);fovP=Math.max(fovP,13);
+  sfx(92,.48,'sawtooth',.28,.42);setTimeout(()=>sfx(260,.16,'triangle',.12,1.8),65);
  },850);
 }
 function skill3(){if(!running||skillCd[2]>0||dash)return;sendNetEvent("skill3",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)},nodes:chosen==="volt"?voltNodes.map(n=>({x:n.pos.x,z:n.pos.z})):[]});skillCd[2]=chosen==='genji'?7.5:chosen==='volt'?8:7;
