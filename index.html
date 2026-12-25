@@ -379,7 +379,7 @@ function updateViewModel(dt){
  if(!viewModel)return;
  if(voltChargeActive){voltChargeT-=dt;if(voltChargeT<=0){voltChargeActive=false;voltChargeT=0;fireVoltPlasma();}}
  const t=performance.now()*.001,mvg=localMoveBlend>.06,fr=chosen==='frost',gj=chosen==='genji';
- equip=Math.max(0,equip-dt*2.6);genjiDrawT=Math.max(0,genjiDrawT-dt);genjiDashRoll=Math.max(0,genjiDashRoll-dt);genjiDeflectPulse=Math.max(0,genjiDeflectPulse-dt);castT=Math.max(0,castT-dt*(castK==='titanUlt'?1:castK==='u'?1.2:3));
+ equip=Math.max(0,equip-dt*2.6);genjiDrawT=Math.max(0,genjiDrawT-dt);genjiDashRoll=Math.max(0,genjiDashRoll-dt);genjiDeflectPulse=Math.max(0,genjiDeflectPulse-dt);castT=Math.max(0,castT-dt*(castK==='titanUlt'||castK==='genjiFlurry'?1:castK==='u'?1.2:3));
  const e=equip*equip,p=attackAnim>0?1-attackAnim:1;attackAnim=Math.max(0,attackAnim-dt/attackDur);
  let vx=Math.sin(localMovePhase)*.014*localMoveBlend,vy=-(Math.abs(Math.sin(localMovePhase*2))*.018*localMoveBlend+Math.sin(t*1.6)*.004)-e*.7,vz=castK==='dash'?castT*.18:0,rx=-castT*(castK==='u'?.35:.2),ry=0,rz=keys.KeyA?.04:keys.KeyD?-.04:0;
  const swx=Math.max(-50,Math.min(50,swayX)),swy=Math.max(-50,Math.min(50,swayY));swayX*=Math.pow(.0005,dt);swayY*=Math.pow(.0005,dt);ry-=swx*.0022;rx-=swy*.0018;
@@ -436,7 +436,7 @@ function updateViewModel(dt){
   if(castT>0){const c=castT;if(castK==='dash'){if(fr){B.rx+=c*.6;Dg.rx+=c*.6}else Hm.rx+=c*.7}if(castK==='u'){if(fr){B.rx-=c*1.1;Dg.rx-=c*1.1}else Hm.rx+=c*.9}if(castK==='titanUlt'){const phase=1-THREE.MathUtils.clamp(c/1.05,0,1),prep=1-smooth01(0,.34,phase),hold=smooth01(.27,.4,phase)*(1-smooth01(.58,.8,phase)),slam=smooth01(.68,.98,phase);/* 낮게 웅크리며 해머를 어깨 뒤로 당긴 뒤, 잠깐 버티고 전신으로 내리친다. */Hm.rx+=-1.62*prep+.12*hold+2.95*slam;Hm.ry+=-.12*prep+.08*slam;Hm.rz+=.42*prep-.18*slam;Hm.px-=.28*prep;Hm.py-=.34*prep-.1*hold;Hm.pz-=.42*prep+.18*hold;rx+=.24*prep-.3*slam;ry-=.08*prep;rz+=.035*prep;vz-=.1*prep;fovP=Math.max(fovP,4.2*prep)}if(castK==='throw'){Hm.rx-=c*1.1;Hm.pz-=c*.25}}
  if(shieldTime>0){if(fr){B.rx=-.3;B.rz=.95;B.px=.3;Dg.rx=-.3;Dg.rz=-.95;Dg.px=-.28}else if(!gj){Hm.rx=-.2;Hm.rz=-1.25;Hm.px=.2;Hm.py=-.15;Hm.pz=-.9}}
  const k=p<1?26:14;
- if(bladeG){if(gj){bladeG.visible=ultTime>0||shieldTime>0;if(shurikenG)shurikenG.visible=ultTime<=0&&shieldTime<=0;const draw=ease(1-Math.min(1,genjiDrawT/.82));const G={rx:0,ry:Math.sin(t*1.8)*.035,rz:Math.sin(t*1.8)*.018,px:.47,py:-.12,pz:-.76};G.rx+=(-.72)*(1-draw);G.ry+=(-.42)*(1-draw);G.rz+=(1.35)*(1-draw);G.py+=(-.34)*(1-draw);G.pz+=(.2)*(1-draw);if(p<1&&ultTime>0){
+ if(bladeG){if(gj){bladeG.visible=ultTime>0||shieldTime>0;if(shurikenG)shurikenG.visible=ultTime<=0&&shieldTime<=0;const draw=ease(1-Math.min(1,genjiDrawT/.82));const G={rx:0,ry:Math.sin(t*1.8)*.035,rz:Math.sin(t*1.8)*.018,px:.47,py:-.12,pz:-.76};if(castK==='genjiFlurry'&&castT>0){const q=1-THREE.MathUtils.clamp(castT/1.08,0,1),prep=1-smooth01(0,.42,q),release=smooth01(.52,.96,q);G.rx+=-.62*prep+1.18*release;G.rz+=.72*prep-.88*release;G.ry-=.28*prep;G.px+=-.22*prep+.32*release;G.py-=.12*prep;G.pz+=.18*prep-.24*release;rx+=.08*prep-.12*release;ry-=.06*prep;}G.rx+=(-.72)*(1-draw);G.ry+=(-.42)*(1-draw);G.rz+=(1.35)*(1-draw);G.py+=(-.34)*(1-draw);G.pz+=(.2)*(1-draw);if(p<1&&ultTime>0){
  const phase=genjiComboPhase,sign=phase===2?-1:1;
  // 검을 손목으로 휘두르듯 비트는 대신 어깨와 상체가 함께 회전하는 3단 동작
  const wind=1-smooth01(0,.27,p);
@@ -1171,83 +1171,91 @@ function fireVoltOrb(){
 }
 function genjiPhantomFlurry(){
  const origin=player.position.clone(),dir=forward().setY(0).normalize(),right=new THREE.Vector3(dir.z,0,-dir.x);
- const candidates=targets.filter(t=>t.userData.alive).map(t=>({t,d:t.position.distanceTo(origin),dot:t.position.clone().sub(origin).setY(0).normalize().dot(dir)})).filter(o=>o.d<12&&o.dot>.05).sort((a,b)=>a.d-b.d).slice(0,3);
- const fallback=origin.clone().addScaledVector(dir,5.2);
- const marks=[0,1,2].map(i=>(candidates[i]?.t.position.clone()||fallback.clone()));
- const mat=(color,opacity=1)=>new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:false});
- const makePhantom=(index)=>{
-  const g=new THREE.Group(),dark=mat(0x102d2c,.94),edge=mat(0x55ffc0,.96),white=mat(0xdffff0,.98);
-  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.48,4,8),dark);torso.position.y=1.18;g.add(torso);
-  const chest=new THREE.Mesh(new THREE.OctahedronGeometry(.25,1),edge);chest.scale.set(.9,1.25,.48);chest.position.set(0,1.3,-.12);g.add(chest);
+ const targetsInRange=targets.filter(t=>t.userData.alive).map(t=>({t,d:t.position.distanceTo(origin),dot:t.position.clone().sub(origin).setY(0).normalize().dot(dir)})).filter(o=>o.d<13&&o.dot>-.05).sort((a,b)=>a.d-b.d).slice(0,3);
+ const mat=(color,opacity=1)=>new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:false,side:THREE.DoubleSide});
+ const glow=0x5bffad,white=0xeafff4;
+ castT=1.08;castK='genjiFlurry';iframe=.9;speedFx();shake=.16;fovP=3;
+ // 시작: 발밑 문양이 켜지고 에너지가 몸으로 빨려 들어간다.
+ const seal=new THREE.Mesh(new THREE.RingGeometry(.35,.52,64),mat(glow,.95));
+ seal.position.copy(origin);seal.position.y=.045;seal.rotation.x=-Math.PI/2;scene.add(seal);
+ fx.push({mesh:seal,life:.62,max:.62,expand:true,grow:2.8});
+ const inner=new THREE.Mesh(new THREE.RingGeometry(.08,.16,48),mat(white,.9));
+ inner.position.copy(origin);inner.position.y=.055;inner.rotation.x=-Math.PI/2;scene.add(inner);
+ fx.push({mesh:inner,life:.42,max:.42,expand:true,grow:5});
+ for(let i=0;i<18;i++){const ang=i/18*Math.PI*2,p=origin.clone().add(new THREE.Vector3(Math.cos(ang)*1.3,.25+Math.random()*1.4,Math.sin(ang)*1.3));part(p,new THREE.Vector3(-Math.cos(ang)*2,1.4,-Math.sin(ang)*2),glow,.48,.055)}
+ spawnBurst(origin.clone().add(new THREE.Vector3(0,1,0)),white,20,2.8);
+ const makePhantom=(idx)=>{
+  const g=new THREE.Group(),dark=mat(0x102a29,.98),armor=mat(0x1b5947,.98),light=mat(glow,.98),mask=mat(white,.98);
+  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.48,5,10),dark);torso.position.y=1.17;g.add(torso);
+  const chest=new THREE.Mesh(new THREE.OctahedronGeometry(.25,1),armor);chest.scale.set(.92,1.25,.56);chest.position.set(0,1.29,-.12);g.add(chest);
   const head=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),dark);head.position.y=1.66;g.add(head);
-  const mask=new THREE.Mesh(new THREE.BoxGeometry(.31,.075,.035),white);mask.position.set(0,1.68,-.17);g.add(mask);
+  const face=new THREE.Mesh(new THREE.BoxGeometry(.32,.075,.04),mask);face.position.set(0,1.68,-.17);g.add(face);
   for(const side of [-1,1]){
-   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.39,3,7),dark);arm.position.set(side*.29,1.2,-.01);arm.rotation.z=side*.38;g.add(arm);
-   const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),edge);shoulder.position.set(side*.28,1.39,0);g.add(shoulder);
-   const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.38,3,7),dark);leg.position.set(side*.12,.55,0);leg.rotation.z=side*.08;g.add(leg);
+   const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),armor);shoulder.position.set(side*.29,1.39,0);g.add(shoulder);
+   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.4,4,8),dark);arm.position.set(side*.31,1.13,-.02);arm.rotation.z=side*.32;g.add(arm);
+   const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.4,4,8),dark);leg.position.set(side*.12,.53,0);g.add(leg);
   }
-  const blade=new THREE.Mesh(new THREE.BoxGeometry(.075,.055,1.38),edge);blade.position.set(index===1?.48:-.48,1.24,-.53);blade.rotation.y=index===1?-.28:.28;g.add(blade);
-  const bladeCore=new THREE.Mesh(new THREE.BoxGeometry(.025,.025,1.2),white);bladeCore.position.copy(blade.position);bladeCore.rotation.copy(blade.rotation);g.add(bladeCore);
-  const halo=new THREE.Mesh(new THREE.TorusGeometry(.48,.018,6,32),edge);halo.position.y=1.15;halo.rotation.x=Math.PI/2;g.add(halo);
-  g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.depthWrite=false}});
-  return g;
+  const blade=new THREE.Mesh(new THREE.BoxGeometry(.055,.045,1.58),light);blade.position.set(idx===1?.38:-.38,1.22,-.64);blade.rotation.x=-.1;blade.rotation.y=idx===1?-.24:.24;g.add(blade);
+  const guard=new THREE.Mesh(new THREE.BoxGeometry(.28,.06,.1),mask);guard.position.copy(blade.position).z+=.58;g.add(guard);
+  g.traverse(o=>{if(o.isMesh)o.material=o.material.clone()});return g;
  };
- castT=.62;castK='dash';iframe=.62;speedFx();shake=.2;fovP=5;
- ring(origin.clone().setY(.06),0x58f29a,.35,5.6,.48);
- spawnBurst(origin.clone().add(new THREE.Vector3(0,1,0)),0x9dffcb,30,5);
- // 잔상 세 명이 서로 다른 각도로 교차 진입하며 순차 타격
- for(let i=0;i<3;i++){
-  const g=makePhantom(i),side=i-1;
-  const from=origin.clone().addScaledVector(dir,-.7).addScaledVector(right,side*2.15);
-  const to=marks[i].clone().addScaledVector(right,(i===0?1.05:i===2?-1.05:0));to.y=0;
-  g.position.copy(from);g.rotation.y=yaw+(i-1)*.32;g.scale.setScalar(.82);scene.add(g);
-  const delay=i*.14,duration=.31;
-  fx.push({mesh:g,life:delay+duration+.22,max:delay+duration+.22,update:(f,dt)=>{
-   f.elapsed=(f.elapsed||0)+dt;const p=THREE.MathUtils.clamp((f.elapsed-delay)/duration,0,1);
-   if(f.elapsed<delay){g.visible=false;return}g.visible=true;
-   const e=p*p*(3-2*p);g.position.lerpVectors(from,to,e);g.position.y=Math.sin(p*Math.PI)*.48;
-   g.rotation.y=yaw+(i-1)*.32+(p-.5)*.8;g.rotation.z=(i%2?1:-1)*Math.sin(p*Math.PI)*.22;
-   g.scale.setScalar(.82+.16*Math.sin(p*Math.PI));
-   g.traverse(o=>{if(o.isMesh&&o.material)o.material.opacity=Math.max(0,1-Math.max(0,p-.52)*1.9)});
-   if(!f.didHit&&p>.56){f.didHit=true;const target=candidates[i]?.t;if(target&&target.userData.alive){
-    hitBot(target,27,origin,1.2,.22,.28);const impact=target.position.clone().add(new THREE.Vector3(0,1.15,0));
-    spawnBurst(impact,0x78ffb6,24,5);ring(impact.clone().setY(.08),0x72ffb5,.18,2.8,.3);
-   }}
+ const slashArc=(pos,rot,scale=1)=>{
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(.95,.065,10,64,Math.PI*1.35),mat(glow,.98));
+  arc.position.copy(pos);arc.rotation.copy(rot);arc.scale.set(1.55*scale,1.05*scale,1);scene.add(arc);
+  fx.push({mesh:arc,life:.38,max:.38,expand:true,grow:2.1});
+  const edge=new THREE.Mesh(new THREE.TorusGeometry(.95,.018,8,64,Math.PI*1.3),mat(white,.98));
+  edge.position.copy(pos);edge.rotation.copy(rot);edge.scale.set(1.42*scale,.96*scale,1);scene.add(edge);
+  fx.push({mesh:edge,life:.24,max:.24,expand:true,grow:1.8});
+ };
+ const runSlash=(idx)=>{
+  if(!running)return;
+  const info=targetsInRange[idx],target=info?.t;
+  const dest=target&&target.userData.alive?target.position.clone():origin.clone().addScaledVector(dir,4.8).addScaledVector(right,(idx-1)*1.4);
+  const side=idx===0?-1:idx===1?1:0,from=origin.clone().addScaledVector(dir,-1.4).addScaledVector(right,side*2.4);
+  const to=dest.clone().addScaledVector(right,idx===0?1.0:idx===2?-1.0:0);to.y=0;
+  const g=makePhantom(idx);g.position.copy(from);g.rotation.y=yaw+(idx-1)*.45;g.scale.setScalar(.92);scene.add(g);
+  fx.push({mesh:g,life:.62,max:.62,update:(f,dt)=>{
+   f.elapsed=(f.elapsed||0)+dt;const p=THREE.MathUtils.clamp(f.elapsed/.36,0,1),e=1-Math.pow(1-p,3);
+   g.position.lerpVectors(from,to,e);g.position.y=Math.sin(p*Math.PI)*.28;
+   g.rotation.y=yaw+(idx-1)*.45+(p-.5)*(idx===1?-1.6:1.6);
+   g.rotation.z=(idx===1?1:-1)*Math.sin(p*Math.PI)*.24;
+   const fade=THREE.MathUtils.clamp((f.life-.12)/.28,0,1);
+   g.traverse(o=>{if(o.isMesh)o.material.opacity=fade});
   }});
-  // 두 방향으로 교차하는 초승달 검광
-  for(let k=0;k<2;k++){
-   const arc=new THREE.Mesh(new THREE.TorusGeometry(.88,.045,8,48,Math.PI*1.15),mat(k?0xd8fff0:0x54ffad,.95));
-   arc.position.copy(to).add(new THREE.Vector3(0,1.35,0));arc.rotation.set(.25,yaw,(i-1)*.48+(k?Math.PI:0));arc.scale.set(1.25,.78,1);scene.add(arc);
-   fx.push({mesh:arc,life:.34,max:.34,expand:true,grow:2.3});
-  }
- }
- // 본체가 마지막 위치에 나타나며 거대한 X자 일섬
+  const impact=dest.clone().add(new THREE.Vector3(0,1.25,0));
+  slashArc(impact,new THREE.Euler(.25,yaw,(idx-1)*.72),idx===1?1.2:1);
+  const slash2=new THREE.Mesh(new THREE.TorusGeometry(.72,.045,8,48,Math.PI*1.25),mat(white,.95));
+  slash2.position.copy(impact);slash2.rotation.set(.2,yaw+(idx-1)*.7,idx%2?-.8:.8);slash2.scale.set(1.45,1,1);scene.add(slash2);
+  fx.push({mesh:slash2,life:.28,max:.28,expand:true,grow:2.6});
+  if(target&&target.userData.alive){hitBot(target,idx===2?32:25,origin,1.6,.28,.34);spawnBurst(impact,glow,30,6);ring(dest.clone().setY(.07),glow,.2,3.4,.36)}
+  // 각 타격마다 칼바람이 지나간 자리에 짧은 잔광
+  const streak=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.12),mat(white,.9));streak.position.copy(impact);streak.rotation.set(0,yaw,(idx-1)*.55);scene.add(streak);
+  fx.push({mesh:streak,life:.2,max:.2,expand:true,grow:2.8});
+ };
+ setTimeout(()=>runSlash(0),180);
+ setTimeout(()=>runSlash(1),390);
+ setTimeout(()=>runSlash(2),600);
+ // 마지막 일섬: 분신이 한 점으로 수렴한 뒤 시야를 가르는 거대한 X자 베기
  setTimeout(()=>{
   if(!running)return;
-  const P=player.position.clone(),f=forward().setY(0).normalize(),center=P.clone().addScaledVector(f,2.15).add(new THREE.Vector3(0,1.35,0));
+  const P=player.position.clone(),f=forward().setY(0).normalize(),center=P.clone().addScaledVector(f,2.1).add(new THREE.Vector3(0,1.35,0));
   let hits=0;
-  for(const t of targets){if(!t.userData.alive)continue;const v=t.position.clone().sub(P).setY(0),d=v.length();if(d<4.4&&(d<.1||v.normalize().dot(f)>.48)){
-   hitBot(t,42,P,1.8,.4,.42);hits++;const impact=t.position.clone().add(new THREE.Vector3(0,1.1,0));
-   spawnBurst(impact,0xcaffdf,34,6);ring(impact.clone().setY(.08),0x70ffb1,.25,3.8,.42);
-  }}
-  // 카메라 바로 앞을 가르는 두 줄의 거대한 검광: 실제 1인칭 참격처럼 화면을 가로지른다.
+  for(const t of targets){if(!t.userData.alive)continue;const v=t.position.clone().sub(P).setY(0),d=v.length();if(d<4.8&&(d<.1||v.normalize().dot(f)>.42)){hitBot(t,48,P,2,.48,.45);hits++;spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.1,0)),white,38,7)}}
+  // 카메라 앞 X자 검광은 서로 다른 방향으로 크게 휘어지며 확장
   for(let k=0;k<2;k++){
-   const slash=new THREE.Mesh(new THREE.TorusGeometry(1.18,.075,10,72,Math.PI*1.32),mat(k?0xeafff5:0x65ffb2,.98));
-   slash.position.set(k?-.02:.04,k?-.02:.02,-1.48);
-   slash.rotation.set(.08,k?-.34:.34,k===0?-.92:.92);
-   slash.scale.set(1.9,1.38,1);camera.add(slash);
-   fx.push({mesh:slash,life:.34,max:.34,expand:true,grow:2.2});
-   const core=new THREE.Mesh(new THREE.PlaneGeometry(2.8,.035),mat(0xffffff,.98));
-   core.position.copy(slash.position);core.rotation.copy(slash.rotation);core.position.z-=.035;camera.add(core);
-   fx.push({mesh:core,life:.19,max:.19,expand:true,grow:1.8});
+   const arc=new THREE.Mesh(new THREE.TorusGeometry(1.15,.085,10,72,Math.PI*1.42),mat(k?white:glow,.98));
+   arc.position.set(k?.02:-.02,k?-.02:.02,-1.38);arc.rotation.set(.05,k?-.38:.38,k===0?-.92:.92);arc.scale.set(2.05,1.42,1);camera.add(arc);
+   fx.push({mesh:arc,life:.42,max:.42,expand:true,grow:2.3});
+   const line=new THREE.Mesh(new THREE.PlaneGeometry(3.8,.045),mat(white,.98));line.position.copy(arc.position);line.rotation.copy(arc.rotation);line.position.z-=.04;camera.add(line);
+   fx.push({mesh:line,life:.25,max:.25,expand:true,grow:2});
   }
-  // 참격 직후 녹색 섬광과 짧은 충격파
-  flash('#baffd5');ring(P.clone().setY(.08),0x8dffc2,.35,6.2,.42);spawnBurst(center,0xbaffd5,48,8);
-  const shock=new THREE.Mesh(new THREE.RingGeometry(.25,.42,64),mat(0x8dffc2,.9));
-  shock.position.copy(P).addScaledVector(f,.8);shock.position.y=.12;shock.rotation.x=-Math.PI/2;scene.add(shock);
-  fx.push({mesh:shock,life:.42,max:.42,expand:true,grow:5.5});
-  toast(hits?'잔영 난무 적중!':'잔영 난무!');shake=Math.max(shake,hits?.72:.4);hitstop=Math.max(hitstop,hits?.11:.05);fovP=Math.max(fovP,9);sfx(360,.34,'sawtooth',.2,2.8);
- },570);
+  flash('#d8ffeb');ring(P.clone().setY(.07),glow,.3,7,.48);spawnBurst(center,white,60,9);
+  const shock=new THREE.Mesh(new THREE.RingGeometry(.2,.38,64),mat(glow,.95));shock.position.copy(P).addScaledVector(f,.9);shock.position.y=.08;shock.rotation.x=-Math.PI/2;scene.add(shock);
+  fx.push({mesh:shock,life:.48,max:.48,expand:true,grow:6});
+  // 주변에 남은 잔영을 빛 조각으로 흩어 마무리
+  for(let n=0;n<22;n++){const an=n/22*Math.PI*2,v=new THREE.Vector3(Math.cos(an)*3,1+Math.random()*3,Math.sin(an)*3);part(center.clone(),v, n%3?glow:white,.55,.06)}
+  toast(hits?'잔영 난무 적중!':'잔영 난무!');shake=Math.max(shake,hits?.82:.48);hitstop=Math.max(hitstop,.12);fovP=Math.max(fovP,10);sfx(330,.38,'sawtooth',.22,2.7);
+ },850);
 }
 function skill3(){if(!running||skillCd[2]>0||dash)return;sendNetEvent("skill3",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)},nodes:chosen==="volt"?voltNodes.map(n=>({x:n.pos.x,z:n.pos.z})):[]});skillCd[2]=chosen==='genji'?7.5:chosen==='volt'?8:7;
  if(chosen==='volt'){fireVoltOrb();return}
