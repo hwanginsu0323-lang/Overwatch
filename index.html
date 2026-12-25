@@ -2040,7 +2040,7 @@ function startDrakeUltimate(){
  const mouth=new THREE.Mesh(new THREE.TorusGeometry(.34,.055,8,24,Math.PI),glowMat);mouth.position.set(0,-.27,1.24);mouth.rotation.x=Math.PI;head.add(mouth);
  // 네 발과 굽은 발톱
  const legs=[];
- for(const z of [-.55,-3.25,-5.8]){
+ for(const z of [-.65,-5.35]){
   for(const side of [-1,1]){
    const leg=new THREE.Group();leg.position.set(side*.38,-.12,z);g.add(leg);legs.push(leg);
    const upper=addSphere(leg,sphereGeo,scaleMat,[side*.1,-.25,0],[.2,.43,.22]);
