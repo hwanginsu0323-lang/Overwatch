@@ -1536,14 +1536,14 @@ function animateOriginal(){
 }
 
 function animate(){
+ if(window.__fatalLoopError)return;
  try{
   animateOriginal();
  }catch(e){
-  running=false;
-  const box=document.createElement('div');
-  box.style.cssText='position:fixed;z-index:100001;inset:0;background:#160d0d;color:#fff;padding:18px;font:13px/1.55 monospace;overflow:auto;white-space:pre-wrap';
-  box.textContent='GAME LOOP ERROR\\n단계: '+(window.__heroStage||'알 수 없음')+'\\n영웅: '+chosen+'\\n실행 상태: '+running+'\\n오류: '+(e&&e.message||e)+'\\n상세: '+(e&&e.stack||'스택 정보 없음');
-  document.body.appendChild(box);
+  running=false;window.__fatalLoopError=true;
+  let box=document.getElementById('fatalGameError');
+  if(!box){box=document.createElement('div');box.id='fatalGameError';box.style.cssText='position:fixed;z-index:100001;inset:0;background:#160d0d;color:#fff;padding:18px;font:13px/1.55 monospace;overflow:auto;white-space:pre-wrap';document.body.appendChild(box)}
+  box.textContent='GAME ERROR\\n영웅: '+chosen+'\\n단계: '+(window.__heroStage||'알 수 없음')+'\\n오류: '+(e&&e.message||e)+'\\n상세: '+(e&&e.stack||'스택 정보 없음')+'\\n\\n이 화면은 깜박이지 않도록 멈춰 있습니다.';
   console.error('GAME LOOP ERROR',chosen,e);
  }
 }
