@@ -346,8 +346,9 @@ function makeViewModel(type){
   weapon=rightHand;return;
  }
  bladeG=dagG=hamG=null;
+ const dark=M(0x142536,.82,.24),metal=M(0xc9e6f5,.88,.2),glow=M(0x63dfff,.3,.18,0x168fc7,2.8),plate=M(0x52758c,.72,.28,0x102b40,.25);
  if(fr){
-  const dark=M(0x142536,.82,.24),metal=M(0xc9e6f5,.88,.2),glow=M(0x63dfff,.3,.18,0x168fc7,2.8),plate=M(0x52758c,.72,.28,0x102b40,.25);
+  const rightArmParts=[],leftArmParts=[];
   dagG=new THREE.Group();dagG.position.set(-.44,-.1,-.8);V.add(dagG);
   cyl(dagG,.03,.03,.22,dark,0,0,0,0,.08);box(dagG,.16,.03,.06,metal,0,.12,0);box(dagG,.05,.52,.012,metal,0,.4,0);box(dagG,.012,.52,.018,glow,-.025,.4,0);
   bladeG=new THREE.Group();bladeG.position.set(.52,-.12,-.76);V.add(bladeG);
@@ -356,7 +357,7 @@ function makeViewModel(type){
   for(let i=0;i<3;i++){let sh=box(V,.07,.13,.05,glow,-.12+i*.12,-.64,-.72);sh.rotation.z=Math.PI/4+i*.3}
   bladeArmG=groupViewArm(V,new THREE.Vector3(.52,-.12,-.76),[...rightArmParts,bladeG]);
   dagArmG=groupViewArm(V,new THREE.Vector3(-.44,-.1,-.8),[...leftArmParts,dagG]);
-  weapon=bl;
+  weapon=bl;return;
  }else{
   hamG=new THREE.Group();hamG.position.set(.57,-.25,-.8);V.add(hamG);
   cyl(hamG,.045,.05,1.1,M(0x5a3b22,.2,.7),0,.3,0,0,-.12);for(let y of [-.05,.45])cyl(hamG,.065,.065,.05,metal,-y*.1,y,0,0,-.12);
