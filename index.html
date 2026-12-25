@@ -483,7 +483,7 @@ function updateFx(dt){
  for(let i=fx.length-1;i>=0;i--){
   const f=fx[i];f.life-=dt;
   if(f.expand){f.mesh.scale.multiplyScalar(1+dt*(f.grow||13));f.mesh.material.opacity=Math.max(0,f.life/f.max)*.7;}
-  else{f.mesh.position.addScaledVector(f.vel,dt);f.vel.y-=dt*5;f.mesh.material.opacity=Math.max(0,f.life/f.max);}
+  else{f.mesh.position.addScaledVector(f.vel,dt);if(!f.noGravity)f.vel.y-=dt*5;f.mesh.material.opacity=Math.max(0,f.life/f.max);}
   if(f.life<=0){f.mesh.parent?.remove(f.mesh);fx.splice(i,1);}
  }
 }
@@ -1055,19 +1055,19 @@ function skill3(){if(!running||skillCd[2]>0||dash)return;sendNetEvent("skill3",{
  if(chosen==='frost'){
   const dir=forward().setY(0).normalize(),origin=player.position.clone().add(new THREE.Vector3(0,1.15,0)),end=origin.clone().addScaledVector(dir,32);
   castT=.48;castK='throw';
-  // 화면에서 확실히 보이도록 크고 밝은 결정 5개를 플레이어 앞에서 발사
+  // 선명한 청록·파랑·백색 결정 3개가 간격을 두고 직선으로 발사
   const right=new THREE.Vector3(dir.z,0,-dir.x);
-  const shardMat=[0xd8fbff,0x83e8ff,0xffffff,0x65d7ff,0xb8f4ff];
-  for(let i=0;i<5;i++){
-   const side=i-2,center=i===2,geo=new THREE.OctahedronGeometry(center?.52:.39,1);
+  const shardMat=[0x00eaff,0x238bff,0xffffff];
+  for(let i=0;i<3;i++){
+   const side=i-1,center=i===1,geo=new THREE.OctahedronGeometry(center?.58:.48,1);
    const material=new THREE.MeshBasicMaterial({color:shardMat[i],transparent:true,opacity:1});
    const shard=new THREE.Mesh(geo,material);
-   shard.scale.set(center?1.15:.95,center?1.15:.95,center?4.8:3.7);
-   shard.position.copy(origin).addScaledVector(dir,1.7).addScaledVector(right,side*.52).add(new THREE.Vector3(0,(i%2?-.3:.3),0));
+   shard.scale.set(center?1.18:1.05,center?1.18:1.05,center?5.1:4.5);
+   shard.position.copy(origin).addScaledVector(dir,1.8).addScaledVector(right,side*.68).add(new THREE.Vector3(0,side===0?0:(i===0?.24:-.24),0));
    shard.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),dir);
-   shard.rotateZ(side*.11);shard.renderOrder=20;scene.add(shard);
-   const velocity=dir.clone().multiplyScalar(center?29:26).addScaledVector(right,side*.55);
-   fx.push({mesh:shard,vel:velocity,life:.9,max:.9});
+   shard.rotateZ(side*.09);shard.renderOrder=20;scene.add(shard);
+   const velocity=dir.clone().multiplyScalar(center?30:28).addScaledVector(right,side*.35);
+   fx.push({mesh:shard,vel:velocity,life:.9,max:.9,noGravity:true});
   }
   // 발사 지점의 서리 파편만 짧게 흩뿌리고, 길게 이어지는 빔 궤적은 제거
   spawnBurst(origin,0xbdf8ff,16,2.8);
