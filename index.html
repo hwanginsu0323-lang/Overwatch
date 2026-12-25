@@ -2139,18 +2139,18 @@ function updateDrakeUltimate(dt){
    u.attackCd=1.05;sfx(260,.12,'triangle',.08,1.4);
   }
   // 소환 종료 직전, 청룡이 머리를 들어 넓은 푸른 브레스를 한 번 내뿜는다.
-  if(u.life<=3.8&&!u.breathStarted){
-   u.breathStarted=true;u.breathTime=1.15;
+  if(u.elapsed>=7.5&&!u.breathStarted){
+   u.breathStarted=true;u.breathTime=1.6;
    const muzzle=u.g.localToWorld(new THREE.Vector3(0,.08,1.5));
    const breathDir=target?target.position.clone().add(new THREE.Vector3(0,1,0)).sub(muzzle).setY(0).normalize():forwardDir.clone();
    if(breathDir.lengthSq()<.001)breathDir.copy(forwardDir);
-   const length=14,breath=new THREE.Group();
+   const length=16,breath=new THREE.Group();
    const addFlame=(radius,color,opacity,scale=1)=>{const m=new THREE.Mesh(new THREE.ConeGeometry(radius,length,28,1,false),new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));m.rotation.x=Math.PI/2;m.position.z=length*.5;breath.add(m);return m;};
-   addFlame(3.8,0x087bff,.24);addFlame(2.6,0x13cfff,.4);addFlame(1.35,0xc8fbff,.62);
+   addFlame(4.2,0x087bff,.28);addFlame(2.9,0x13cfff,.46);addFlame(1.55,0xc8fbff,.68);
    for(let i=0;i<18;i++){const a=i/18*Math.PI*2,r=.7+(i%4)*.62,p=new THREE.Mesh(new THREE.ConeGeometry(.22,1.8+(i%3)*.4,7),new THREE.MeshBasicMaterial({color:i%3?0x20cfff:0xeaffff,transparent:true,opacity:.82,blending:THREE.AdditiveBlending,depthWrite:false}));p.position.set(Math.cos(a)*r,Math.sin(a)*r,1+(i%5)*.8);p.rotation.x=(Math.random()-.5)*.8;p.rotation.z=(Math.random()-.5)*.8;breath.add(p);}
    breath.position.copy(muzzle).addScaledVector(breathDir,length*.5);breath.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),breathDir);scene.add(breath);u.breath=breath;u.breathDir=breathDir;u.breathOrigin=muzzle;u.breathLength=length;
    spawnBurst(muzzle,0x9cf5ff,36,5);flash('#b8f7ff');toast('청룡의 푸른 브레스!');
-   for(const t of targets){if(!t.userData.alive)continue;const rel=t.position.clone().add(new THREE.Vector3(0,1,0)).sub(muzzle),along=rel.dot(breathDir);if(along>.3&&along<length){const side=rel.addScaledVector(breathDir,-along).length();if(side<1.1+along*.24){hitBot(t,38,muzzle,.35,0,.35);spawnBurst(t.position.clone().add(new THREE.Vector3(0,1,0)),0x6feaff,22,4);}}}
+   for(const t of targets){if(!t.userData.alive)continue;const rel=t.position.clone().add(new THREE.Vector3(0,1,0)).sub(muzzle),along=rel.dot(breathDir);if(along>.3&&along<length){const side=rel.addScaledVector(breathDir,-along).length();if(side<1.4+along*.27){hitBot(t,42,muzzle,.35,0,.35);spawnBurst(t.position.clone().add(new THREE.Vector3(0,1,0)),0x6feaff,22,4);}}}
    sfx(82,.68,'sawtooth',.2,.5);
   }
   if(u.breathTime>0){u.breathTime-=dt;if(u.breath){u.breath.rotation.z+=dt*1.5;u.breath.scale.setScalar(1+.035*Math.sin(u.elapsed*24));}}
