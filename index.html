@@ -100,7 +100,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 (()=> {
 const $=id=>document.getElementById(id);
 function addUlt(n){if(ultTime>0)return;ult=Math.min(100,ult+n);}
-let shake=0,jump=0,equip=0,castT=0,castK='',genjiDrawT=0,genjiDashRoll=0,genjiComboPhase=0,genjiDeflectPulse=0,bladeG,dagG,hamG,bladeArmG=null,dagArmG=null,barrier,shurikenG,swingDir=1,dash=null,lunge=0,pend=null,iframe=0,hitstop=0,combo=0,lastAtk=0,ultTick=0,swayX=0,swayY=0,attackDur=.36,waves=[],anim=[],aura=null,ac=null,slideT=0,slowT=0,bolts=[],chain=null,zone=null,fovP=0,jumpH=2.2,jumpRate=2,kills=0,chosen='frost',running=false,scene,camera,renderer,clock,player,weapon,viewModel,targets=[],keys={},yaw=0,pitch=0,hp=200,ult=0,attackCd=0,skillCd=[0,0,0],ultTime=0,shieldTime=0,moveVec={x:0,z:0},lastToast=0,attackAnim=0,fx=[];
+let shake=0,jump=0,equip=0,castT=0,castK='',genjiDrawT=0,genjiDashRoll=0,genjiComboPhase=0,genjiDeflectPulse=0,bladeG,dagG,hamG,bladeArmG=null,dagArmG=null,barrier,shurikenG,swingDir=1,dash=null,lunge=0,pend=null,iframe=0,hitstop=0,combo=0,frostComboPhase=0,lastAtk=0,ultTick=0,swayX=0,swayY=0,attackDur=.36,waves=[],anim=[],aura=null,ac=null,slideT=0,slowT=0,bolts=[],chain=null,zone=null,fovP=0,jumpH=2.2,jumpRate=2,kills=0,chosen='frost',running=false,scene,camera,renderer,clock,player,weapon,viewModel,targets=[],keys={},yaw=0,pitch=0,hp=200,ult=0,attackCd=0,skillCd=[0,0,0],ultTime=0,shieldTime=0,moveVec={x:0,z:0},lastToast=0,attackAnim=0,fx=[];
 let net=null,netMode=false,netPlayerId=null,netRoom=null,netTeam=null,netSize=3,remotePlayers=new Map(),netSendAt=0,onlineQueued=false,netDeadUntil=0,netPullLockUntil=0,remoteAttackFx=[];
 let locomotionVelocity=new THREE.Vector3(),localMoveBlend=0,localMovePhase=0,defenseBlockToastAt=0;
 const netProjectiles=new Map(),netHooks=new Map();
@@ -308,8 +308,9 @@ function updateViewModel(dt){
  if(p<1){
   const wind=1-smooth01(0,.25,p),cut=smooth01(.14,.48,p)*(1-smooth01(.58,.9,p)),follow=smooth01(.48,.68,p)*(1-smooth01(.76,1,p));
   if(fr){
-   const fin=combo===3;
-   if(combo===1){
+   const phase=frostComboPhase||combo;
+   const fin=phase===3;
+   if(phase===1){
     // 첫 번째 공격: 오른손 검 하나만 크게 대각선으로 베기
     B.rz+=.18*wind-1.42*cut+.24*follow;
     B.rx+=.12*wind-.62*cut-.12*follow;
@@ -317,7 +318,7 @@ function updateViewModel(dt){
     B.px+=.08*wind-.3*cut+.1*follow;
     B.py+=.05*wind-.04*cut;
     B.pz+=.08*wind-.4*cut+.12*follow;
-   }else if(combo===2){
+   }else if(phase===2){
     // 두 번째 공격: 왼손 검 하나만 반대 방향으로 대각선 베기
     Dg.rz+=-.18*wind+1.42*cut-.24*follow;
     Dg.rx+=.12*wind-.62*cut-.12*follow;
@@ -338,7 +339,7 @@ function updateViewModel(dt){
     Dg.pz+=.1*wind-.52*cut+.14*follow;
     B.rx-=.2*cut;Dg.rx-=.2*cut;
    }
-   rx-=.12*cut;ry+=(combo===2?-.06:.06)*cut;vz-=.18*cut;
+   rx-=.12*cut;ry+=(phase===2?-.06:.06)*cut;vz-=.18*cut;
   }else if(combo<3){
    const sign=combo===1?1:-1;
    Hm.rz+=sign*(.42*wind-1.82*cut+.3*follow);
@@ -685,8 +686,8 @@ function titanHit(cc){const f=forward(),P=player.position;
 function landFx(kind){const big=kind==='ult',r=big?9:4,P=player.position.clone();targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(P)<r)hitBot(t,big?100:40,P,big?2.5:1.5,big?1.5:.8,0)});spawnBurst(P.clone().setY(.4),big?0xff762b:0xffa13a,big?65:35,big?10:7);[0,120,240].slice(0,big?3:2).forEach((d,i)=>setTimeout(()=>ring(P.clone().setY(.05),0xffa13a,.5,big?10-i*2:8-i*2,.6),d));if(big){debris(P,40,0xffa13a,9);cracks(P,10,0xffd08a);spikes(P,18,8,0x8a5a2a,2.2);flash('#ffe2b0');fovP=14;setTimeout(()=>{if(running){targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(P)<11)hitBot(t,40,P,2,.5,0)});ring(P.clone().setY(.05),0xffd08a,.5,12,.6);shake=1}},450)}else{debris(P,14,0xffa13a,5);cracks(P,4,0xffd08a)}sfx(70,.5,'sawtooth',.25,.3);shake=big?1.6:.9;hitstop=.07}
 function attack(){if(!running||attackCd>0||dash)return;if(shieldTime>0){const now=performance.now();if(now>defenseBlockToastAt){defenseBlockToastAt=now+1100;toast('방어 중에는 기본 공격을 사용할 수 없어!')}return;}sendNetEvent("attack");const fr=chosen==='frost',now=performance.now();
  if(chosen==='volt'){attackCd=.19;attackDur=.2;attackAnim=1;combo=combo%2+1;castT=.16;castK='zap';voltAttack();return}
- if(chosen==='genji'){attackCd=ultTime>0?.34:.42;attackDur=ultTime>0?.32:.38;attackAnim=1;combo=combo%3+1;genjiComboPhase=combo;castT=ultTime>0?.28:.22;castK=ultTime>0?'slash':'throw';if(ultTime>0){lunge=combo===3?10:7;hitstop=.045;genjiMelee()}else genjiShuriken();sfx(ultTime>0?220:620,ultTime>0?.16:.09,ultTime>0?'sawtooth':'triangle',.09,ultTime>0?1.8:.55);swingFx();return}combo=now-lastAtk<900?combo%3+1:1;lastAtk=now;sfx(300,.12,'sawtooth',.06,.4);
- if(fr){const fin=combo===3;const U=ultTime>0;attackCd=fin?(U?.35:.6):(U?.2:.34);attackDur=fin?(U?.32:.52):(U?.18:.3);attackAnim=1;lunge=fin?9:6;pend={t:fin?.2:.11,f:()=>frostHit(fin)}}
+ if(chosen==='genji'){attackCd=ultTime>0?.34:.42;attackDur=ultTime>0?.32:.38;attackAnim=1;combo=combo%3+1;genjiComboPhase=combo;frostComboPhase=0;castT=ultTime>0?.28:.22;castK=ultTime>0?'slash':'throw';if(ultTime>0){lunge=combo===3?10:7;hitstop=.045;genjiMelee()}else genjiShuriken();sfx(ultTime>0?220:620,ultTime>0?.16:.09,ultTime>0?'sawtooth':'triangle',.09,ultTime>0?1.8:.55);swingFx();return}combo=now-lastAtk<1100?combo%3+1:1;lastAtk=now;sfx(300,.12,'sawtooth',.06,.4);
+ if(fr){frostComboPhase=combo;const fin=frostComboPhase===3;const U=ultTime>0;attackCd=fin?(U?.35:.6):(U?.2:.34);attackDur=fin?(U?.32:.52):(U?.18:.3);attackAnim=1;lunge=fin?9:6;pend={t:fin?.2:.11,f:()=>frostHit(fin)}}
  else{const fin=combo===3,cc=combo;attackCd=fin?.8:.45;attackDur=fin?.78:.5;attackAnim=1;lunge=fin?3:5;pend={t:fin?.4:.2,f:()=>titanHit(cc)}}
  swingFx()}
 function createVoltArc(a,b,branches=2){
@@ -849,7 +850,7 @@ function choose(type){
 }
 function startOriginal(){
  window.__heroStage='start:초기화';
- $('menu').style.display='none';$('hud').style.display='block';$('help').style.display=innerWidth>700?'block':'none';running=true;locomotionVelocity.set(0,0,0);localMoveBlend=0;localMovePhase=0;hp=chosen==='frost'?200:chosen==='genji'?200:chosen==='volt'?225:300;ult=0;kills=0;equip=1;castT=0;shieldTime=0;genjiComboPhase=0;genjiDeflectPulse=0;genjiDrawT=0;dash=null;pend=null;iframe=0;combo=0;slideT=0;waves.forEach(w=>scene.remove(w.g));waves=[];if(aura){scene.remove(aura);aura=null}if(chain){scene.remove(chain.head);scene.remove(chain.link);chain=null}if(zone){scene.remove(zone.dome);scene.remove(zone.core);zone.rocks.forEach(o=>scene.remove(o.r));zone=null}skillCd=[0,0,0];ultTime=0;
+ $('menu').style.display='none';$('hud').style.display='block';$('help').style.display=innerWidth>700?'block':'none';running=true;locomotionVelocity.set(0,0,0);localMoveBlend=0;localMovePhase=0;hp=chosen==='frost'?200:chosen==='genji'?200:chosen==='volt'?225:300;ult=0;kills=0;equip=1;castT=0;shieldTime=0;genjiComboPhase=0;genjiDeflectPulse=0;genjiDrawT=0;dash=null;pend=null;iframe=0;combo=0;frostComboPhase=0;slideT=0;waves.forEach(w=>scene.remove(w.g));waves=[];if(aura){scene.remove(aura);aura=null}if(chain){scene.remove(chain.head);scene.remove(chain.link);chain=null}if(zone){scene.remove(zone.dome);scene.remove(zone.core);zone.rocks.forEach(o=>scene.remove(o.r));zone=null}skillCd=[0,0,0];ultTime=0;
  if(player){window.__heroStage='start:기존 영웅 정리';clearVoltNodes();voltUltActive=0;bolts=bolts.filter(b=>{if(b.kind==='volt'||b.kind==='arc'){scene.remove(b.g);return false}return true});scene.remove(player);window.__heroStage='start:영웅 모델 생성';player=makeHero(chosen);player.position.set(0,0,8);player.visible=false;makeViewModel(chosen);window.__heroStage='start:훈련 로봇 초기화';targets.forEach(t=>{t.userData.hp=100;t.userData.bar.scale.x=1;t.userData.alive=!netMode;t.visible=!netMode})}
  $('heroName').textContent=chosen==='frost'?'BOREAS':chosen==='genji'?'GENJI':chosen==='volt'?'VOLT':'GRANITE';
  $('skillbar').innerHTML=chosen==='volt'?'<div class="skill"><b>SHIFT</b>전극 설치</div><div class="skill"><b>E</b>전류장 연결</div><div class="skill"><b>Q</b>천뢰 강하</div><div class="skill"><b>F</b>극성 폭발</div>':chosen==='frost'?'<div class="skill"><b>SHIFT</b>빙결 돌진</div><div class="skill"><b>E</b>서리 방벽</div><div class="skill"><b>Q</b>설원 폭풍</div><div class=\"skill\"><b>F</b>빙판 활주</div>':chosen==='genji'?'<div class="skill"><b>SHIFT</b>질풍참</div><div class="skill"><b>E</b>튕겨내기</div><div class="skill"><b>Q</b>용검</div><div class=\"skill\"><b>F</b>환영 강습</div>':'<div class="skill"><b>SHIFT</b>사슬 해머</div><div class="skill"><b>E</b>철벽 방어</div><div class="skill"><b>Q</b>중력 붕괴</div><div class=\"skill\"><b>F</b>반동 도약</div>'; 
