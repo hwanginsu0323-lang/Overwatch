@@ -1173,7 +1173,7 @@ function genjiPhantomFlurry(){
  const origin=player.position.clone(),dir=forward().setY(0).normalize(),right=new THREE.Vector3(dir.z,0,-dir.x);
  const candidates=targets.filter(t=>t.userData.alive).map(t=>({t,d:t.position.distanceTo(origin),dot:t.position.clone().sub(origin).setY(0).normalize().dot(dir)})).filter(o=>o.d<11&&o.dot>.15).sort((a,b)=>a.d-b.d).slice(0,3);
  const fallback=origin.clone().addScaledVector(dir,5);
- const marks=candidates.length?candidates.map(o=>o.t.position.clone()):[fallback,fallback.clone(),fallback.clone()];
+ const marks=[0,1,2].map(i=>candidates[i]?.t.position.clone()||fallback.clone());
  const start=origin.clone().addScaledVector(dir,1.1);
  castT=.72;castK='dash';iframe=.48;speedFx();shake=.24;fovP=4.5;
  ring(origin.clone().setY(.06),0x58f29a,.45,4.8,.42);spawnBurst(start.clone().add(new THREE.Vector3(0,1,0)),0x9dffcb,24,4);
