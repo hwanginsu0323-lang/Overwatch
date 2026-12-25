@@ -143,7 +143,7 @@ wss.on('connection', ws => {
         attack:{damage:hero==='volt'?14:hero==='genji'?(m.ultActive?(m.comboPhase===3?60:44):26):hero==='titan'?(m.comboPhase===3?55:32):m.comboPhase===3?45:30,cd:{novar:550,frost:340,titan:450,genji:m.ultActive?400:420,volt:220}[hero]||400},
         skill1:{damage:hero==='genji'?65:hero==='frost'?40:hero==='titan'?45:hero==='novar'?28:0,cd:{frost:5500,titan:7500,genji:8000,volt:6000,novar:8500}[hero]||6000},
         skill2:{damage:0,cd:{frost:8000,titan:8000,genji:8500,volt:9000}[hero]||8000},
-        skill3:{damage:hero==='genji'?58:hero==='frost'?48:hero==='titan'?35:hero==='volt'?40:0,cd:{frost:7000,titan:7000,genji:7500,volt:8000}[hero]||7000},
+        skill3:{damage:hero==='genji'?58:hero==='frost'?48:hero==='titan'?35:hero==='volt'?40:0,cd:{novar:12000,frost:7000,titan:7000,genji:7500,volt:8000}[hero]||7000},
         ult:{damage:hero==='novar'?65:hero==='frost'?65:hero==='titan'?78:hero==='volt'?95:0,cd:{novar:18000,frost:18000,titan:20000,genji:18000,volt:18000}[hero]||18000}
       }[m.action];
       if(!c)return;
@@ -177,7 +177,7 @@ wss.on('connection', ws => {
       }
       if(m.action==='skill2'&&hero==='frog'){
         const id=Math.random().toString(36).slice(2,10);
-        const shot={id,roomId:room.id,ownerId:p.id,x:pos.x+dir.x*.9,z:pos.z+dir.z*.9,dx:dir.x,dz:dir.z,lastAt:now,expires:now+1800,traveled:0};
+        const shot={id,roomId:room.id,ownerId:p.id,team:p.team,x:pos.x+dir.x*.9,z:pos.z+dir.z*.9,dx:dir.x,dz:dir.z,lastAt:now,expires:now+1800,traveled:0};
         waterCages.set(id,shot);
         broadcast(room,{type:'combat',playerId:p.id,action:'skill2',hero:'frog',position:pos,yaw,direction:dir});
         broadcast(room,{type:'projectile',id,ownerId:p.id,team:p.team,hero:'frog',position:{x:shot.x,z:shot.z},direction:dir,damage:18});
