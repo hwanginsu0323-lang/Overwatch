@@ -1128,16 +1128,16 @@ function updateFrostDragon(dt){
 function frogTongueWhip(){
  const dir=camera.getWorldDirection(new THREE.Vector3()).normalize();
  const from=camera.position.clone().addScaledVector(dir,.85);
- const reach=7.6;
+ const reach=10.5;
  // Build the visible lash in camera space so it unmistakably emerges from the mouth at the bottom of the first-person view.
  const root=new THREE.Group();root.position.set(0,-.52,-1.08);camera.add(root);
- const steps=34,sides=10,positions=[],colors=[],indices=[];
+ const steps=42,sides=10,positions=[],colors=[],indices=[];
  const c0=new THREE.Color(0xb92f5b),c1=new THREE.Color(0xf36f91),c2=new THREE.Color(0xffb2c5);
  const curve=new THREE.CatmullRomCurve3([
   new THREE.Vector3(0,0,0),
-  new THREE.Vector3(-.04,.035,-1.5),
-  new THREE.Vector3(.12,-.02,-4.1),
-  new THREE.Vector3(.1,-.1,-7.6)
+  new THREE.Vector3(-.04,.035,-2),
+  new THREE.Vector3(.12,-.02,-5.8),
+  new THREE.Vector3(.1,-.1,-10.5)
  ]);
  for(let i=0;i<=steps;i++){
   const t=i/steps,center=curve.getPoint(t),tangent=curve.getTangent(t);
@@ -1159,7 +1159,7 @@ function frogTongueWhip(){
  const mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:1,depthWrite:false});
  root.add(new THREE.Mesh(geo,mat));
  const tip=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),new THREE.MeshBasicMaterial({color:0xff91ad,transparent:true,opacity:1,depthWrite:false}));
- tip.position.set(.1,-.1,-7.6);tip.scale.set(1.3,.58,.72);root.add(tip);
+ tip.position.set(.1,-.1,-10.5);tip.scale.set(1.3,.58,.72);root.add(tip);
  let target=null,near=99;
  for(const t of targets){
   if(!t.userData.alive)continue;
