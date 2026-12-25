@@ -673,6 +673,8 @@ function updZone(dt){if(!zone)return;const z=zone,now=performance.now()*.001;z.t
   for(let i=0;i<8;i++){const a=i/8*6.28;bolt(new THREE.Vector3(c.x,1.2,c.z),new THREE.Vector3(c.x+Math.cos(a)*7,.5,c.z+Math.sin(a)*7),0xffffff)}
   flash('#ffffff');banner('붕괴!');shake=3.2;fovP=30;slowT=.7;hitstop=.12;sfx(50,.9,'sawtooth',.4,.3)}}
 function frostUlt(){
+  // 구버전 캐시나 잔존 코드에서 wings를 참조해도 궁극기가 중단되지 않도록 호환 변수 선언
+  const wings=[];
  const dir=forward().clone().normalize(),start=player.position.clone().addScaledVector(dir,3.0).setY(2.5);
  const g=new THREE.Group();
  const ice=new THREE.MeshStandardMaterial({color:0xb8f4ff,metalness:.48,roughness:.19,emissive:0x258fc2,emissiveIntensity:1.65});
