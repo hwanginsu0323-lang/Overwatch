@@ -142,15 +142,18 @@ wss.on('connection', ws => {
       p.lastAction[m.action]=now;if(m.action==='ult')p.ult=0;
       if(m.action==='ult'&&hero==='frog'){p.frogRegenUntil=now+3200;p.frogRegenNextTick=now+250;}
       if(m.action==='ult'&&hero==='novar'){
-        const radius=12.5,lagMs=clamp((ws.rttMs||120)*.5+65,65,220);let totalDamage=0;
-        for(const target of room.players){if(target.id===p.id||!target.alive)continue;const qpos=positionAt(target,now-lagMs),dist=Math.hypot(qpos.x-pos.x,qpos.z-pos.z);if(dist>radius||target.defensiveUntil>now)continue;
+        const radius=12.5,range=28,lagMs=clamp((ws.rttMs||120)*.5+65,65,220);let totalDamage=0;
+        const requested=m.target&&Number.isFinite(Number(m.target.x))&&Number.isFinite(Number(m.target.z))?{x:Number(m.target.x),z:Number(m.target.z)}:{x:pos.x+dir.x*24,z:pos.z+dir.z*24};
+        const vx=requested.x-pos.x,vz=requested.z-pos.z,vd=Math.hypot(vx,vz)||1,scale=Math.min(1,range/vd);
+        const center={x:clamp(pos.x+vx*scale,-36,36),z:clamp(pos.z+vz*scale,-36,36)};
+        for(const target of room.players){if(target.id===p.id||!target.alive)continue;const qpos=positionAt(target,now-lagMs),dist=Math.hypot(qpos.x-center.x,qpos.z-center.z);if(dist>radius||target.defensiveUntil>now)continue;
           target.hp=Math.max(0,target.hp-65);totalDamage+=65;target.novarLiftStart=now;target.novarLiftUntil=now+2200;target.novarLiftDuration=2200;
           const killed=target.hp<=0;if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;target.novarLiftUntil=0;}
           broadcast(room,{type:'novarUltLift',targetId:target.id,ownerId:p.id,position:target.position,duration:2200});
           broadcast(room,{type:'hit',attackerId:p.id,targetId:target.id,damage:65,hp:target.hp,killed,attackerUlt:p.ult,targetTeam:target.team,attackerTeam:p.team});
           if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:target.id,attackerHero:p.hero,targetHero:target.hero,attackerTeam:p.team,targetTeam:target.team});
         }
-        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
+        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:center,yaw,direction:dir});
         broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});
         send(ws,{type:'combatResult',hit:totalDamage>0,damage:totalDamage,ult:p.ult});return;
       }
