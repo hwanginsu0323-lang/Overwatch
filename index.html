@@ -309,27 +309,24 @@ function updateViewModel(dt){
   const wind=1-smooth01(0,.25,p),cut=smooth01(.14,.48,p)*(1-smooth01(.58,.9,p)),follow=smooth01(.48,.68,p)*(1-smooth01(.76,1,p));
   if(fr){
    const sign=combo===2?-1:1;
-   // 양손 검이 바깥에서 안쪽으로 모이며 화면 앞에서 X자를 만드는 교차 베기
-   if(combo===1||combo===2){
-    const cross=sign*(.16*wind+1.12*cut-.2*follow);
-    B.rz+=cross;Dg.rz-=cross;
-    B.rx+=.12*wind-.38*cut-.06*follow;Dg.rx+=.12*wind-.38*cut-.06*follow;
-    B.ry-=sign*.12*wind;Dg.ry+=sign*.12*wind;
-    // 준비할 때는 양손을 벌리고, 베는 순간 양손과 검을 중앙으로 모은다
-    B.px+=.1*wind-.34*cut+.08*follow;Dg.px-=.1*wind-.34*cut+.08*follow;
-    B.py+=.055*wind-.045*cut;Dg.py+=.055*wind-.045*cut;
-    B.pz+=.08*wind-.38*cut+.1*follow;Dg.pz+=.08*wind-.38*cut+.1*follow;
-   }else{
-    // 마무리도 두 검을 크게 교차시켜 전방으로 강하게 X자 내려베기
-    const cross=.2*wind+1.28*cut-.24*follow;
-    B.rz+=cross;Dg.rz-=cross;
-    B.rx+=.22*wind-.72*cut-.1*follow;Dg.rx+=.22*wind-.72*cut-.1*follow;
-    B.ry-=.16*wind;Dg.ry+=.16*wind;
-    B.px+=.13*wind-.38*cut+.08*follow;Dg.px-=.13*wind-.38*cut+.08*follow;
-    B.py+=.16*wind-.14*cut;Dg.py+=.16*wind-.14*cut;
-    B.pz+=.12*wind-.48*cut+.12*follow;Dg.pz+=.12*wind-.48*cut+.12*follow;
-   }
-   rx-=.1*cut;ry+=sign*.035*cut;vz-=.14*cut;
+   // 검 손잡이가 서로의 시작 위치를 넘어 교차하고, 검날 두 개가 반대 대각선으로 X자를 그린다.
+   const fin=combo===3;
+   const cross=fin?1.72:sign*1.48;
+   const reach=fin?.98:.92;
+   B.rz+=cross*cut+sign*.12*wind;
+   Dg.rz-=cross*cut+sign*.12*wind;
+   B.rx+=.16*wind-.58*cut-.08*follow+(fin?-.28*cut:0);
+   Dg.rx+=.16*wind-.58*cut-.08*follow+(fin?-.28*cut:0);
+   B.ry-=sign*.18*wind;Dg.ry+=sign*.18*wind;
+   // 오른손은 화면 왼쪽까지, 왼손은 화면 오른쪽까지 지나가도록 손 전체를 크게 교차 이동
+   B.px+=.12*wind-reach*cut+.12*follow;
+   Dg.px-=.12*wind-reach*cut+.12*follow;
+   B.py+=.1*wind-.08*cut;Dg.py+=.1*wind-.08*cut;
+   // 검날이 카메라 앞쪽으로 들어오며 베는 깊이를 분명하게 만든다
+   B.pz+=.1*wind-.52*cut+.14*follow;
+   Dg.pz+=.1*wind-.52*cut+.14*follow;
+   if(fin){B.py+=.1*cut;Dg.py+=.1*cut;B.rx-=.2*cut;Dg.rx-=.2*cut}
+   rx-=.12*cut;ry+=sign*.06*cut;vz-=.18*cut;
   }else if(combo<3){
    const sign=combo===1?1:-1;
    Hm.rz+=sign*(.42*wind-1.82*cut+.3*follow);
