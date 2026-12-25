@@ -800,11 +800,13 @@ function showNetProjectile(m){
  if(m.ownerId===netPlayerId)return;
  const old=netProjectiles.get(m.id);if(old){old.position.set(m.position?.x||0,1.45,m.position?.z||0);return;}
  const g=new THREE.Group();
- const material=new THREE.MeshStandardMaterial({color:0xd5e2e5,metalness:.96,roughness:.14,emissive:0x145b36,emissiveIntensity:1.1});
+ const water=m.hero==='frog';
+  const material=new THREE.MeshStandardMaterial({color:water?0x9cefff:0xd5e2e5,metalness:water?.35:.96,roughness:water?.18:.14,emissive:water?0x168eb8:0x145b36,emissiveIntensity:water?1.8:1.1});
  const shape=new THREE.Shape();shape.moveTo(0,.34);shape.lineTo(.075,.075);shape.lineTo(.34,0);shape.lineTo(.075,-.075);shape.lineTo(0,-.34);shape.lineTo(-.075,-.075);shape.lineTo(-.34,0);shape.lineTo(-.075,.075);shape.closePath();
  const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.035,bevelEnabled:true,bevelSegments:1,bevelSize:.012,bevelThickness:.008}),material);g.add(mesh);
  const core=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),new THREE.MeshBasicMaterial({color:0x58f29a}));core.position.z=.045;g.add(core);
- const glow=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),new THREE.MeshBasicMaterial({color:0x58f29a,transparent:true,opacity:.18,depthWrite:false}));g.add(glow);
+ const glow=new THREE.Mesh(new THREE.SphereGeometry(water?.78:.22,water?18:10,water?14:8),new THREE.MeshBasicMaterial({color:water?0x73eaff:0x58f29a,transparent:true,opacity:water?.3:.18,depthWrite:false}));g.add(glow);
+  if(water){const shell=new THREE.Mesh(new THREE.IcosahedronGeometry(.9,1),new THREE.MeshBasicMaterial({color:0xc9faff,wireframe:true,transparent:true,opacity:.8,depthWrite:false}));g.add(shell);}
  g.position.set(m.position?.x||0,1.45,m.position?.z||0);
  const d=m.direction||{x:0,z:-1};g.rotation.y=Math.atan2(d.x,d.z);
  scene.add(g);netProjectiles.set(m.id,g);
