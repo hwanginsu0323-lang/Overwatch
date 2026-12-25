@@ -295,7 +295,7 @@ function swingFx(){
   const arc=new THREE.Mesh(new THREE.TorusGeometry(1.02,.035,8,56,Math.PI*1.18),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.98,emissive:col,emissiveIntensity:2.1,side:THREE.DoubleSide,depthWrite:false}));
   arc.position.set(.12,-.02,-1.28);
   arc.rotation.set(.18,phase===1?-.42:phase===2?.42:0,phase===1?-.95:phase===2?-.95:Math.PI/2);
-  arc.scale.set(1.28,1.12,1);
+  arc.scale.set(1.72,1.42,1);
   camera.add(arc);fx.push({mesh:arc,vel:new THREE.Vector3(),life:.3,max:.3,expand:true,grow:1.75});
   const glint=new THREE.Mesh(new THREE.PlaneGeometry(1.35,.065),new THREE.MeshBasicMaterial({color:0xf0fff5,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false}));
   glint.position.set(.12,-.02,-1.2);glint.rotation.z=arc.rotation.z;camera.add(glint);fx.push({mesh:glint,vel:new THREE.Vector3(),life:.16,max:.16,expand:true,grow:1.35});
@@ -386,12 +386,12 @@ function updateViewModel(dt){
  }else{
   // 1타는 오른쪽 위에서 왼쪽 아래로, 2타는 반대 방향으로 크게 교차 베기.
   const dir=phase===1?1:-1;
-  G.ry+=-dir*.34*wind+dir*.22*cut-dir*.08*follow;
-  G.rx+=-.12*wind+.2*cut-.06*follow;
-  G.rz+=dir*.92*wind-dir*1.72*cut+dir*.42*follow;
-  G.px+=dir*(.12*wind-.2*cut+.055*follow);
-  G.py+=.08*wind-.06*cut;G.pz+=.1*wind-.2*cut+.07*follow;
-  rx+=dir*(.055*wind-.11*cut);ry-=dir*.09*cut;vz-=.055*cut;
+  G.ry+=-dir*.62*wind+dir*.34*cut-dir*.12*follow;
+  G.rx+=-.2*wind+.32*cut-.1*follow;
+  G.rz+=dir*1.32*wind-dir*2.35*cut+dir*.58*follow;
+  G.px+=dir*(.2*wind-.34*cut+.09*follow);
+  G.py+=.13*wind-.1*cut;G.pz+=.16*wind-.34*cut+.12*follow;
+  rx+=dir*(.09*wind-.18*cut);ry-=dir*.14*cut;vz-=.09*cut;
  }
  // 반대 손과 시점도 베는 방향으로 살짝 따라가 타격 무게를 만든다.
  Dg.ry+=sign*.2*cut-sign*.06*follow;
