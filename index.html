@@ -380,7 +380,7 @@ function makeViewModel(type){
   weapon=hd;
  }
  barrier=new THREE.Group();
- barrier.add(new THREE.Mesh(new THREE.CircleGeometry(.62,6),new THREE.MeshBasicMaterial({color:hue,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false})),new THREE.Mesh(new THREE.RingGeometry(.6,.66,6),new THREE.MeshBasicMaterial({color:hue,transparent:true,opacity:.9,side:THREE.DoubleSide})));
+ barrier.add(new THREE.Mesh(new THREE.CircleGeometry(.62,6),new THREE.MeshBasicMaterial({color:0xffa13a,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false})),new THREE.Mesh(new THREE.RingGeometry(.6,.66,6),new THREE.MeshBasicMaterial({color:0xffa13a,transparent:true,opacity:.9,side:THREE.DoubleSide})));
  barrier.position.set(0,.05,-1.25);barrier.visible=false;V.add(barrier);
 }
 function spawnBurst(pos,color=0x6fe0ff,count=18,power=4){
