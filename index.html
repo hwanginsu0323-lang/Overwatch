@@ -289,7 +289,20 @@ function trail(a,b,c){const delta=b.clone().sub(a),len=delta.length();if(len<.01
 function swirl(dt){if(Math.random()<dt*40){let a=Math.random()*6.28,r=1.5+Math.random()*3.5;part(player.position.clone().add(new THREE.Vector3(Math.cos(a)*r,.2,Math.sin(a)*r)),new THREE.Vector3(-Math.sin(a)*4,2+Math.random()*2,Math.cos(a)*4),0x9fefff,.7,.08)}}
 function speedFx(){const v=$('spd');v.style.transition='none';v.style.opacity=.9;setTimeout(()=>{v.style.transition='opacity .45s';v.style.opacity=0},30)}
 function swingFx(){
- if(chosen==='genji'){const col=ultTime>0?0xcaffdc:0x58f29a;const arc=new THREE.Mesh(new THREE.TorusGeometry(.62,.026,7,42,Math.PI*1.22),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.95,emissive:col,emissiveIntensity:1.5,side:THREE.DoubleSide,depthWrite:false}));arc.position.set(.18,-.04,-1.18);arc.rotation.set(.35,.15,genjiComboPhase===1?-.95:genjiComboPhase===2?.65:1.9);camera.add(arc);fx.push({mesh:arc,vel:new THREE.Vector3(),life:.24,max:.24,expand:true,grow:2.1});const glint=new THREE.Mesh(new THREE.PlaneGeometry(.9,.045),new THREE.MeshBasicMaterial({color:0xeafff1,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));glint.position.set(.2,-.05,-1.12);glint.rotation.z=arc.rotation.z;camera.add(glint);fx.push({mesh:glint,vel:new THREE.Vector3(),life:.12,max:.12,expand:true,grow:1.5});return}
+ if(chosen==='genji'){
+  const col=ultTime>0?0xcaffdc:0x58f29a,phase=genjiComboPhase;
+  // 검의 실제 궤적을 따라 넓고 긴 초승달형 잔상을 남긴다.
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(1.02,.035,8,56,Math.PI*1.18),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.98,emissive:col,emissiveIntensity:2.1,side:THREE.DoubleSide,depthWrite:false}));
+  arc.position.set(.12,-.02,-1.28);
+  arc.rotation.set(.18,phase===1?-.42:phase===2?.42:0,phase===1?-.95:phase===2?-.95:Math.PI/2);
+  arc.scale.set(1.28,1.12,1);
+  camera.add(arc);fx.push({mesh:arc,vel:new THREE.Vector3(),life:.3,max:.3,expand:true,grow:1.75});
+  const glint=new THREE.Mesh(new THREE.PlaneGeometry(1.35,.065),new THREE.MeshBasicMaterial({color:0xf0fff5,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false}));
+  glint.position.set(.12,-.02,-1.2);glint.rotation.z=arc.rotation.z;camera.add(glint);fx.push({mesh:glint,vel:new THREE.Vector3(),life:.16,max:.16,expand:true,grow:1.35});
+  // 타격점에서 초록빛 칼바람 파편이 짧게 튄다.
+  const spark=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),new THREE.MeshBasicMaterial({color:0xeafff1,transparent:true,opacity:.95}));
+  spark.position.set(.12,-.02,-1.3);camera.add(spark);fx.push({mesh:spark,vel:new THREE.Vector3(0,.25,-1.8),life:.14,max:.14,expand:true,grow:2.4});return
+ }
  if(chosen!=='frost')return;const fin=combo===3;
  for(let i=0;i<(fin?2:1);i++){const m=new THREE.Mesh(new THREE.RingGeometry(.55,.68,28,1,0,Math.PI*.75),new THREE.MeshBasicMaterial({color:0x9fefff,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));
   const side=fin?(i?-1:1):(combo===1?1:-1);m.position.set(side*.1,0,-1.1);m.rotation.z=side>0?.5:2.4;if(fin)m.scale.setScalar(1.35);camera.add(m);fx.push({mesh:m,vel:new THREE.Vector3(),life:.22,max:.22,expand:true,grow:2.5})}}
@@ -364,27 +377,27 @@ function updateViewModel(dt){
  const follow=smooth01(.48,.68,p)*(1-smooth01(.78,1,p));
  const recover=smooth01(.78,1,p);
  if(phase===3){
-  // 마무리: 검을 어깨 위로 들어 올린 뒤 몸통을 실어 위에서 아래로 내리친다
-  G.ry+=-.16*wind+.08*cut;
-  G.rx+=-.62*wind+1.02*cut-.18*follow;
-  G.rz+=.22*wind-.18*cut;
-  G.py+=.07*wind-.045*cut;G.pz+=.08*wind-.13*cut;G.px-=.045*wind;
-  rx+=-.08*wind+.16*cut-.04*follow;
+  // 마무리: 어깨 위로 크게 들어 올렸다가 화면 중앙을 향해 수직으로 내리꽂는다.
+  G.ry+=-.08*wind+.02*cut;
+  G.rx+=-1.02*wind+1.48*cut-.32*follow;
+  G.rz+=.08*wind-.04*cut;
+  G.py+=.14*wind-.13*cut;G.pz+=.12*wind-.28*cut;G.px-=.02*wind;
+  rx+=-.14*wind+.22*cut-.06*follow;vz-=.09*cut;
  }else{
-  // 1·2타: 반대 방향으로 준비하고 수평으로 크게 베며, 팔이 뒤따라 회복
-  G.ry+=-sign*.52*wind+sign*1.02*cut-sign*.18*follow;
-  G.rx+=.12*wind-.16*cut-.05*follow;
-  G.rz+=sign*.18*wind-sign*.24*cut;
-  G.px+=sign*(.055*wind-.075*cut);
-  G.py+=.025*wind-.018*cut;G.pz+=.045*wind-.075*cut;
-  rx+=sign*(.035*wind-.075*cut);
-  ry-=sign*.055*cut;
+  // 1타는 오른쪽 위에서 왼쪽 아래로, 2타는 반대 방향으로 크게 교차 베기.
+  const dir=phase===1?1:-1;
+  G.ry+=-dir*.34*wind+dir*.22*cut-dir*.08*follow;
+  G.rx+=-.12*wind+.2*cut-.06*follow;
+  G.rz+=dir*.92*wind-dir*1.72*cut+dir*.42*follow;
+  G.px+=dir*(.12*wind-.2*cut+.055*follow);
+  G.py+=.08*wind-.06*cut;G.pz+=.1*wind-.2*cut+.07*follow;
+  rx+=dir*(.055*wind-.11*cut);ry-=dir*.09*cut;vz-=.055*cut;
  }
- // 보조 손과 카메라가 타격 방향을 따라가며, 타격 직후 과하게 튀지 않게 감속
- Dg.ry+=sign*.12*cut-sign*.035*follow;
- Dg.rx+=.07*cut-.025*follow;
- Dg.px-=sign*.025*cut;
- ry+=sign*.07*cut;vz-=.035*cut;
+ // 반대 손과 시점도 베는 방향으로 살짝 따라가 타격 무게를 만든다.
+ Dg.ry+=sign*.2*cut-sign*.06*follow;
+ Dg.rx+=.11*cut-.04*follow;
+ Dg.px-=sign*.045*cut;
+ ry+=sign*.09*cut;
 }else if(p<1&&!ultTime){const wind=1-smooth01(0,.24,p),release=smooth01(.1,.4,p)*(1-smooth01(.55,.9,p));G.rz+=.16*wind-.22*release;G.rx+=.08*wind-.18*release;G.pz-=.05*release}
 if(shieldTime>0){G.rx=-.18;G.ry=-.18;G.rz=-1.05;G.px=.34;G.py=-.19;G.pz=-.92}
 if(castT>0&&castK==='u'&&genjiDrawT<=0)G.rz-=.12;
