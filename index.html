@@ -276,7 +276,8 @@ function makeViewModel(type){
   box(V,.26,.16,.28,white,-.48,-.22,-.86).rotation.z=.18;
   box(V,.07,.38,.025,cyan,-.48,-.49,-.72).rotation.z=.18;
   const leftCore=new THREE.Mesh(new THREE.TorusGeometry(.13,.025,6,20),cyan);leftCore.position.set(-.48,-.13,-.86);V.add(leftCore);
-  bladeG=dagG=hamG=null;shurikenG=null;weapon=cannon;
+  bladeG=dagG=hamG=null;
+  const rightArmParts=[],leftArmParts=[];shurikenG=null;weapon=cannon;
   barrier=new THREE.Group();barrier.add(new THREE.Mesh(new THREE.SphereGeometry(.78,18,14),new THREE.MeshBasicMaterial({color:0x25cfff,wireframe:true,transparent:true,opacity:.24})));barrier.position.set(0,0,-1.15);barrier.visible=false;V.add(barrier);return;
  }
  if(type==='genji'){
