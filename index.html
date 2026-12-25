@@ -1055,18 +1055,19 @@ function skill3(){if(!running||skillCd[2]>0||dash)return;sendNetEvent("skill3",{
  if(chosen==='frost'){
   const dir=forward().setY(0).normalize(),origin=player.position.clone().add(new THREE.Vector3(0,1.15,0)),end=origin.clone().addScaledVector(dir,32);
   castT=.48;castK='throw';
-  // 빔 대신 서로 분리된 얼음 결정 5개가 실제 월드 공간을 날아가게 한다.
+  // 화면에서 확실히 보이도록 크고 밝은 결정 5개를 플레이어 앞에서 발사
   const right=new THREE.Vector3(dir.z,0,-dir.x);
-  const shardMat=[0xbaf6ff,0x72dcff,0xeaffff,0x55c8f5,0x9beeff];
+  const shardMat=[0xd8fbff,0x83e8ff,0xffffff,0x65d7ff,0xb8f4ff];
   for(let i=0;i<5;i++){
-   const side=i-2,geo=new THREE.OctahedronGeometry(.22+(i===2?.12:0),0);
-   const shard=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:shardMat[i],transparent:true,opacity:1}));
-   shard.scale.set(.72,.72,i===2?2.7:1.9);
-   shard.position.copy(origin).addScaledVector(right,side*.24).add(new THREE.Vector3(0,(i%2?-.16:.16),0));
+   const side=i-2,center=i===2,geo=new THREE.OctahedronGeometry(center?.52:.39,1);
+   const material=new THREE.MeshBasicMaterial({color:shardMat[i],transparent:true,opacity:1});
+   const shard=new THREE.Mesh(geo,material);
+   shard.scale.set(center?1.15:.95,center?1.15:.95,center?4.8:3.7);
+   shard.position.copy(origin).addScaledVector(dir,1.7).addScaledVector(right,side*.52).add(new THREE.Vector3(0,(i%2?-.3:.3),0));
    shard.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),dir);
-   shard.rotateZ(side*.13);scene.add(shard);
-   const velocity=dir.clone().multiplyScalar(48+Math.random()*8).addScaledVector(right,side*1.35);
-   fx.push({mesh:shard,vel:velocity,life:.62+Math.random()*.12,max:.74});
+   shard.rotateZ(side*.11);shard.renderOrder=20;scene.add(shard);
+   const velocity=dir.clone().multiplyScalar(center?29:26).addScaledVector(right,side*.55);
+   fx.push({mesh:shard,vel:velocity,life:.9,max:.9});
   }
   // 발사 지점의 서리 파편만 짧게 흩뿌리고, 길게 이어지는 빔 궤적은 제거
   spawnBurst(origin,0xbdf8ff,16,2.8);
