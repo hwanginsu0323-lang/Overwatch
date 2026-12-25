@@ -364,15 +364,34 @@ function makeViewModel(type){
  }
 
  if(type==='drake'){
-  const armor=M(0x17212b,.78,.28),scale=M(0x263b4a,.72,.3),steel=M(0x8299a6,.88,.2),flame=M(0x19dfff,.25,.2,0x00a9df,2.8);
-  const hand=(x,side)=>{const h=new THREE.Group();h.position.set(x,-.6,-.92);V.add(h);
-   const fore=new THREE.Mesh(new THREE.CapsuleGeometry(.145,.43,6,12),armor);fore.rotation.z=side*-.1;fore.position.y=-.02;h.add(fore);
-   const cuff=new THREE.Mesh(new THREE.TorusGeometry(.15,.027,8,22),flame);cuff.position.y=-.22;h.add(cuff);
-   const palm=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),scale);palm.scale.set(1,.8,.78);palm.position.set(0,-.3,-.07);h.add(palm);
-   for(let k=-1;k<=1;k++){const claw=new THREE.Mesh(new THREE.ConeGeometry(.045,.16,6),steel);claw.position.set(k*.09,-.4,-.17);claw.rotation.x=-Math.PI/2;h.add(claw)}
-   const glow=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),flame);glow.position.set(0,-.16,-.2);h.add(glow);
+  const armor=M(0x101c27,.82,.25),scale=M(0x294454,.76,.27),steel=M(0x91aab8,.9,.19),dark=M(0x07111a,.62,.32),flame=M(0x19dfff,.25,.18,0x00bce9,3.4);
+  const hand=(x,side)=>{
+   const h=new THREE.Group();h.position.set(x,-.58,-.9);h.rotation.z=side*.055;V.add(h);
+   // 두꺼운 용 비늘 팔과 겹겹이 쌓인 팔뚝 갑옷
+   const fore=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.48,7,14),armor);fore.rotation.z=side*-.1;fore.position.y=-.02;h.add(fore);
+   const dorsal=box(h,.29,.42,.105,scale,0,-.015,-.105);dorsal.rotation.z=side*-.1;
+   for(let i=0;i<3;i++){
+    const plate=box(h,.255-i*.018,.105,.13,i===1?steel:scale,0,.13-i*.13,-.12);plate.rotation.z=side*-.1;
+    const seam=box(h,.19,.018,.018,dark,0,.09-i*.13,-.195);seam.rotation.z=side*-.1;
+   }
+   // 손목의 발광 링과 팔을 따라 흐르는 푸른 화염 회로
+   const cuff=new THREE.Mesh(new THREE.TorusGeometry(.168,.036,9,28),flame);cuff.position.set(0,-.235,-.015);h.add(cuff);
+   const cuff2=new THREE.Mesh(new THREE.TorusGeometry(.145,.018,8,24),steel);cuff2.position.set(0,-.29,-.015);h.add(cuff2);
+   const vein=box(h,.035,.31,.025,flame,side*.075,-.015,-.185);vein.rotation.z=side*-.1;
+   // 손등 장갑, 관절 보호대, 손가락 마디
+   const palm=new THREE.Mesh(new THREE.SphereGeometry(.18,18,14),scale);palm.scale.set(1,.82,.72);palm.position.set(0,-.34,-.075);h.add(palm);
+   const knuckle=box(h,.27,.105,.18,armor,0,-.285,-.19);knuckle.rotation.z=side*-.06;
+   for(let k=-2;k<=2;k++){
+    const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.105,4,8),dark);finger.position.set(k*.064,-.405,-.145);finger.rotation.x=-.22;h.add(finger);
+    const claw=new THREE.Mesh(new THREE.ConeGeometry(.035,.13,7),steel);claw.position.set(k*.064,-.475,-.205);claw.rotation.x=-Math.PI/2;h.add(claw);
+   }
+   const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.043,.12,4,8),scale);thumb.position.set(side*.19,-.36,-.055);thumb.rotation.z=side*-.75;h.add(thumb);
+   const thumbClaw=new THREE.Mesh(new THREE.ConeGeometry(.04,.12,7),steel);thumbClaw.position.set(side*.23,-.42,-.13);thumbClaw.rotation.z=side*-.8;h.add(thumbClaw);
+   const core=new THREE.Mesh(new THREE.SphereGeometry(.072,14,12),flame);core.position.set(0,-.19,-.205);h.add(core);
+   const shoulder=new THREE.Mesh(new THREE.DodecahedronGeometry(.19,1),armor);shoulder.scale.set(1.2,.8,.9);shoulder.position.set(side*.045,.28,.015);h.add(shoulder);
+   const shoulderGlow=new THREE.Mesh(new THREE.TorusGeometry(.12,.022,7,22),flame);shoulderGlow.position.set(side*.045,.25,-.09);h.add(shoulderGlow);
   };
-  hand(.48,1);hand(-.48,-1);bladeG=dagG=hamG=shurikenG=null;weapon=null;barrier=new THREE.Group();barrier.visible=false;V.add(barrier);return;
+  hand(.49,1);hand(-.49,-1);bladeG=dagG=hamG=shurikenG=null;weapon=null;barrier=new THREE.Group();barrier.visible=false;V.add(barrier);return;
  }
  if(type==='volt'){
   const armor=M(0x14283b,.9,.2),white=M(0xdcebf4,.82,.18),cyan=M(0x25cfff,.35,.18,0x087eae,3.2),dark=M(0x071321,.7,.28),gold=M(0xffc85a,.72,.22,0x9a5b12,.8);
