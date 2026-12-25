@@ -1098,9 +1098,47 @@ function updateFrostDragon(dt){
   frostDragon=null;
  }
 }
-function frogTongueWhip(){const dir=camera.getWorldDirection(new THREE.Vector3()).normalize(),from=camera.position.clone().addScaledVector(dir,.6),end=from.clone().addScaledVector(dir,8),curve=new THREE.CatmullRomCurve3([from,from.clone().lerp(end,.3).add(new THREE.Vector3(0,-.12,0)),from.clone().lerp(end,.7),end]),tongue=new THREE.Mesh(new THREE.TubeGeometry(curve,22,.1,8,false),new THREE.MeshBasicMaterial({color:0xf27b91,emissive:0x8d243d,emissiveIntensity:.7,transparent:true}));scene.add(tongue);fx.push({mesh:tongue,life:.23,max:.23});let target=null,near=99;for(const t of targets){if(!t.userData.alive)continue;const p=t.position.clone().add(new THREE.Vector3(0,1.1,0)),along=p.clone().sub(from).dot(dir);if(along<0||along>8)continue;const miss=distanceToSegment(p,from,from.clone().addScaledVector(dir,along));if(miss<1&&along<near){target=t;near=along}}if(target){hitBot(target,30,player.position,0,0,.4);spawnBurst(target.position.clone().add(new THREE.Vector3(0,1,0)),0xff91a8,20,3);addUlt(5)}}
+function frogTongueWhip(){
+ const dir=camera.getWorldDirection(new THREE.Vector3()).normalize();
+ const right=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
+ const from=camera.position.clone().addScaledVector(dir,.65);
+ const end=from.clone().addScaledVector(dir,8);
+ const mid=from.clone().lerp(end,.48).addScaledVector(right,.38).add(new THREE.Vector3(0,-.18,0));
+ const curve=new THREE.CatmullRomCurve3([from,from.clone().lerp(mid,.55),mid,end]);
+ const geo=new THREE.TubeGeometry(curve,28,.135,9,false);
+ const outer=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xf05b83,transparent:true,opacity:.92,depthWrite:false}));
+ const core=new THREE.Mesh(new THREE.TubeGeometry(curve,28,.052,7,false),new THREE.MeshBasicMaterial({color:0xffd2dc,transparent:true,opacity:.96,depthWrite:false}));
+ const lash=new THREE.Group();lash.add(outer,core);scene.add(lash);fx.push({mesh:lash,life:.26,max:.26,update:f=>{const k=Math.max(0,f.life/f.max);outer.material.opacity=.92*k;core.material.opacity=.96*k}});
+ let target=null,near=99;
+ for(const t of targets){if(!t.userData.alive)continue;const p=t.position.clone().add(new THREE.Vector3(0,1.1,0)),along=p.clone().sub(from).dot(dir);if(along<0||along>8)continue;const miss=distanceToSegment(p,from,from.clone().addScaledVector(dir,along));if(miss<1&&along<near){target=t;near=along}}
+ if(target){
+  const impact=target.position.clone().add(new THREE.Vector3(0,1,0));
+  hitBot(target,30,player.position,0,0,.4);
+  ring(impact.clone().setY(impact.y),0xff789b,.22,2.6,.28,true);
+  spawnBurst(impact,0xff789b,24,4.2);
+  spawnBurst(impact,0xffd6df,9,2.2);
+  addUlt(5);
+ }else{
+  const tip=from.clone().addScaledVector(dir,7.8);
+  spawnBurst(tip,0xf27b91,7,1.8);
+ }
+}
+
 function frogTongueGrab(){const dir=camera.getWorldDirection(new THREE.Vector3()).normalize(),from=camera.position.clone().addScaledVector(dir,.5);let target=null,near=99;for(const t of targets){if(!t.userData.alive)continue;const p=t.position.clone().add(new THREE.Vector3(0,1.1,0)),v=p.clone().sub(from),d=v.dot(dir);if(d>1&&d<15&&p.distanceTo(from.clone().addScaledVector(dir,d))<1.25&&d<near){target=t;near=d}}const end=target?target.position.clone().add(new THREE.Vector3(0,1,0)):from.clone().addScaledVector(dir,15),curve=new THREE.CatmullRomCurve3([from,from.clone().lerp(end,.35).add(new THREE.Vector3(0,.3,0)),end]),tongue=new THREE.Mesh(new THREE.TubeGeometry(curve,24,.14,9,false),new THREE.MeshBasicMaterial({color:0xff8ca5,emissive:0x9b2847,emissiveIntensity:1,transparent:true}));scene.add(tongue);fx.push({mesh:tongue,life:.34,max:.34});if(target){hitBot(target,24,player.position,0,.25,.8);target.position.lerp(player.position.clone().addScaledVector(dir,2.7),.72);spawnBurst(end,0xffb0bd,25,4);addUlt(8)}else spawnBurst(end,0xff91a8,9,2)}
-function frogGuard(){shieldTime=2.3;iframe=.2;const d=new THREE.Mesh(new THREE.SphereGeometry(1.15,18,14),new THREE.MeshBasicMaterial({color:0x9bdf45,wireframe:true,transparent:true,opacity:.3}));d.position.copy(player.position).add(new THREE.Vector3(0,1,0));scene.add(d);fx.push({mesh:d,life:2.2,max:2.2});ring(player.position.clone().setY(.08),0xbaff62,.4,4.5,.5);spawnBurst(player.position.clone().add(new THREE.Vector3(0,1,0)),0x9bdf45,28,3)}
+function frogGuard(){
+ shieldTime=2.3;iframe=.2;
+ const center=player.position.clone().add(new THREE.Vector3(0,1.05,0));
+ const shell=new THREE.Mesh(new THREE.SphereGeometry(1.2,24,18),new THREE.MeshBasicMaterial({color:0x9bdf45,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false}));
+ shell.position.copy(center);scene.add(shell);
+ const wire=new THREE.Mesh(new THREE.SphereGeometry(1.24,16,12),new THREE.MeshBasicMaterial({color:0xcaff68,wireframe:true,transparent:true,opacity:.48,depthWrite:false}));
+ wire.position.copy(center);scene.add(wire);
+ const shieldFx=new THREE.Group();shieldFx.add(shell,wire);scene.add(shieldFx);
+ fx.push({mesh:shieldFx,life:2.15,max:2.15,update:f=>{const k=Math.max(0,f.life/f.max);shell.material.opacity=.13*k;wire.material.opacity=.48*k;shieldFx.rotation.y+=.018}});
+ ring(player.position.clone().setY(.08),0xbaff62,.45,5.2,.55);
+ ring(center,0xd9ff91,.55,3.8,.45,true);
+ spawnBurst(center,0x9bdf45,24,3.2);
+}
+
 function frogUlt(){const c=player.position.clone().addScaledVector(forward().setY(0).normalize(),5);const g=new THREE.Group();scene.add(g);const mud=new THREE.Mesh(new THREE.CircleGeometry(8.5,56),new THREE.MeshBasicMaterial({color:0x254d32,transparent:true,opacity:.8,side:THREE.DoubleSide}));mud.rotation.x=-Math.PI/2;mud.position.copy(c).setY(.035);g.add(mud);for(let i=0;i<3;i++){const ringMesh=new THREE.Mesh(new THREE.RingGeometry(2+i*1.8,2.18+i*1.8,56),new THREE.MeshBasicMaterial({color:0xbaff62,transparent:true,opacity:.9,side:THREE.DoubleSide}));ringMesh.rotation.x=-Math.PI/2;ringMesh.position.copy(c).setY(.06+i*.02);g.add(ringMesh)}const reeds=[];for(let i=0;i<12;i++){const a=i*Math.PI/6,r=3+(i%3)*1.6,m=new THREE.Mesh(new THREE.CylinderGeometry(.1,.22,2.4,7),new THREE.MeshBasicMaterial({color:0x9bdf45,transparent:true,opacity:.9}));m.position.set(c.x+Math.cos(a)*r,1,c.z+Math.sin(a)*r);m.scale.y=.01;g.add(m);reeds.push(m)}fx.push({mesh:g,life:3,max:3,update:f=>{const age=3-f.life;reeds.forEach((m,i)=>{m.scale.y=Math.min(1,age*3-i*.04);m.position.y=m.scale.y});g.children.forEach(m=>{if(m.material?.transparent)m.material.opacity=f.life/3*.85})}});let count=0;for(const t of targets){if(t.userData.alive&&t.position.distanceTo(c)<9){count++;t.position.lerp(c,.24);hitBot(t,78,c,0,.4,1.2);spawnBurst(t.position.clone().add(new THREE.Vector3(0,1,0)),0xbaff62,32,6)}}ring(c.clone().setY(.08),0xbaff62,.4,12,.7);spawnBurst(c.clone().setY(1),0x9bdf45,75,9);flash('#caff8d');shake=1.3;fovP=12;hitstop=.12;banner('늪의 지배자');toast('늪의 지배자! '+count+'명 제압')}
 function hitBot(t,n,from,kb,stun,slow){sfx(160,.12,'square',.14,.4);damage(t,n);if(!t.userData.alive)return;const u=t.userData,dv=t.position.clone().sub(from).setY(0).normalize();u.kb=(u.kb||new THREE.Vector3()).copy(dv).multiplyScalar(kb||0);u.stun=Math.max(u.stun||0,stun||0);u.slow=Math.max(u.slow||0,slow||0);hitstop=Math.max(hitstop,.05)}
 function hurtPlayer(n,src){if(iframe>0)return;if(shieldTime>0){const fr=chosen==='frost',gj=chosen==='genji';hitBot(src,fr?20:gj?25:15,player.position,fr?1.8:gj?2.5:3,fr?0:gj?.4:.8,fr?1.2:0);if(!fr)addUlt(gj?5:4);if(gj){const now=performance.now();if(now>genjiDeflectHitAt){genjiDeflectHitAt=now+150;genjiDeflectPulse=Math.max(genjiDeflectPulse,.45);genjiDeflectFx(true);sfx(190,.16,'sawtooth',.16,.32);sfx(880,.11,'triangle',.08,1.4)}}else ring(player.position.clone().setY(1.2),fr?0x6fe0ff:0xffa13a,.4,7,.3,true);toast(gj?'튕겨내기!':fr?'반격!':'막아냈다!');return}hp=Math.max(0,hp-n);hurtFlash();shake=Math.max(shake,.5)}
