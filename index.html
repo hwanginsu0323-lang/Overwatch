@@ -347,6 +347,7 @@ function makeViewModel(type){
  }
  bladeG=dagG=hamG=null;
  if(fr){
+  const dark=M(0x142536,.82,.24),metal=M(0xc9e6f5,.88,.2),glow=M(0x63dfff,.3,.18,0x168fc7,2.8),plate=M(0x52758c,.72,.28,0x102b40,.25);
   dagG=new THREE.Group();dagG.position.set(-.44,-.1,-.8);V.add(dagG);
   cyl(dagG,.03,.03,.22,dark,0,0,0,0,.08);box(dagG,.16,.03,.06,metal,0,.12,0);box(dagG,.05,.52,.012,metal,0,.4,0);box(dagG,.012,.52,.018,glow,-.025,.4,0);
   bladeG=new THREE.Group();bladeG.position.set(.52,-.12,-.76);V.add(bladeG);
