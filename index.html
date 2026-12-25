@@ -2106,8 +2106,8 @@ function startDrakeUltimate(){
  for(let i=0;i<11;i++){const flame=new THREE.Mesh(new THREE.ConeGeometry(.13+Math.random()*.1,.7+Math.random()*.55,7),new THREE.MeshBasicMaterial({color:i%3===0?0xeaffff:0x20cfff,transparent:true,opacity:.82,blending:THREE.AdditiveBlending,depthWrite:false}));flame.position.set(Math.sin(i*1.7)*.28,.62,-.25-i*.72);flame.rotation.z=Math.sin(i)*.32;g.add(flame);mane.push(flame);}
  const aura=new THREE.PointLight(0x16cfff,3.2,13);aura.position.set(0,1,0);g.add(aura);
  g.position.copy(origin);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);scene.add(g);
- drakeUltFx={g,dir:dir.clone(),origin:origin.clone(),life:2.55,elapsed:0,hit:new Set(),bodyParts,tailFin,head,legs,mane};
- castT=2.55;castK='drakeUlt';iframe=.45;shake=.65;fovP=12;flash('#8deeff');
+ drakeUltFx={g,dir:dir.clone(),origin:origin.clone(),life:12,elapsed:0,attackCd:.35,hit:new Set(),bodyParts,tailFin,head,legs,mane};
+ castT=12;castK='drakeUlt';iframe=.45;shake=.65;fovP=12;flash('#8deeff');
  spawnBurst(origin,0x19dfff,42,6);spawnBurst(origin,0xc9fbff,22,4);
  toast('청룡 강림!');sfx(68,.72,'sawtooth',.2,.42);
 }
