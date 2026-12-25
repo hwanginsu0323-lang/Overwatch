@@ -1633,7 +1633,7 @@ function genjiPhantomFlurry(){
 function skill3(){if(!running||skillCd[2]>0||dash)return;sendNetEvent("skill3",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)},nodes:chosen==="volt"?voltNodes.map(n=>({x:n.pos.x,z:n.pos.z})):[]});skillCd[2]=chosen==='genji'?7.5:chosen==='volt'?8:chosen==='frog'?9:7;
  if(chosen==='frog'){
   camera.updateMatrixWorld(true);const dir=camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(),from=player.position.clone();
-  startDash('frogBurrow',dir,15,.62);jump=0;jumpH=0;jumpRate=1;iframe=.62;
+  startDash('frogBurrow',dir,9.5,.62);jump=0;jumpH=0;jumpRate=1;iframe=.62;
   if(viewModel)viewModel.visible=false;
   castT=.62;castK='burrow';shake=.28;fovP=7;
   ring(from.clone().setY(.07),0x9bdf45,.3,3.8,.32,true);
