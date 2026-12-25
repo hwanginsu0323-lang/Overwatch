@@ -714,7 +714,9 @@ function frostUlt(){
  }
  add(new THREE.ConeGeometry(.16,.95,8),white,[0,.02,5.65],[1,1,1],[Math.PI/2,0,0]);
  g.scale.setScalar(1.45);g.position.copy(start);g.rotation.y=Math.atan2(-dir.x,-dir.z);scene.add(g);
- frostDragon={g,dir,speed:22,life:2.25,age:0,trail:0,hit:new Set(),wings};
+ // 한조 궁극기처럼 두 마리의 동양 용이 서로 감기며 전방으로 뻗어나간다.
+ const g2=g.clone(true);scene.add(g2);
+ frostDragon={g,gs:[g,g2],dir,start:start.clone(),center:start.clone(),speed:22,life:2.25,age:0,trail:0,hit:new Set()};
  // 강림 연출: 화면 충격, 포효, 얼음 파편과 전방 충격파
  sfx(48,.95,'sawtooth',.32,3.4);setTimeout(()=>sfx(620,.35,'triangle',.2,.55),100);
  flash('#b8f4ff');fovP=29;shake=2.7;iframe=.4;slowT=.16;hitstop=.09;
@@ -727,40 +729,48 @@ function frostUlt(){
 }
 function updateFrostDragon(dt){
  const d=frostDragon;if(!d)return;d.age+=dt;d.life-=dt;d.trail-=dt;
- const previous=d.g.position.clone();d.g.position.addScaledVector(d.dir,d.speed*dt);
- d.g.position.y=2.5+Math.sin(d.age*8)*.28;
- d.g.rotation.z=Math.sin(d.age*5.5)*.045;
- d.g.rotation.z=Math.sin(d.age*4)*.035;
+ d.center.copy(d.start).addScaledVector(d.dir,d.speed*d.age);
+ d.center.y=2.5+Math.sin(d.age*8)*.22;
+ const right=new THREE.Vector3(d.dir.z,0,-d.dir.x).normalize();
+ // 두 용이 전진축을 중심으로 반대 방향으로 회전하는 나선형 비행
+ d.gs.forEach((dragon,i)=>{
+  const phase=d.age*3.8+i*Math.PI;
+  dragon.position.copy(d.center).addScaledVector(right,Math.cos(phase)*1.05);
+  dragon.position.y=d.center.y+Math.sin(phase)*1.05;
+  dragon.rotation.z=Math.sin(phase)*.09;
+ });
  if(d.trail<=0){
   d.trail=.035;
-  const tail=d.g.position.clone().addScaledVector(d.dir,-5.2);
-  spawnBurst(tail,0x8deaff,5,2.5);
-  part(tail,new THREE.Vector3(-d.dir.x*2,.35,-d.dir.z*2),0xe4fbff,.55,.12);
-  trail(d.g.position.clone().addScaledVector(d.dir,-1),tail,0x75dfff);
+  d.gs.forEach((dragon,i)=>{
+   const tail=dragon.position.clone().addScaledVector(d.dir,-5.2);
+   spawnBurst(tail,i?0x64cfff:0x8deaff,4,2.2);
+   trail(dragon.position.clone().addScaledVector(d.dir,-1),tail,i?0x398dff:0x75dfff);
+  });
+  part(d.center.clone().addScaledVector(d.dir,-1),new THREE.Vector3(-d.dir.x*2,.35,-d.dir.z*2),0xe4fbff,.55,.12);
  }
  // 머리와 몸통이 닿는 판정 + 날개 폭을 반영한 넓은 충돌 범위
  targets.forEach(t=>{
   if(!t.userData.alive||d.hit.has(t))return;
   const tp=t.position.clone().add(new THREE.Vector3(0,1,0));
-  const along=tp.clone().sub(d.g.position).dot(d.dir);
-  const nearest=d.g.position.clone().addScaledVector(d.dir,THREE.MathUtils.clamp(along,-3.8,3.8));
+  const along=tp.clone().sub(d.center).dot(d.dir);
+  const nearest=d.center.clone().addScaledVector(d.dir,THREE.MathUtils.clamp(along,-3.8,3.8));
   if(tp.distanceTo(nearest)<2.35){
-   d.hit.add(t);hitBot(t,82,d.g.position.clone().addScaledVector(d.dir,-1),2.8,.72,1);
+   d.hit.add(t);hitBot(t,82,d.center.clone().addScaledVector(d.dir,-1),2.8,.72,1);
    spawnBurst(t.position.clone().setY(1.25),0xcaf7ff,42,8);
    ring(t.position.clone().setY(.08),0x6fe0ff,.25,4.2,.34,true);
    spikes(t.position.clone(),7,2.2,0x9fefff,1.1);
    shake=Math.max(shake,1.05);fovP=Math.max(fovP,8);hitstop=Math.max(hitstop,.1);
   }
  });
- if(d.life<=0||Math.abs(d.g.position.x)>43||Math.abs(d.g.position.z)>43){
-  const impact=d.g.position.clone();
+ if(d.life<=0||Math.abs(d.center.x)>43||Math.abs(d.center.z)>43){
+  const impact=d.center.clone();
   targets.forEach(t=>{if(t.userData.alive&&!d.hit.has(t)&&t.position.distanceTo(impact)<4.2){d.hit.add(t);hitBot(t,38,impact,1.8,.3,.65)}});
   spawnBurst(impact,0xcaf7ff,95,13);spikes(impact,20,5.2,0x6fe0ff,2.2);
   ring(impact.clone().setY(.06),0xdafaff,.25,9,.72,true);
   ring(impact.clone().setY(.06),0x65dfff,.45,6,.55,true);
   debris(impact,38,0x9fefff,8);cracks(impact,9,0xcaf7ff);
   shake=Math.max(shake,2);fovP=Math.max(fovP,15);flash('#e8fbff');sfx(68,.72,'sawtooth',.28,.35);
-  scene.remove(d.g);d.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});
+  d.gs.forEach(dragon=>{scene.remove(dragon);dragon.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})});
   frostDragon=null;
  }
 }
