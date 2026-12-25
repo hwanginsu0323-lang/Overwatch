@@ -264,6 +264,11 @@ function makeViewModel(type){
    sphere(V,.055,lip,side*.28,-.43,-.91);
    const nostril=sphere(V,.025,dark,side*.105,-.34,-1.02);nostril.scale.set(1,.65,.5);
   }
+  bladeG=dagG=hamG=shurikenG=null;bladeArmG=dagArmG=null;
+  barrier=new THREE.Group();
+  const frogBarrierMat=new THREE.MeshBasicMaterial({color:0x9bdf45,wireframe:true,transparent:true,opacity:.22,depthWrite:false});
+  barrier.add(new THREE.Mesh(new THREE.SphereGeometry(.78,18,14),frogBarrierMat));
+  barrier.position.set(0,0,-1.12);barrier.visible=false;V.add(barrier);
   weapon=resting;return;
  }
  if(type==='volt'){
