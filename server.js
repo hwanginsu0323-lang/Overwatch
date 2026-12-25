@@ -141,6 +141,11 @@ wss.on('connection', ws => {
       if(m.action==='ult'&&p.ult<100)return;
       p.lastAction[m.action]=now;if(m.action==='ult')p.ult=0;
       if(m.action==='ult'&&hero==='frog'){p.frogRegenUntil=now+3200;p.frogRegenNextTick=now+250;}
+      if(m.action==='skill2'&&hero==='novar'){
+        const right={x:dir.z,z:-dir.x};
+        for(let i=0;i<3;i++){const id=Math.random().toString(36).slice(2,10),startAt=now+620+i*220,offset=(i-1)*.48;projectiles.set(id,{id,roomId:room.id,ownerId:p.id,team:p.team,x:pos.x+dir.x*1.1+right.x*offset,z:pos.z+dir.z*1.1+right.z*offset,dx:dir.x,dz:dir.z,damage:i===2?48:32,splashDamage:0,blastRadius:1.35,speed:31,maxRange:30,radius:1.05,expires:now+3900,lastAt:startAt,traveled:0,startAt,active:false,hero:'novarRock'});}
+        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
+      }
       if(m.action==='skill2'&&hero==='frog'){
         const id=Math.random().toString(36).slice(2,10);
         const shot={id,roomId:room.id,ownerId:p.id,x:pos.x+dir.x*.9,z:pos.z+dir.z*.9,dx:dir.x,dz:dir.z,lastAt:now,expires:now+1800,traveled:0};
@@ -303,6 +308,7 @@ setInterval(()=>{
  for(const [id,b] of waterCages){
   const room=rooms.get(b.roomId),owner=room?.players.find(p=>p.id===b.ownerId);
   if(!room||!owner||!owner.alive||now>b.expires||b.traveled>=18){if(room)broadcast(room,{type:'projectileHit',id,miss:true});waterCages.delete(id);continue;}
+  if(b.startAt&&now<b.startAt)continue;if(b.startAt&&!b.active){b.active=true;broadcast(room,{type:'projectile',id,ownerId:b.ownerId,team:b.team,hero:'novarRock',position:{x:b.x,z:b.z},direction:{x:b.dx,z:b.dz},damage:b.damage});}
   const dt=Math.min(.08,Math.max(.005,(now-b.lastAt)/1000));b.lastAt=now;
   const ox=b.x,oz=b.z;b.x+=b.dx*22*dt;b.z+=b.dz*22*dt;b.traveled+=Math.hypot(b.x-ox,b.z-oz);
   const vx=b.x-ox,vz=b.z-oz,l2=vx*vx+vz*vz||.001;let hit=null,best=Infinity;
@@ -331,7 +337,7 @@ setInterval(()=>{
   let hit=null,best=Infinity;
   const queryAt=now-clamp((owner.ws.rttMs||120)*.5+65,65,220);
   for(const q of room.players){if(q.id===b.ownerId||!q.alive)continue;const qp=positionAt(q,queryAt),t=clamp(((qp.x-ox)*vx+(qp.z-oz)*vz)/l2,0,1),d=Math.hypot(qp.x-(ox+vx*t),qp.z-(oz+vz*t));if(d<(b.radius||1.05)&&t<best){hit=q;best=t;}}
-  const rangeEnd=!hit&&b.hero==='novar'&&b.traveled>=(b.maxRange||24);
+  const rangeEnd=!hit&&(b.hero==='novar'||b.hero==='novarRock')&&b.traveled>=(b.maxRange||24);
   broadcast(room,{type:'projectileMove',id,position:{x:b.x,z:b.z}});
   if(hit&&hit.defensiveUntil>now){if(hit.hero==='genji')applyPeriodicDamage(room,hit,owner,25,now);broadcast(room,{type:'projectileHit',id,blocked:true,position:{x:b.x,z:b.z}});projectiles.delete(id);continue;}
   if(hit||rangeEnd){
@@ -339,7 +345,7 @@ setInterval(()=>{
    broadcast(room,{type:'projectileHit',id,position:center,exploded:true});
    let totalDamage=0,killedAny=false,hitCount=0;
    for(const q of room.players){if(q.id===owner.id||!q.alive)continue;const qp=positionAt(q,queryAt),d=Math.hypot(qp.x-center.x,qp.z-center.z);if(q!==hit&&(!radius||d>radius))continue;if(q.defensiveUntil>now)continue;
-    const damage=q===hit?b.damage:(b.splashDamage||Math.round(b.damage*.6));
+    const damage=q===hit?b.damage:(b.splashDamage??Math.round(b.damage*.6));
     q.hp=Math.max(0,q.hp-damage);totalDamage+=damage;hitCount++;owner.ult=clamp(owner.ult+damage*.18,0,100);
     const killed=q.hp<=0;if(killed){q.alive=false;q.deaths++;owner.kills++;owner.ult=clamp(owner.ult+18,0,100);q.respawnAt=now+3500;if(owner.hero==='genji')delete owner.lastAction.skill1;killedAny=true;}
     broadcast(room,{type:'hit',attackerId:owner.id,targetId:q.id,damage,hp:q.hp,killed,attackerUlt:owner.ult,targetTeam:q.team,attackerTeam:owner.team});
