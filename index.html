@@ -423,10 +423,25 @@ try {
  makeFloor();player=makeHero(chosen);player.position.set(0,0,8);player.visible=false;window.__heroStage='start:1인칭 무기 생성';makeViewModel(chosen);camera.position.set(0,1.62,8);camera.rotation.set(0,0,0);
  for(let i=0;i<9;i++)makeBot((i%3-1)*8, -8-Math.floor(i/3)*9);
  clock=new THREE.Clock();window.addEventListener('resize',resize);
+ let lastPointerUnlock=0;
+ document.addEventListener('pointerlockchange',()=>{
+  if(document.pointerLockElement!==renderer.domElement) lastPointerUnlock=Date.now();
+ });
  renderer.domElement.addEventListener('click',()=>{
   if(!running)return;
   if(innerWidth>700&&document.pointerLockElement!==renderer.domElement){
-   renderer.domElement.requestPointerLock?.();
+   // ESC 등으로 잠금이 풀린 직후의 재요청은 브라우저가 거부할 수 있어
+   if(Date.now()-lastPointerUnlock<350)return;
+   try{
+    const lockRequest=renderer.domElement.requestPointerLock?.();
+    if(lockRequest&&typeof lockRequest.catch==='function'){
+     lockRequest.catch(err=>{
+      if(err?.name!=='SecurityError') console.warn('Pointer lock request failed:',err);
+     });
+    }
+   }catch(err){
+    if(err?.name!=='SecurityError') console.warn('Pointer lock request failed:',err);
+   }
   } else if(innerWidth>700) attack();
  });
  document.addEventListener('mousemove',e=>{if(running&&document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0025;swayX+=e.movementX;swayY+=e.movementY;pitch=Math.max(-.65,Math.min(.65,pitch-e.movementY*.002));}});
