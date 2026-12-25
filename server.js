@@ -78,18 +78,23 @@ wss.on('connection', ws => {
       const room=rooms.get(ws.roomId);if(!room)return;
       const p=room.players.find(x=>x.ws===ws);if(!p||!p.alive)return;
       const configs={
-        attack:{damage:{frost:22,titan:28,genji:18,volt:32},range:{frost:4.2,titan:3.8,genji:32,volt:55},cd:{frost:330,titan:430,genji:260,volt:280},cone:.48},
-        skill1:{damage:{frost:34,titan:38,genji:30,volt:0},range:{frost:7,titan:5,genji:18,volt:0},cd:{frost:2500,titan:3000,genji:2200,volt:6000},cone:.72},
-        skill2:{damage:{frost:25,titan:32,genji:0,volt:0},range:{frost:5.5,titan:5,genji:0,volt:0},cd:{frost:3500,titan:4200,genji:2800,volt:9000},cone:.9},
-        skill3:{damage:{frost:28,titan:30,genji:26,volt:62},range:{frost:6,titan:6,genji:10,volt:5.2},cd:{frost:4000,titan:4500,genji:3500,volt:7000},cone:.8},
-        ult:{damage:{frost:58,titan:65,genji:62,volt:18},range:{frost:8,titan:7,genji:8,volt:7},cd:{frost:18000,titan:20000,genji:18000,volt:18000},cone:1.05}
+        // 기본 공격은 실제 조준에 가깝게 판정: 짧은 사거리 + 좁은 각도
+        attack:{damage:{frost:22,titan:28,genji:18,volt:32},range:{frost:3.15,titan:3.35,genji:8.5,volt:11},cd:{frost:330,titan:430,genji:420,volt:190},cone:.22},
+        skill1:{damage:{frost:34,titan:38,genji:30,volt:0},range:{frost:5.8,titan:4.8,genji:12,volt:0},cd:{frost:2500,titan:3000,genji:2200,volt:6000},cone:.42},
+        skill2:{damage:{frost:25,titan:32,genji:0,volt:0},range:{frost:4.8,titan:4.5,genji:0,volt:0},cd:{frost:3500,titan:4200,genji:2800,volt:9000},cone:.48},
+        skill3:{damage:{frost:28,titan:30,genji:26,volt:62},range:{frost:5.2,titan:5.2,genji:8.5,volt:4.8},cd:{frost:4000,titan:4500,genji:3500,volt:7000},cone:.42},
+        ult:{damage:{frost:58,titan:65,genji:62,volt:18},range:{frost:7,titan:6.5,genji:6.5,volt:6},cd:{frost:18000,titan:20000,genji:18000,volt:18000},cone:.62}
       };
       let c=configs[m.action];if(!c)return;
-      if(m.action==='attack'&&p.hero==='genji'&&m.ultActive)c={damage:{genji:78},range:{genji:5.5},cd:{genji:330},cone:.9};
+      let range=c.range[p.hero]||4,angle=c.cone;
+      if(m.action==='attack'&&p.hero==='genji'&&m.ultActive){range=5;angle=.28;}
+      // 영웅별 공격 폭을 따로 제한해 화면 조준과 판정의 차이를 줄임
+      if(m.action==='attack'&&p.hero==='genji'&&!m.ultActive)angle=.13;
+      if(m.action==='attack'&&p.hero==='volt')angle=.12;
       const now=Date.now(),cd=c.cd[p.hero]||500;if(now-(p.lastAction[m.action]||0)<cd)return;
       if(m.action==='ult'&&p.ult<100)return;p.lastAction[m.action]=now;if(m.action==='ult')p.ult=0;
-      const fx=-Math.sin(p.yaw),fz=-Math.cos(p.yaw),range=c.range[p.hero]||4;let target=null,best=Infinity;
-      for(const q of room.players){if(q.team===p.team||!q.alive)continue;const dx=q.position.x-p.position.x,dz=q.position.z-p.position.z,d=Math.hypot(dx,dz);if(d>.01&&d<=range&&((dx*fx+dz*fz)/d)>=Math.cos(c.cone)&&d<best){best=d;target=q;}}
+      const fx=-Math.sin(p.yaw),fz=-Math.cos(p.yaw);let target=null,best=Infinity;
+      for(const q of room.players){if(q.team===p.team||!q.alive)continue;const dx=q.position.x-p.position.x,dz=q.position.z-p.position.z,d=Math.hypot(dx,dz);if(d>.01&&d<=range&&((dx*fx+dz*fz)/d)>=Math.cos(angle)&&d<best){best=d;target=q;}}
       broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero});
       if(!target){send(ws,{type:'combatResult',hit:false,ult:p.ult});return;}
       const damage=c.damage[p.hero]||20;target.hp=Math.max(0,target.hp-damage);p.ult=clamp(p.ult+damage*.55,0,100);
