@@ -1463,16 +1463,21 @@ function fireDrakeFlame(){
  const right=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
  const origin=camera.position.clone().addScaledVector(dir,1.05).addScaledVector(right,.32).add(new THREE.Vector3(0,-.12,0));
  const g=new THREE.Group();
- const core=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),new THREE.MeshBasicMaterial({color:0xeaffff}));
- core.scale.set(.82,.82,1.65);g.add(core);
- const flameMat=new THREE.MeshBasicMaterial({color:0x12cfff,transparent:true,opacity:.92});
- for(let i=0;i<3;i++){
-  const tongue=new THREE.Mesh(new THREE.ConeGeometry(.13,.58,9),flameMat);
-  tongue.position.set(Math.cos(i*2.094)*.12,Math.sin(i*2.094)*.12,-.28);
+ const core=new THREE.Mesh(new THREE.SphereGeometry(.29,20,16),new THREE.MeshBasicMaterial({color:0xf3ffff}));
+ core.scale.set(1,1,1.75);g.add(core);
+ const shell=new THREE.Mesh(new THREE.SphereGeometry(.39,18,14),new THREE.MeshBasicMaterial({color:0x08bfe9,transparent:true,opacity:.72}));
+ shell.scale.set(.9,.9,1.55);shell.position.z=-.12;g.add(shell);
+ const flameMat=new THREE.MeshBasicMaterial({color:0x12cfff,transparent:true,opacity:.96});
+ for(let i=0;i<5;i++){
+  const ang=i*Math.PI*2/5;
+  const tongue=new THREE.Mesh(new THREE.ConeGeometry(.16,.82,10),flameMat);
+  tongue.position.set(Math.cos(ang)*.17,Math.sin(ang)*.17,-.43);
   tongue.rotation.x=Math.PI/2;g.add(tongue);
  }
- const ringGlow=new THREE.Mesh(new THREE.TorusGeometry(.25,.025,8,24),new THREE.MeshBasicMaterial({color:0x9af5ff}));
- ringGlow.position.z=.02;g.add(ringGlow);
+ const innerRing=new THREE.Mesh(new THREE.TorusGeometry(.29,.035,9,28),new THREE.MeshBasicMaterial({color:0xe6ffff}));
+ innerRing.position.z=.04;g.add(innerRing);
+ const outerRing=new THREE.Mesh(new THREE.TorusGeometry(.43,.045,9,28),new THREE.MeshBasicMaterial({color:0x09cfff,transparent:true,opacity:.9}));
+ outerRing.position.z=-.16;g.add(outerRing);
  g.position.copy(origin);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);scene.add(g);
  bolts.push({g,l:1.5,kind:'drakeFire',dir:dir.clone(),hit:new Set(),speed:29,damage:42,maxRange:25,traveled:0,blastRadius:1.65});
  spawnBurst(origin,0x19dfff,12,2.2);castT=.24;castK='drakeFire';sfx(520,.11,'sawtooth',.09,1.7);
