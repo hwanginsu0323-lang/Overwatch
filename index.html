@@ -2075,30 +2075,38 @@ function startDrakeUltimate(){
  toast('청룡 강림!');sfx(68,.72,'sawtooth',.2,.42);
 }
 function updateDrakeUltimate(dt){
- const u=drakeUltFx;if(!u)return;
- u.elapsed+=dt;u.life-=dt;
- const travel=Math.min(30,u.elapsed*13.2);
- u.g.position.copy(u.origin).addScaledVector(u.dir,travel);
- u.g.position.y+=Math.sin(u.elapsed*4.2)*.42;
- u.g.rotation.y=Math.sin(u.elapsed*3.4)*.07;
- u.tailFin.rotation.y=Math.sin(u.elapsed*8)*.42;
- u.head.rotation.y=Math.sin(u.elapsed*4)*.045;
- u.legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(u.elapsed*13+i*Math.PI)*.38;});
- u.mane.forEach((m,i)=>{m.scale.y=.78+.35*Math.sin(u.elapsed*18+i);m.rotation.z+=dt*(i%2?1.4:-1.4);});
- // 청룡의 몸통이 지나가는 넓은 경로에 강한 피해를 준다.
- for(const t of targets){
-  if(!t.userData.alive||u.hit.has(t))continue;
-  const center=t.position.clone().add(new THREE.Vector3(0,1.15,0));
-  const rel=center.clone().sub(u.g.position),along=rel.dot(u.dir);
-  if(along< -8.8||along>1.8)continue;
-  const side=rel.addScaledVector(u.dir,-along).length();
-  if(side<2.65){
-   u.hit.add(t);hitBot(t,100,u.g.position.clone().addScaledVector(u.dir,along),3.2,.42,.8);
-   spawnBurst(center,0x31dfff,32,6);spawnBurst(center,0xd9fbff,14,4);addUlt(0);
+  const u=drakeUltFx;if(!u||!player)return;
+  u.elapsed+=dt;u.life-=dt;u.attackCd-=dt;
+  const forwardDir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).normalize();
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)).normalize();
+  const desired=player.position.clone().addScaledVector(right,3.2).addScaledVector(forwardDir,-1.2);
+  desired.y=3.15+Math.sin(u.elapsed*2.4)*.42;
+  u.g.position.lerp(desired,1-Math.exp(-dt*3.2));
+  let target=null,best=27;
+  for(const t of targets){if(!t.userData.alive)continue;const d=t.position.distanceTo(u.g.position);if(d<best){best=d;target=t;}}
+  let aim=target?target.position.clone().add(new THREE.Vector3(0,1.15,0)).sub(u.g.position):forwardDir.clone();
+  aim.y=0;
+  if(aim.lengthSq()>.001){aim.normalize();u.g.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),aim),1-Math.exp(-dt*4.5));}
+  u.g.rotation.y+=Math.sin(u.elapsed*2.7)*dt*.08;
+  u.tailFin.rotation.y=Math.sin(u.elapsed*8)*.42;
+  u.head.rotation.y=Math.sin(u.elapsed*4)*.045;
+  u.legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(u.elapsed*13+i*Math.PI)*.38;});
+  u.mane.forEach((m,i)=>{m.scale.y=.78+.35*Math.sin(u.elapsed*18+i);m.rotation.z+=dt*(i%2?1.4:-1.4);});
+  if(target&&best<27&&u.attackCd<=0){
+   const muzzle=u.g.localToWorld(new THREE.Vector3(0,.15,1.55));
+   const impact=target.position.clone().add(new THREE.Vector3(0,1.15,0));
+   const shotDir=impact.clone().sub(muzzle).normalize();
+   for(let i=0;i<7;i++){const p=muzzle.clone().addScaledVector(shotDir,i*.42);part(p,shotDir.clone().multiplyScalar(7).add(new THREE.Vector3((Math.random()-.5)*.7,(Math.random()-.5)*.7,(Math.random()-.5)*.7)),i%2?0x20cfff:0xd9fbff,.48,.11);}
+   spawnBurst(impact,0x31dfff,12,2.5);
+   hitBot(target,26,muzzle,.25,0,.2);
+   u.attackCd=1.05;sfx(260,.12,'triangle',.08,1.4);
   }
- }
- if(Math.random()<dt*24){const p=u.g.position.clone().add(new THREE.Vector3((Math.random()-.5)*1.4,.4+Math.random(),(Math.random()-.5)*5));part(p,new THREE.Vector3((Math.random()-.5)*1.5,1+Math.random()*2,(Math.random()-.5)*1.5),Math.random()<.3?0xeaffff:0x19cfff,.6,.12);}
- if(u.life<=0){scene.remove(u.g);u.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m&&m.userData&&m.userData.drakeUltOwned)m.dispose();});}});drakeUltFx=null;}
+  if(Math.random()<dt*18){const p=u.g.position.clone().add(new THREE.Vector3((Math.random()-.5)*1.5,.3+Math.random(),(Math.random()-.5)*4));part(p,new THREE.Vector3((Math.random()-.5)*1.2,.8+Math.random()*1.5,(Math.random()-.5)*1.2),Math.random()<.3?0xeaffff:0x19cfff,.55,.1);}
+  if(u.life<=0){
+   const end=u.g.position.clone();spawnBurst(end,0x19dfff,42,5.5);spawnBurst(end,0xc9fbff,22,3.5);scene.remove(u.g);
+   u.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m&&m.userData&&m.userData.drakeUltOwned)m.dispose();});}});
+   drakeUltFx=null;toast('청룡이 하늘로 돌아갔습니다');
+  }
 }
 
 function ultimate(){if(!running||ult<100)return;const novarTarget=chosen==='novar'?novarUltAimPoint():null;sendNetEvent("ult",{target:novarTarget?{x:novarTarget.x,z:novarTarget.z}:undefined,direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});ult=0;ultTime=chosen==='novar'?2.2:chosen==='frog'?3.2:chosen==='frost'?1.65:chosen==='genji'?5.5:chosen==='volt'?6:1.15;castT=1;castK='u';shake=1.4;{const c=chosen==='frog'?0x9bdf45:chosen==='frost'?0x6fe0ff:chosen==='genji'?0x58f29a:chosen==='volt'?0x25cfff:0xff762b;[0,150,300].forEach((d,i)=>setTimeout(()=>ring(player.position.clone().setY(.05),c,.5,10-i*2,.7),d))}toast(chosen==='novar'?'중력 지배!':chosen==='frog'?'늪의 지배자!':chosen==='frost'?'서리 용의 강림!':chosen==='genji'?'용검!':chosen==='volt'?'전류 폭풍!':'대지 분쇄!');
