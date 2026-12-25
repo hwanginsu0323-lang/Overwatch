@@ -109,6 +109,8 @@ wss.on('connection', ws => {
         broadcast(room,{type:'state',playerId:p.id,team:p.team,position:p.position,yaw:p.yaw,hero:p.hero,hp:p.hp,ult:p.ult,alive:p.alive},ws);
         return;
       }
+      if(p.novarLiftUntil&&p.novarLiftUntil>now){const elapsed=now-p.novarLiftStart,t=elapsed/1500,liftY=t<.28?4.2*t/.28:t<.58?4.2:4.2*(1-(t-.58)/.42);broadcast(room,{type:'state',playerId:p.id,team:p.team,position:p.position,yaw:p.yaw,hero:p.hero,hp:p.hp,ult:p.ult,alive:p.alive,liftY},ws);return;}else if(p.novarLiftUntil){p.novarLiftUntil=0;p.novarLiftStart=0;}
+
       const maxStep=65*dt+1.5;
       const dx=clamp(x,-38,38)-p.position.x,dz=clamp(z,-38,38)-p.position.z,dist=Math.hypot(dx,dz);
       if(dist>maxStep&&dist>0){p.position.x+=dx/dist*maxStep;p.position.z+=dz/dist*maxStep;}else p.position={x:clamp(x,-38,38),z:clamp(z,-38,38)};
@@ -174,6 +176,20 @@ wss.on('connection', ws => {
         broadcast(room,{type:'hookSpawn',id,ownerId:p.id,position:{x:hook.x,z:hook.z},ownerPosition:pos});
         send(ws,{type:'combatResult',hit:false,ult:p.ult});
         return;
+      }
+      if(m.action==='skill1'&&hero==='novar'){
+        const radius=7.2,lagMs=clamp((ws.rttMs||120)*.5+65,65,220);
+        let totalDamage=0;
+        for(const target of room.players){if(target.id===p.id||!target.alive)continue;const qpos=positionAt(target,now-lagMs),dist=Math.hypot(qpos.x-pos.x,qpos.z-pos.z);if(dist>radius)continue;if(target.defensiveUntil>now)continue;
+          target.hp=Math.max(0,target.hp-28);totalDamage+=28;target.novarLiftStart=now;target.novarLiftUntil=now+1500;
+          const killed=target.hp<=0;if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;target.novarLiftUntil=0;}
+          broadcast(room,{type:'novarLift',targetId:target.id,ownerId:p.id,position:target.position,duration:1500});
+          broadcast(room,{type:'hit',attackerId:p.id,targetId:target.id,damage:28,hp:target.hp,killed,attackerUlt:p.ult,targetTeam:target.team,attackerTeam:p.team});
+          if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:target.id,attackerHero:p.hero,targetHero:target.hero,attackerTeam:p.team,targetTeam:target.team});
+        }
+        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
+        broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});
+        send(ws,{type:'combatResult',hit:totalDamage>0,damage:totalDamage,ult:p.ult});return;
       }
       if(m.action==='attack'&&hero==='novar'){
         const id=Math.random().toString(36).slice(2,10);
@@ -304,6 +320,7 @@ setInterval(()=>{
    broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});send(owner.ws,{type:'combatResult',hit:true,damage:18,killed,ult:owner.ult});waterCages.delete(id);
   }else if(b.traveled>=18){broadcast(room,{type:'projectileHit',id,miss:true});waterCages.delete(id);}
  }
+ for(const room of rooms.values())for(const p of room.players)if(p.novarLiftUntil&&p.novarLiftUntil<=now){p.novarLiftUntil=0;p.novarLiftStart=0;}
  for(const room of rooms.values())for(const p of room.players)if(p.pulledBy&&p.rootUntil&&p.rootUntil<=now){const id=p.pulledBy;p.pulledBy=null;p.rootUntil=0;send(p.ws,{type:'pullState',position:p.position,yaw:p.yaw,ended:true,rooted:true});broadcast(room,{type:'rootEnd',playerId:p.id,id});}
  for(const [id,b] of projectiles){
   const room=rooms.get(b.roomId),owner=room?.players.find(p=>p.id===b.ownerId);
