@@ -1054,7 +1054,17 @@ function skill3(){if(!running||skillCd[2]>0||dash)return;sendNetEvent("skill3",{
  if(chosen==='genji'){const from=player.position.clone();startDash('genjiLeap',forward(),10,.55);jumpH=4.4;jumpRate=1.7;iframe=.38;castT=.65;castK='dash';speedFx();trail(from,from.clone().addScaledVector(forward(),7),0x58f29a);ring(from.clone().setY(.08),0x58f29a,.4,5,.3,true);spawnBurst(from.clone().setY(1),0xbaffd5,24,4);toast('환영 강습!');shake=.3;fovP=7;sfx(360,.28,'triangle',.13,2.6);return}
  if(chosen==='frost'){const dir=forward().setY(0).normalize(),origin=player.position.clone().add(new THREE.Vector3(0,1.15,0)),end=origin.clone().addScaledVector(dir,32);castT=.48;castK='throw';
  // 빛나는 얼음 창: 중앙 광선과 양옆 서리 궤적
- trail(origin,end,0x6fe0ff);const side=new THREE.Vector3(-dir.z,0,dir.x);for(const s of [-1,1]){const a=origin.clone().addScaledVector(side,s*.22),b=end.clone().addScaledVector(side,s*.22);trail(a,b,0x9ff4ff)}
+ trail(origin,end,0x6fe0ff);const side=new THREE.Vector3(-dir.z,0,dir.x);
+ // 화면에서 확실히 보이는 전진형 수정 결정체 3개
+ for(let n=-1;n<=1;n++){
+  const shard=new THREE.Mesh(new THREE.OctahedronGeometry(.24,0),new THREE.MeshBasicMaterial({color:n===0?0xeaffff:0x69ddff,transparent:true,opacity:1}));
+  shard.position.copy(origin).addScaledVector(side,n*.24);shard.scale.set(.72,2.7,.72);
+  shard.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().normalize());scene.add(shard);
+  fx.push({mesh:shard,vel:dir.clone().multiplyScalar(n===0?58:52),life:.62,max:.62});
+ }
+ const core=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),new THREE.MeshBasicMaterial({color:0xbdf8ff,transparent:true,opacity:.72}));
+ core.position.copy(origin);scene.add(core);fx.push({mesh:core,vel:dir.clone().multiplyScalar(58),life:.48,max:.48,expand:true,grow:.35});
+ for(const s of [-1,1]){const a=origin.clone().addScaledVector(side,s*.22),b=end.clone().addScaledVector(side,s*.22);trail(a,b,0x9ff4ff)}
  // 발사 지점의 냉기 폭발과 경로를 따라 흩어지는 얼음 조각
  spawnBurst(origin,0x9ff4ff,18,3.2);for(let n=0;n<13;n++){const p=origin.clone().lerp(end,(n+1)/14);p.y+=.25+Math.random()*.3;part(p,new THREE.Vector3((Math.random()-.5)*.7,.4+Math.random()*1.1,(Math.random()-.5)*.7),0x9fefff,.38,.045)}
  for(const t of targets){if(!t.userData.alive)continue;const d=distanceToSegment(t.position.clone().add(new THREE.Vector3(0,1,0)),origin,end);if(d<1.45){const impact=t.position.clone().add(new THREE.Vector3(0,1,0));hitBot(t,48,origin,1.2,.2,.5);spawnBurst(impact,0xb9f5ff,38,6);ring(impact.clone().setY(.08),0xb9f5ff,.3,3.8,.55);for(let k=0;k<9;k++){const a=k/9*Math.PI*2,v=new THREE.Vector3(Math.cos(a),.55+Math.random()*.8,Math.sin(a)).multiplyScalar(3+Math.random()*2);part(impact,v, k%2?0x6fe0ff:0xe6fcff,.62,.09)}break}}
