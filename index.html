@@ -102,7 +102,7 @@ const $=id=>document.getElementById(id);
 function addUlt(n){if(ultTime>0)return;ult=Math.min(100,ult+n);}
 let shake=0,jump=0,equip=0,castT=0,castK='',genjiDrawT=0,genjiDashRoll=0,genjiComboPhase=0,genjiDeflectPulse=0,bladeG,dagG,hamG,barrier,shurikenG,swingDir=1,dash=null,lunge=0,pend=null,iframe=0,hitstop=0,combo=0,lastAtk=0,ultTick=0,swayX=0,swayY=0,attackDur=.36,waves=[],anim=[],aura=null,ac=null,slideT=0,slowT=0,bolts=[],chain=null,zone=null,fovP=0,jumpH=2.2,jumpRate=2,kills=0,chosen='frost',running=false,scene,camera,renderer,clock,player,weapon,viewModel,targets=[],keys={},yaw=0,pitch=0,hp=200,ult=0,attackCd=0,skillCd=[0,0,0],ultTime=0,shieldTime=0,moveVec={x:0,z:0},lastToast=0,attackAnim=0,fx=[];
 let net=null,netMode=false,netPlayerId=null,netRoom=null,netTeam=null,netSize=3,remotePlayers=new Map(),netSendAt=0,onlineQueued=false,netDeadUntil=0,remoteAttackFx=[];
-const netProjectiles=new Map();
+const netProjectiles=new Map(),netHooks=new Map();
 let voltNodes=[],voltLink=null,voltFieldTick=0,voltFieldTime=0,voltUltActive=0,voltFieldActive=false,voltUltFx=null;
 const bladeMat=new THREE.MeshStandardMaterial({color:0xe8f7ff,metalness:.9,roughness:.16,emissive:0x1b3545,emissiveIntensity:.35}),glowBladeMat=new THREE.MeshStandardMaterial({color:0x5ad8ff,emissive:0x1aa6e6,emissiveIntensity:2,metalness:.8});
 const mats={navy:new THREE.MeshStandardMaterial({color:0x17263b,roughness:.8}),dark:new THREE.MeshStandardMaterial({color:0x101722,metalness:.35,roughness:.45}),steel:new THREE.MeshStandardMaterial({color:0x9eabb9,metalness:.75,roughness:.28}),green:new THREE.MeshStandardMaterial({color:0x5ad8ff,metalness:.25}),orange:new THREE.MeshStandardMaterial({color:0xf2a13a,metalness:.25}),red:new THREE.MeshStandardMaterial({color:0xd64c55}),white:new THREE.MeshStandardMaterial({color:0xe3e9ef})};
@@ -340,6 +340,9 @@ function connectOnline(){
   if(m.type==='state'){if(m.playerId!==netPlayerId)updateRemotePlayer(m)}
   if(m.type==='combat'){if(m.playerId!==netPlayerId)showRemoteEvent(m)}
   if(m.type==='projectile')showNetProjectile(m);
+  if(m.type==='hookSpawn')showNetHook(m);
+  if(m.type==='hookMove')moveNetHook(m);
+  if(m.type==='hookDone')removeNetHook(m);
   if(m.type==='projectileMove')moveNetProjectile(m);
   if(m.type==='projectileHit')removeNetProjectile(m);
   if(m.type==='hit'){applyNetHit(m)}
@@ -372,13 +375,13 @@ function showRemoteEvent(m){
  const action=m.action,hero=m.hero;
  if(action==='attack'){
   if(hero==='volt'){rangeFx(34,0x65e6ff,.13);beam(-17,34,.17,.9,0x65e6ff,1.45);for(let i=0;i<3;i++)slash(-2.4-i*.65,.65+i*.18,.8,0xeaffff)}
-  else if(hero==='genji'){slash(-1.35,1.15,.95);rangeFx(70,0xbaffd5,.035)}
+  else if(hero==='genji'){burst(0,1.35,-.85,.22,.95,0xbaffd5);ring(.38,.045,1.35,.85,0x58f29a)}
   else{const reach=hero==='titan'?4.4:4.2;slash(-reach*.62,hero==='titan'?1.5:1.1,.95);rangeFx(reach,color,.2);burst(0,1.15,-reach,.25,.85)}
  }else if(action==='skill1'){
   if(hero==='frost'){rangeFx(9,0x6fe0ff,.28);ring(1.1,.12,.08,.9);beam(-4.5,9,.34,.65,0x6fe0ff,1.05);for(let i=0;i<10;i++)burst((Math.random()-.5)*1.5,.35+Math.random()*1.5,-Math.random()*9,.13,.8)}
   else if(hero==='genji'){rangeFx(19,0x58f29a,.2);beam(-9.5,19,.24,.68,0x58f29a,1);ring(.9,.1,.08,.9);for(let i=0;i<16;i++)burst((Math.random()-.5)*1.1,.4+Math.random()*1.6,-Math.random()*19,.09,.95,0xbaffd5)}
   else if(hero==='volt'){const node=new THREE.Group();node.position.set(0,.12,-5.5);g.add(node);const base=new THREE.Mesh(new THREE.CylinderGeometry(.55,.7,.22,8),mat(0x17283b,1));base.position.y=.12;node.add(base);const core=new THREE.Mesh(new THREE.OctahedronGeometry(.42,1),mat(0x65e6ff,1));core.position.y=.75;node.add(core);ring(.7,.045,.25,1,0x25cfff)}
-  else{rangeFx(18,0xffa34d,.18);beam(-9,18,.18,.95,0xffa34d,1.25);const head=burst(0,1.25,-18,.48,1,0x687889);ring(1.1,.08,1.25,.95,0xffd08a)}
+  else{ring(.55,.08,1.25,.95,0xffd08a);burst(0,1.25,-.9,.28,.95,0xffa34d)}
  }else if(action==='skill2'){
   if(hero==='genji'){ring(1.35,.12,1.25,1);ring(1.8,.045,1.25,.85,0xbaffd5);const shield=new THREE.Mesh(new THREE.SphereGeometry(1.65,20,14,0,Math.PI*2,0,Math.PI),mat(0x58f29a,.22));shield.position.y=1.1;g.add(shield)}
   else if(hero==='volt'){beam(-5,10,.06,.9,0x65e6ff,1);ring(2.2,.07,.12,.9,0x25cfff);for(let i=0;i<5;i++)slash(-2-i*.45,.8+i*.2,.8,0xeaffff)}
@@ -399,6 +402,21 @@ function showRemoteEvent(m){
  remoteAttackFx.push({group:g,life,max:life});
  r.group.scale.set(1.08,1.04,1.08);setTimeout(()=>{if(r.group)r.group.scale.set(1,1,1)},120);
 }
+function showNetHook(m){
+ let h=netHooks.get(m.id);if(h)return;
+ const group=new THREE.Group(),head=new THREE.Mesh(new THREE.IcosahedronGeometry(.34,1),new THREE.MeshStandardMaterial({color:0x7b8795,metalness:.9,roughness:.22,emissive:0x7a3100,emissiveIntensity:.7}));
+ const link=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1,7),new THREE.MeshBasicMaterial({color:0xffb347}));
+ group.add(head,link);scene.add(group);h={group,head,link};netHooks.set(m.id,h);
+ moveNetHook({...m,position:m.position||m.startPosition||{x:0,z:0}});
+}
+function moveNetHook(m){
+ const h=netHooks.get(m.id);if(!h)return;
+ const p=m.position||{x:0,z:0},o=m.ownerPosition||{x:0,z:0};
+ h.head.position.set(p.x,1.25,p.z);
+ const a=new THREE.Vector3(o.x,1.25,o.z),b=h.head.position,d=b.clone().sub(a),len=d.length();
+ h.link.position.copy(a).addScaledVector(d,.5);h.link.scale.set(1,Math.max(.01,len),1);h.link.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+}
+function removeNetHook(m){const h=netHooks.get(m.id);if(!h)return;scene.remove(h.group);h.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});netHooks.delete(m.id);}
 function showNetProjectile(m){
  if(m.ownerId===netPlayerId)return;
  const old=netProjectiles.get(m.id);if(old){old.position.set(m.position?.x||0,1.45,m.position?.z||0);return;}
