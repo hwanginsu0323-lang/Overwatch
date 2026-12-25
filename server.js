@@ -123,7 +123,7 @@ wss.on('connection', ws => {
       }
       if(p.novarLiftUntil&&p.novarLiftUntil>now){const duration=p.novarLiftDuration||1500,elapsed=now-p.novarLiftStart,t=elapsed/duration,liftHeight=duration>1500?4.8:4.2,liftY=t<.28?liftHeight*t/.28:t<.58?liftHeight:liftHeight*(1-(t-.58)/.42);broadcast(room,{type:'state',playerId:p.id,team:p.team,position:p.position,yaw:p.yaw,hero:p.hero,hp:p.hp,ult:p.ult,alive:p.alive,liftY},ws);return;}else if(p.novarLiftUntil){p.novarLiftUntil=0;p.novarLiftStart=0;}
 
-      const maxStep=65*dt+1.5;
+      const inNovarField=room.players.some(o=>o.id!==p.id&&o.novarField&&o.novarField.expires>now&&Math.hypot(p.position.x-o.novarField.x,p.position.z-o.novarField.z)<6);const maxStep=(inNovarField?30:65)*dt+1.5;
       const dx=clamp(x,-38,38)-p.position.x,dz=clamp(z,-38,38)-p.position.z,dist=Math.hypot(dx,dz);
       if(dist>maxStep&&dist>0){p.position.x+=dx/dist*maxStep;p.position.z+=dz/dist*maxStep;}else p.position={x:clamp(x,-38,38),z:clamp(z,-38,38)};
       recordPosition(p,now);
@@ -217,18 +217,11 @@ wss.on('connection', ws => {
         return;
       }
       if(m.action==='skill1'&&hero==='novar'){
-        const radius=7.2,lagMs=clamp((ws.rttMs||120)*.5+65,65,220);
-        let totalDamage=0;
-        for(const target of room.players){if(target.id===p.id||!target.alive)continue;const qpos=positionAt(target,now-lagMs),dist=Math.hypot(qpos.x-pos.x,qpos.z-pos.z);if(dist>radius)continue;if(target.defensiveUntil>now)continue;
-          target.hp=Math.max(0,target.hp-28);totalDamage+=28;target.novarLiftStart=now;target.novarLiftUntil=now+1500;
-          const killed=target.hp<=0;if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;target.novarLiftUntil=0;}
-          broadcast(room,{type:'novarLift',targetId:target.id,ownerId:p.id,position:target.position,duration:1500});
-          broadcast(room,{type:'hit',attackerId:p.id,targetId:target.id,damage:28,hp:target.hp,killed,attackerUlt:p.ult,targetTeam:target.team,attackerTeam:p.team});
-          if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:target.id,attackerHero:p.hero,targetHero:target.hero,attackerTeam:p.team,targetTeam:target.team});
-        }
+        const center={x:pos.x+dir.x*7,z:pos.z+dir.z*7};
+        p.novarField={x:center.x,z:center.z,expires:now+3000,nextTick:0};
+        broadcast(room,{type:'novarField',ownerId:p.id,position:center,radius:6,duration:3000});
         broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
-        broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});
-        send(ws,{type:'combatResult',hit:totalDamage>0,damage:totalDamage,ult:p.ult});return;
+        send(ws,{type:'combatResult',hit:false,damage:0,ult:p.ult});return;
       }
       if(m.action==='attack'&&hero==='novar'){
         const id=Math.random().toString(36).slice(2,10);
@@ -449,6 +442,7 @@ setInterval(()=>{
   }else if(owner.frogRegenUntil&&owner.frogRegenUntil<=now){owner.frogRegenUntil=0;owner.frogRegenNextTick=0;}
   owner.voltNodes=(owner.voltNodes||[]).filter(n=>n.expires>now);
   const enemies=room.players.filter(q=>q.id!==owner.id&&q.alive);
+  if(owner.novarField&&owner.novarField.expires>now&&now>=owner.novarField.nextTick){owner.novarField.nextTick=now+850;for(const target of enemies){if(Math.hypot(target.position.x-owner.novarField.x,target.position.z-owner.novarField.z)>6||target.defensiveUntil>now)continue;target.novarLiftStart=now;target.novarLiftDuration=650;target.novarLiftUntil=now+650;send(target.ws,{type:'novarLift',targetId:target.id,ownerId:owner.id,position:target.position,duration:650});}}else if(owner.novarField&&owner.novarField.expires<=now)owner.novarField=null;
   if(owner.voltFieldUntil>now&&owner.voltNodes.length===2&&now>=owner.voltFieldNextTick){
    owner.voltFieldNextTick=now+700;
    const [a,b]=owner.voltNodes;
