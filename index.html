@@ -19,7 +19,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 #changeHeroBtn{position:fixed;top:max(58px,calc(env(safe-area-inset-top) + 54px));left:max(10px,env(safe-area-inset-left));z-index:120;display:none;padding:10px 14px;border:1px solid #d5e9ff;border-radius:8px;background:#10243bf2;color:#fff;font-size:13px;font-weight:900;letter-spacing:.4px;box-shadow:0 3px 14px #000b;cursor:pointer;pointer-events:auto;touch-action:manipulation}#changeHeroBtn:active{transform:scale(.96);background:#275078}
 .cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px;color:#fff;text-shadow:0 0 5px #000}
 #menu{position:fixed;z-index:5;inset:0;display:flex;align-items:center;background:linear-gradient(90deg,#07111df2 0%,#07111d99 48%,#07111d22 100%);padding:7vw}
-.panel{max-width:520px}.eyebrow{color:#f5a43b;letter-spacing:5px;font-weight:bold}.logo{font-size:clamp(44px,8vw,90px);font-weight:1000;line-height:.9;margin:15px 0;text-shadow:4px 5px 0 #25344a}.logo span{color:#f5a43b}.sub{color:#c4d0dc;line-height:1.7;margin:22px 0 28px}.btn{pointer-events:auto;border:0;padding:15px 30px;font-weight:900;letter-spacing:2px;background:#f5a43b;color:#111827;cursor:pointer;font-size:16px;clip-path:polygon(0 0,94% 0,100% 25%,100% 100%,6% 100%,0 75%)}.btn.secondary{background:#26364b;color:white;margin-left:8px}.heroPick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0;width:min(100%,520px);position:relative;z-index:6}.hero{display:block;width:100%;min-height:46px;pointer-events:auto;position:relative;z-index:6;border:1px solid #718198;background:#132238cc;color:white;padding:12px 18px;cursor:pointer}.hero.active{border:2px solid #f5a43b;background:#38445a}#pickDrake{grid-column:1/-1;border:2px solid #19dfff;background:linear-gradient(100deg,#063b50,#132238);color:#d8fbff;font-weight:1000;box-shadow:inset 0 0 18px #00cfff33,0 0 12px #00cfff22}#pickDrake:before{content:none}#pickDrake.active{border-color:#a4f6ff;background:linear-gradient(100deg,#08718a,#263454);box-shadow:0 0 18px #19dfff88}#pickNovar{grid-column:1/-1;border:2px solid #a879ff;background:linear-gradient(100deg,#28194b,#17243b);color:#e8d9ff;font-weight:1000;box-shadow:inset 0 0 18px #8d52ff33}#pickNovar:before{content:none}#pickNovar.active{border-color:#d5b7ff;background:linear-gradient(100deg,#57358a,#263454);box-shadow:0 0 16px #995cff88}
+.panel{max-width:520px}.eyebrow{color:#f5a43b;letter-spacing:5px;font-weight:bold}.logo{font-size:clamp(44px,8vw,90px);font-weight:1000;line-height:.9;margin:15px 0;text-shadow:4px 5px 0 #25344a}.logo span{color:#f5a43b}.sub{color:#c4d0dc;line-height:1.7;margin:22px 0 28px}.btn{pointer-events:auto;border:0;padding:15px 30px;font-weight:900;letter-spacing:2px;background:#f5a43b;color:#111827;cursor:pointer;font-size:16px;clip-path:polygon(0 0,94% 0,100% 25%,100% 100%,6% 100%,0 75%)}.btn.secondary{background:#26364b;color:white;margin-left:8px}.heroPick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0;width:min(100%,520px);position:relative;z-index:6}.hero{display:block;width:100%;min-height:46px;pointer-events:auto;position:relative;z-index:6;border:1px solid #718198;background:#132238cc;color:white;padding:12px 18px;cursor:pointer}.hero.active{border:2px solid #f5a43b;background:#38445a}#pickDrake{grid-column:1/-1;border:2px solid #19dfff;background:linear-gradient(100deg,#063b50,#132238);color:#d8fbff;font-weight:1000;box-shadow:inset 0 0 18px #00cfff33,0 0 12px #00cfff22}#pickDrake:before{content:none}#pickDrake.active{border-color:#a4f6ff;background:linear-gradient(100deg,#08718a,#263454);box-shadow:0 0 18px #19dfff88}#pickNovar{grid-column:1/-1;border:2px solid #a879ff;background:linear-gradient(100deg,#28194b,#17243b);color:#e8d9ff;font-weight:1000;box-shadow:inset 0 0 18px #8d52ff33}#pickNovar:before{content:none}#pickNovar.active{border-color:#d5b7ff;background:linear-gradient(100deg,#57358a,#263454);box-shadow:0 0 16px #995cff88}#pickEclipse{grid-column:1/-1;border:2px solid #ff3355;background:linear-gradient(100deg,#310d1c,#172238);color:#ffe0e8;font-weight:1000;box-shadow:inset 0 0 18px #ff335533}#pickEclipse.active{border-color:#ff9bad;background:linear-gradient(100deg,#781c37,#263454);box-shadow:0 0 18px #ff335588}
 #fullscreenBtn{display:none;position:fixed;z-index:40;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));padding:10px 13px;border:1px solid #ffffff88;border-radius:10px;background:#101d30eF;color:#fff;font-size:12px;font-weight:900;letter-spacing:.3px;pointer-events:auto;touch-action:manipulation;box-shadow:0 3px 12px #0008}#fullscreenBtn:active{background:#315273}#help{z-index:3;position:fixed;right:18px;top:16px;color:#d6e0ec;font-size:12px;text-align:right;line-height:1.6;text-shadow:0 2px 5px #000}
 #mobile{z-index:4;display:none;position:fixed;inset:auto 0 calc(var(--browser-bottom, 0px) + max(10px,env(safe-area-inset-bottom))) 0;height:150px;pointer-events:none;touch-action:none}
 #mobileHint{position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:6px 10px;border:1px solid #ffffff55;border-radius:20px;background:#07111dcc;color:#e7f1ff;font-size:10px;letter-spacing:.5px;white-space:nowrap;opacity:.82;pointer-events:none}
@@ -111,7 +111,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
    <button class="hero" id="pickTitan">그라나이트 · 철벽의 수호자</button>
    <button class="hero" id="pickGenji">겐지 · 사이보그 닌자</button>
    <button class="hero" id="pickVolt">볼트 · 전류 추적자</button>
-   <button class="hero" id="pickFrog">크록스 · 늪의 포식자</button>
+   <button class="hero" id="pickFrog">크록스 · 늪의 포식자</button><button class="hero" id="pickEclipse">이클립스 · 공간 검객</button>
   </div>
   <button class="btn" id="play">전투 시작</button>
   <button class="btn secondary" id="how">조작법</button>
@@ -160,6 +160,7 @@ let locomotionVelocity=new THREE.Vector3(),localMoveBlend=0,localMovePhase=0,def
 const netProjectiles=new Map(),netHooks=new Map();
 let voltNodes=[],voltLink=null,voltFieldTick=0,voltFieldTime=0,voltUltActive=0,voltUltTick=0,voltFieldActive=false,voltUltFx=null,voltMagnet=null,frostDragon=null;
 let novarUltPreview=null,novarGravityField=null;
+let eclipseMark=0,eclipseRifts=[],eclipseBladeG=null,eclipseUltBusy=false;
 let voltChargeActive=false,voltChargeT=0;
 const bladeMat=new THREE.MeshStandardMaterial({color:0xe8f7ff,metalness:.9,roughness:.16,emissive:0x1b3545,emissiveIntensity:.35}),glowBladeMat=new THREE.MeshStandardMaterial({color:0x5ad8ff,emissive:0x1aa6e6,emissiveIntensity:2,metalness:.8});
 const mats={navy:new THREE.MeshStandardMaterial({color:0x17263b,roughness:.8}),dark:new THREE.MeshStandardMaterial({color:0x101722,metalness:.35,roughness:.45}),steel:new THREE.MeshStandardMaterial({color:0x9eabb9,metalness:.75,roughness:.28}),green:new THREE.MeshStandardMaterial({color:0x5ad8ff,metalness:.25}),orange:new THREE.MeshStandardMaterial({color:0xf2a13a,metalness:.25}),red:new THREE.MeshStandardMaterial({color:0xd64c55}),white:new THREE.MeshStandardMaterial({color:0xe3e9ef})};
@@ -247,6 +248,28 @@ function makeHero(type,addToScene=true){
   }
   const tail=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.62,5,9),scale);tail.position.set(0,.76,.42);tail.rotation.x=-.9;g.add(tail);
   const tailTip=new THREE.Mesh(new THREE.ConeGeometry(.15,.3,5),flame);tailTip.position.set(0,.47,.69);tailTip.rotation.x=-.9;g.add(tailTip);
+  return g;
+ }
+ if(type==='eclipse'){
+  const armor=new THREE.MeshStandardMaterial({color:0x101019,metalness:.86,roughness:.24}),black=new THREE.MeshStandardMaterial({color:0x08080e,metalness:.68,roughness:.32}),steel=new THREE.MeshStandardMaterial({color:0x444653,metalness:.92,roughness:.18}),red=new THREE.MeshStandardMaterial({color:0x9d1735,metalness:.45,roughness:.25,emissive:0x4b0718,emissiveIntensity:1.2}),glow=new THREE.MeshStandardMaterial({color:0xff3355,emissive:0xd0102c,emissiveIntensity:2.8,metalness:.25,roughness:.2});
+  box(g,.72,.9,.42,armor,0,1.34,0);box(g,.76,.25,.46,black,0,1.78,0);
+  const core=new THREE.Mesh(new THREE.TorusGeometry(.2,.045,8,28),glow);core.position.set(0,1.48,-.24);g.add(core);sphere(g,.105,glow,0,1.48,-.29);
+  sphere(g,.33,armor,0,2.05,-.015);box(g,.48,.17,.16,black,0,2.04,-.24);box(g,.42,.045,.035,glow,0,2.08,-.33);
+  const crest=new THREE.Mesh(new THREE.ConeGeometry(.12,.38,5),steel);crest.position.set(0,2.4,.01);crest.rotation.x=-.18;g.add(crest);
+  for(const side of [-1,1]){
+   const shoulder=new THREE.Mesh(new THREE.DodecahedronGeometry(.28,1),red);shoulder.scale.set(1.35,.78,1.15);shoulder.position.set(side*.56,1.82,0);g.add(shoulder);
+   const ringGlow=new THREE.Mesh(new THREE.TorusGeometry(.14,.025,7,22),glow);ringGlow.position.set(side*.58,1.84,-.19);g.add(ringGlow);
+   const upper=box(g,.22,.46,.26,armor,side*.52,1.43,0);upper.rotation.z=side*-.12;
+   const fore=box(g,.24,.4,.29,steel,side*.57,1.1,-.04);fore.rotation.z=side*-.08;
+   box(g,.29,.16,.31,black,side*.58,.88,-.08);
+   box(g,.28,.78,.29,armor,side*.21,.55,.02);box(g,.31,.15,.33,steel,side*.21,.18,-.02);
+   const knee=sphere(g,.13,glow,side*.21,.43,-.16);knee.scale.set(1,.8,.5);
+  }
+  box(g,.42,.17,.38,black,0,.84,.03);
+  // 등에 고정된 붉은 검집과 짧은 천 장식
+  const sheath=box(g,.09,1.18,.12,black,-.2,1.68,.3);sheath.rotation.z=-.38;
+  const sheathLine=box(g,.025,1.05,.035,glow,-.25,1.68,.22);sheathLine.rotation.z=-.38;
+  const cloth=box(g,.34,.62,.045,red,.2,1.42,.36);cloth.rotation.z=.22;
   return g;
  }
  if(type==='volt'){({color:0x17283b,metalness:.82,roughness:.24}),white=new THREE.MeshStandardMaterial({color:0xd8e8f4,metalness:.78,roughness:.22}),cyan=new THREE.MeshStandardMaterial({color:0x25cfff,emissive:0x087eae,emissiveIntensity:2.2}),dark=new THREE.MeshStandardMaterial({color:0x091522,metalness:.55,roughness:.3});
@@ -392,6 +415,30 @@ function makeViewModel(type){
    const shoulderGlow=new THREE.Mesh(new THREE.TorusGeometry(.12,.022,7,22),flame);shoulderGlow.position.set(side*.045,.25,-.09);h.add(shoulderGlow);
   };
   hand(.49,1);hand(-.49,-1);bladeG=dagG=hamG=shurikenG=null;weapon=null;barrier=new THREE.Group();barrier.visible=false;V.add(barrier);return;
+ }
+ if(type==='eclipse'){
+  const armor=M(0x0d0d14,.9,.2),steel=M(0x2a2d3a,.9,.2),red=M(0xff3355,.3,.25,0xd0102c,2.8),dark=M(0x08080c,.6,.3);
+  const hand=(x,side)=>{const h=new THREE.Group();h.position.set(x,-.58,-.9);V.add(h);
+   const fore=new THREE.Mesh(new THREE.CapsuleGeometry(.145,.44,6,12),armor);fore.rotation.z=side*-.13;fore.position.y=-.02;h.add(fore);
+   const plate=box(h,.25,.35,.13,steel,0,-.02,-.09);plate.rotation.z=side*-.12;
+   const cuff=new THREE.Mesh(new THREE.TorusGeometry(.15,.027,7,24),red);cuff.position.set(0,-.22,-.015);h.add(cuff);
+   const palm=new THREE.Mesh(new THREE.SphereGeometry(.15,16,12),dark);palm.scale.set(1,.8,.75);palm.position.set(0,-.3,-.07);h.add(palm);
+   for(let k=-1;k<=1;k++){const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.034,.12,4,8),steel);finger.position.set(k*.075,-.4,-.13);finger.rotation.x=-.25;h.add(finger)}
+   return h;
+  };
+  hand(.5,1);hand(-.48,-1);
+  eclipseBladeG=new THREE.Group();eclipseBladeG.position.set(.5,-.16,-.78);V.add(eclipseBladeG);
+  cyl(eclipseBladeG,.035,.035,.42,dark,0,-.08,0);
+  const guard=new THREE.Mesh(new THREE.TorusGeometry(.2,.03,8,28,Math.PI),red);guard.position.set(0,.16,0);eclipseBladeG.add(guard);
+  const bladeShape=new THREE.Shape();bladeShape.moveTo(-.045,.12);bladeShape.quadraticCurveTo(-.018,.48,.025,.82);bladeShape.quadraticCurveTo(.045,1.02,.105,1.18);bladeShape.quadraticCurveTo(.055,1.12,.005,.94);bladeShape.quadraticCurveTo(-.055,.52,-.09,.12);bladeShape.closePath();
+  const bladeGeo=new THREE.ExtrudeGeometry(bladeShape,{depth:.018,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.009,bevelThickness:.008});
+  const blade=new THREE.Mesh(bladeGeo,steel);blade.position.set(0,.04,0);eclipseBladeG.add(blade);
+  box(eclipseBladeG,.014,.78,.009,red,.012,.62,.025);
+  box(eclipseBladeG,.29,.045,.075,dark,0,.13,0).rotation.z=-.08;
+  box(eclipseBladeG,.23,.025,.04,red,0,.13,.035).rotation.z=-.08;
+  for(let i=0;i<4;i++){const wrap=box(eclipseBladeG,.082,.018,.082,steel,0,-.13+i*.065,.006);wrap.rotation.z=-.08+i*.02}
+  bladeG=dagG=hamG=shurikenG=null;weapon=blade;
+  barrier=new THREE.Group();barrier.visible=false;V.add(barrier);return;
  }
  if(type==='volt'){
   const armor=M(0x14283b,.9,.2),white=M(0xdcebf4,.82,.18),cyan=M(0x25cfff,.35,.18,0x087eae,3.2),dark=M(0x071321,.7,.28),gold=M(0xffc85a,.72,.22,0x9a5b12,.8);
@@ -1509,8 +1556,73 @@ function fireDrakeFlame(){
  bolts.push({g,l:1.5,kind:'drakeFire',dir:dir.clone(),hit:new Set(),speed:39,damage:42,maxRange:25,traveled:0,blastRadius:1.65,flameParts:[...parts,...embers].map((o,i)=>({o,phase:i*1.37,base:o.scale.clone()}))});
  spawnBurst(origin,0x19dfff,9,1.9);castT=.24;castK='drakeFire';sfx(520,.11,'sawtooth',.09,1.7);
 }
+function eclipseSlash(damageOverride){
+ if(!running||!player)return;
+ const empowered=eclipseMark>0;eclipseMark=0;
+ const damage=damageOverride||(empowered?44:28);
+ attackCd=.42;attackDur=.32;attackAnim=1;combo=combo%2+1;castT=.28;castK='eclipseSlash';
+ const f=forward().setY(0).normalize(),origin=player.position.clone();
+ for(const t of targets){if(!t.userData.alive)continue;const v=t.position.clone().sub(origin).setY(0),d=v.length();if(d<4.8&&(d<1.1||v.normalize().dot(f)>.22)){hitBot(t,damage,origin,1.15,.18,0);addUlt(6)}}
+ const arc=new THREE.Mesh(new THREE.TorusGeometry(1.02,.045,10,64,Math.PI*1.28),new THREE.MeshBasicMaterial({color:empowered?0xffffff:0xff3355,transparent:true,opacity:.98,emissive:0xff173f,emissiveIntensity:2.2,side:THREE.DoubleSide,depthWrite:false}));
+ arc.position.set(combo===1?.12:-.12,-.02,-1.3);arc.rotation.set(.12,combo===1?-.22:.22,combo===1?-.82:.82);arc.scale.set(1.9,1.42,1);camera.add(arc);fx.push({mesh:arc,vel:new THREE.Vector3(),life:.27,max:.27,expand:true,grow:1.5});
+ const edge=new THREE.Mesh(new THREE.TorusGeometry(1.02,.014,8,56,Math.PI*1.12),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,emissive:0xffd8e1,emissiveIntensity:1.7,side:THREE.DoubleSide,depthWrite:false}));
+ edge.position.copy(arc.position);edge.position.z-=.025;edge.rotation.copy(arc.rotation);edge.scale.set(1.78,1.32,1);camera.add(edge);fx.push({mesh:edge,vel:new THREE.Vector3(),life:.17,max:.17,expand:true,grow:1.3});
+ if(empowered){flash('#ffffff');shake=.55;toast('일식 일격!');}else toast('참격!');
+ sfx(720,.1,'sawtooth',.08,.6);swingFx();
+}
+function riftCut(){
+ const P=player.position.clone(),f=forward().setY(0).normalize();
+ const C=P.clone().addScaledVector(f,6.5).setY(0);
+ for(const t of targets){if(!t.userData.alive)continue;const v=t.position.clone().sub(P).setY(0),d=v.length();if(d<7.2&&(d<1||v.normalize().dot(f)>.3)){hitBot(t,30,P,.6,.2,0);addUlt(5)}}
+ const g=new THREE.Group();
+ const outer=new THREE.Mesh(new THREE.PlaneGeometry(1.1,7.6),new THREE.MeshBasicMaterial({color:0xff3355,transparent:true,opacity:.72,side:THREE.DoubleSide,depthWrite:false}));
+ const core=new THREE.Mesh(new THREE.PlaneGeometry(.34,7.1),new THREE.MeshBasicMaterial({color:0x08000a,side:THREE.DoubleSide}));
+ const seam=new THREE.Mesh(new THREE.PlaneGeometry(.07,6.6),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,side:THREE.DoubleSide}));
+ g.add(outer,core,seam);g.position.set(C.x,3.5,C.z);g.rotation.y=Math.atan2(f.x,f.z);g.scale.set(1,.02,1);scene.add(g);
+ eclipseRifts.push({C,g,t:1.4,age:0});ring(P.clone().addScaledVector(f,3).setY(1.2),0xff3355,.4,6,.3,true);toast('공간 절단!');sfx(500,.2,'sawtooth',.15,2);shake=.5;
+}
+function dimStep(){
+ const f=forward().setY(0).normalize(),from=player.position.clone();
+ const dest=from.clone().addScaledVector(f,12);dest.x=THREE.MathUtils.clamp(dest.x,-36,36);dest.z=THREE.MathUtils.clamp(dest.z,-36,36);
+ const ghost=new THREE.Mesh(new THREE.CapsuleGeometry(.4,1,4,8),new THREE.MeshBasicMaterial({color:0xff3355,transparent:true,opacity:.62}));
+ ghost.position.copy(from).setY(1.05);scene.add(ghost);fx.push({mesh:ghost,vel:new THREE.Vector3(),life:.55,max:.55,expand:true,grow:.001});
+ player.position.copy(dest);eclipseMark=3;iframe=.34;speedFx();ring(from.clone().setY(.08),0xff3355,.4,6,.4);spawnBurst(from.clone().setY(1.1),0xff3355,26,5);spawnBurst(dest.clone().setY(1.1),0xff3355,30,6);ring(dest.clone().setY(.08),0xff3355,.4,7,.42);toast('차원 걸음! 다음 참격 강화');sfx(380,.15,'sawtooth',.12,2.2);
+}
+function bladeVault(){
+ const f=forward().setY(0).normalize(),from=player.position.clone(),dest=from.clone().addScaledVector(f,-8);
+ dest.x=THREE.MathUtils.clamp(dest.x,-36,36);dest.z=THREE.MathUtils.clamp(dest.z,-36,36);player.position.copy(dest);
+ iframe=.32;speedFx();spawnBurst(from.clone().setY(1.1),0xff3355,18,4);spawnBurst(dest.clone().setY(1.1),0xff3355,24,5);
+ for(let n=0;n<3;n++)setTimeout(()=>{if(!running||chosen!=='eclipse')return;const fwd=forward().setY(0).normalize(),center=player.position.clone().addScaledVector(fwd,2.6);for(const t of targets){if(!t.userData.alive)continue;const v=t.position.clone().sub(player.position).setY(0),d=v.length();if(d<4.2&&(d<1||v.normalize().dot(fwd)>.15)){hitBot(t,20,player.position,1.1,.2,0);addUlt(3)}}spawnBurst(center.setY(1.1),0xff3355,10,3);const line=new THREE.Mesh(new THREE.PlaneGeometry(4,.11),new THREE.MeshBasicMaterial({color:0xff3355,transparent:true,opacity:.85,side:THREE.DoubleSide}));line.position.copy(center).setY(1.25);line.rotation.y=yaw;scene.add(line);fx.push({mesh:line,vel:new THREE.Vector3(),life:.2,max:.2,expand:true,grow:1.4});},n*95);
+ toast('반월 후퇴!');sfx(320,.2,'triangle',.1,2);
+}
+function eclipseUlt(){
+ if(eclipseUltBusy)return;eclipseUltBusy=true;
+ const P0=player.position.clone(),dir0=forward().setY(0).normalize();
+ const enemies=targets.filter(t=>t.userData.alive&&t.position.distanceTo(P0)<28).sort((a,b)=>a.position.distanceTo(P0)-b.position.distanceTo(P0)).slice(0,6);
+ iframe=3.8;banner('무한 참격');slowT=.25;flash('#ffb8c7');sfx(70,.8,'sawtooth',.25,5);
+ const seq=enemies.length?enemies:[null,null,null];let i=0;
+ const step=()=>{if(!running||chosen!=='eclipse'){eclipseUltBusy=false;return}if(i>=seq.length){finish();return}
+  const t=seq[i];let C;
+  if(t&&t.userData.alive){C=t.position.clone();const d=P0.clone().sub(C).setY(0).normalize();player.position.set(C.x+d.x*2.2,0,C.z+d.z*2.2);yaw=Math.atan2(-(C.x-player.position.x),-(C.z-player.position.z));t.userData.stun=Math.max(t.userData.stun||0,1.2);t.userData.eclipseUltDamage=(t.userData.eclipseUltDamage||0)+20;}
+  else{C=P0.clone().addScaledVector(dir0,5+i*5);player.position.copy(C).addScaledVector(dir0,-2);}
+  for(let k=0;k<3;k++){const slash=new THREE.Mesh(new THREE.PlaneGeometry(4.2,.12),new THREE.MeshBasicMaterial({color:k===1?0xffffff:0xff3355,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false}));slash.position.copy(C).add(new THREE.Vector3(0,1.1+k*.16,0));slash.rotation.y=yaw+(k-1)*.35;scene.add(slash);fx.push({mesh:slash,vel:new THREE.Vector3(),life:.22,max:.22,expand:true,grow:1.5})}
+  spawnBurst(C.clone().setY(1.2),0xff3355,16,6);shake=.8;sfx(900+i*60,.06,'square',.1,.3);
+  if(t&&t.userData.alive){hitBot(t,22,C,1.3,.5,0);addUlt(1)}
+  i++;setTimeout(step,170);
+ };
+ setTimeout(step,350);
+ function finish(){eclipseUltBusy=false;flash('#ffffff');slowT=.45;hitstop=.12;shake=2;fovP=20;skillCd=[0,0,0];enemies.forEach(t=>{if(!t.userData.alive)return;hitBot(t,38,player.position,2,1,.1);if(t.userData.alive)t.userData.vy=5;spawnBurst(t.position.clone().setY(1.2),0xff3355,32,8);ring(t.position.clone().setY(1.1),0xffffff,.3,6,.4,true)});sfx(60,.7,'sawtooth',.35,.3)}
+}
+function updateEclipse(dt){
+ eclipseMark=Math.max(0,eclipseMark-dt);
+ eclipseRifts=eclipseRifts.filter(r=>{r.age+=dt;r.t-=dt;r.g.scale.y=Math.min(1,r.age*7);r.g.children[0].material.opacity=.42+Math.random()*.22;
+  targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(r.C)<7){const v=r.C.clone().sub(t.position).setY(0);if(v.length()>.9)t.position.addScaledVector(v.normalize(),dt*3.2)}});
+  if(Math.random()<dt*30)part(r.C.clone().add(new THREE.Vector3((Math.random()-.5)*6,Math.random()*3,0)),new THREE.Vector3(0,1,0),0xff3355,.5,.06);
+  if(r.t<=0){targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(r.C)<7){hitBot(t,60,r.C,0,.8,0);addUlt(6)}});ring(r.C.clone().setY(.08),0xff3355,.4,9,.4);ring(r.C.clone().setY(1.5),0xffffff,.4,8,.3,true);spawnBurst(r.C.clone().setY(1.5),0xff3355,34,8);shake=Math.max(shake,.8);sfx(100,.3,'sawtooth',.2,.3);scene.remove(r.g);return false}return true});
+}
 function attack(){if(!running||attackCd>0||dash)return;if(shieldTime>0){const now=performance.now();if(now>defenseBlockToastAt){defenseBlockToastAt=now+1100;toast('방어 중에는 기본 공격을 사용할 수 없어!')}return;}const fr=chosen==='frost',now=performance.now();
  if(chosen==='drake'){sendNetEvent('attack');attackCd=.48;attackDur=.28;attackAnim=1;fireDrakeFlame();return}
+ if(chosen==='eclipse'){sendNetEvent('attack');eclipseSlash();return}
  if(chosen==='novar'){sendNetEvent('attack');attackCd=.55;attackDur=.22;attackAnim=1;castT=.18;castK='novarShot';fireNovarOrb();return}
  if(chosen==='frog'){sendNetEvent('attack');attackCd=.48;attackDur=.34;attackAnim=1;frogTongueWhip();return}
  if(chosen==='volt'){sendNetEvent('attack');attackCd=.22;attackDur=.22;attackAnim=1;combo=combo%2+1;castT=.16;castK='zap';voltAttack();return}
@@ -1690,7 +1802,7 @@ function novarGravityInversion(){
  castT=.55;castK='novarShift';shake=Math.max(shake,.28);fovP=Math.max(fovP,3);spawnBurst(center.clone().setY(.5),0x9b55ff,28,4.5);toast('반중력 지대 전개!');flash('#d9c1ff');sfx(115,.32,'sawtooth',.15,2.2);
 }
 function updateNovarGravityField(dt){const f=novarGravityField;if(!f)return;const now=performance.now();if(now>=f.until){scene.remove(f.group);novarGravityField=null;return;}f.group.rotation.y+=dt*.32;const pulse=.96+Math.sin(now*.006)*.035;f.group.scale.set(pulse,1,pulse);if(now>=f.nextTick){f.nextTick=now+180;for(const t of targets){const u=t.userData;if(!u.alive||Math.hypot(t.position.x-f.center.x,t.position.z-f.center.z)>f.radius)continue;u.novarFieldLiftUntil=now+600;if(!u.novarFieldNextDamage||now>=u.novarFieldNextDamage){u.novarFieldNextDamage=now+900;hitBot(t,3,f.center,0,.12,0);}if(!u.novarFieldFxAt||now-u.novarFieldFxAt>500){u.novarFieldFxAt=now;spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.2,0)),0xc6a0ff,7,1.8);}}}}
-function skill1(){if(!running||skillCd[0]>0||dash)return;if(chosen==='novar'){sendNetEvent('skill1');skillCd[0]=9;novarGravityInversion();return;}sendNetEvent("skill1",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});skillCd[0]=chosen==='drake'?9:chosen==='frost'?5.5:chosen==='genji'?8:chosen==='volt'?8.5:7.5;castT=1;castK='dash';const d=forward();
+function skill1(){if(!running||skillCd[0]>0||dash)return;if(chosen==='novar'){sendNetEvent('skill1');skillCd[0]=9;novarGravityInversion();return;}if(chosen==='eclipse'){sendNetEvent('skill1');skillCd[0]=8;riftCut();return;}sendNetEvent("skill1",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});skillCd[0]=chosen==='drake'?9:chosen==='frost'?5.5:chosen==='genji'?8:chosen==='volt'?8.5:7.5;castT=1;castK='dash';const d=forward();
  if(chosen==='drake'){const aim=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).normalize();startDash('drakeLeap',aim,0,.32);dash.phase='rise';dash.aim=aim.clone();dash.rise=.32;dash.sp=0;dash.t=.32;dash.T=.32;dash.elapsed=0;jump=1;jumpH=6.2;jumpRate=1.08;iframe=1.15;shake=.22;fovP=7;castT=1.1;castK='drakeLeap';ring(player.position.clone().setY(.08),0x16cfff,.35,3.4,.38,true);spawnBurst(player.position.clone().add(new THREE.Vector3(0,.65,0)),0x168fff,26,4);toast('용의 강습!');sfx(115,.32,'sawtooth',.18,.75);return}
  if(chosen==='genji'){const from=player.position.clone();startDash('genji',d,19,.32);iframe=.32;genjiDashRoll=.32;speedFx();trail(from,from.clone().addScaledVector(d,7),0x58f29a);ring(from.clone().setY(.9),0x58f29a,.45,3.8,.28,true);toast('질풍참!');shake=.45;sfx(260,.22,'sawtooth',.13,2.4);return}
  if(chosen==='frog'){const from=player.position.clone();startDash('frog',forward(),13,.48);iframe=.25;jump=.7;jumpH=1.2;jumpRate=1.5;ring(from.clone().setY(.06),0x9bdf45,.35,6,.4);spawnBurst(from.clone().setY(.5),0xbaff62,22,4);toast('늪지 도약!');return}
@@ -1834,7 +1946,7 @@ function createNovarBarrierFx(position,dir,life=5){
  return g;
 }
 function skill3(){if(!running||skillCd[2]>0||dash)return;sendNetEvent("skill3",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)},nodes:chosen==="volt"?voltNodes.map(n=>({x:n.pos.x,z:n.pos.z})):[]});skillCd[2]=chosen==='novar'?12:chosen==='genji'?7.5:chosen==='volt'?8:chosen==='frog'?9:chosen==='drake'?8:7;
- if(chosen==='drake'){drakeRoar();return}
+ if(chosen==='drake'){drakeRoar();return}if(chosen==='eclipse'){sendNetEvent('skill3');skillCd[2]=7;bladeVault();return}
  if(chosen==='novar'){const dir=forward().setY(0).normalize(),pos=player.position.clone();createNovarBarrierFx(pos,dir,5);castT=.45;castK='novarBarrier';shake=.18;flash('#d5b8ff');toast('중력 장벽 전개!');sfx(155,.28,'sawtooth',.13,.65);return;}
  if(chosen==='frog'){
   camera.updateMatrixWorld(true);const dir=camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(),from=player.position.clone();
@@ -2010,7 +2122,7 @@ function updateDrakeBreath(dt){
   scene.remove(b.g);b.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});drakeBreath=null;
  }
 }
-function skill2(){if(!running)return;if(chosen==='novar'){if(skillCd[1]>0)return;sendNetEvent('skill2');skillCd[1]=10;novarOrbitalBombardment();return}if(chosen==='frog'){if(skillCd[1]>0)return;sendNetEvent('skill2');skillCd[1]=9;frogTongueGrab();return}if(chosen==='drake'){if(skillCd[1]>0)return;sendNetEvent('skill2');skillCd[1]=10;startDrakeBreath();return}if(shieldTime>0&&chosen!=='volt'){shieldTime=0;sendNetEvent("skill2",{cancelDefense:true});toast('방어 해제!');return}if(skillCd[1]>0)return;sendNetEvent("skill2");skillCd[1]=chosen==='genji'?8.5:chosen==='volt'?9:8;castT=.6;castK='g';
+function skill2(){if(!running)return;if(chosen==='novar'){if(skillCd[1]>0)return;sendNetEvent('skill2');skillCd[1]=10;novarOrbitalBombardment();return}if(chosen==='frog'){if(skillCd[1]>0)return;sendNetEvent('skill2');skillCd[1]=9;frogTongueGrab();return}if(chosen==='drake'){if(skillCd[1]>0)return;sendNetEvent('skill2');skillCd[1]=10;startDrakeBreath();return}if(chosen==='eclipse'){if(skillCd[1]>0)return;sendNetEvent('skill2');skillCd[1]=9;dimStep();return}if(shieldTime>0&&chosen!=='volt'){shieldTime=0;sendNetEvent("skill2",{cancelDefense:true});toast('방어 해제!');return}if(skillCd[1]>0)return;sendNetEvent("skill2");skillCd[1]=chosen==='genji'?8.5:chosen==='volt'?9:8;castT=.6;castK='g';
  if(chosen==='volt'){voltChargeActive=true;voltChargeT=1.15;castT=1.15;castK='voltCharge';toast('극성 관통포 충전...');sfx(180,.35,'sawtooth',.12,.7);return}
  if(chosen==='genji'){shieldTime=1.2;genjiDrawT=.22;genjiDeflectPulse=.45;genjiDeflectHitAt=0;iframe=.18;genjiDeflectFx(false);flash('#baffd5');shake=Math.max(shake,.28);fovP=Math.max(fovP,2.5);toast('튕겨내기!');sfx(190,.24,'sawtooth',.15,.38);sfx(920,.2,'triangle',.09,1.8);return}ring(player.position.clone().setY(.05),chosen==='frost'?0x6fe0ff:0xffa13a,.4,6,.5);shieldTime=chosen==='frost'?1.5:2;spawnBurst(player.position.clone().add(new THREE.Vector3(0,1.4,0)),chosen==='frost'?0x6fe0ff:0xffa13a,30,3);toast(chosen==='frost'?'서리 방벽!':'철벽 방어!');}
 function updateNovarUltPreview(){
@@ -2174,7 +2286,7 @@ function ultimate(){if(!running||ult<100)return;const novarTarget=chosen==='nova
   setTimeout(()=>{if(!running)return;const p=center.clone().setY(.08);ring(p,0x9b55ff,.6,11,.65);ring(p,0xe8dcff,.25,8,.5);spawnBurst(center.clone().add(new THREE.Vector3(0,.5,0)),0xb98aff,52,10);shake=1.5;flash('#e1d1ff');sfx(65,.5,'sawtooth',.22,.45);},1450);
   sfx(105,.55,'sawtooth',.16,2.1);return;
  }
- if(chosen==='drake'){startDrakeUltimate();return}
+ if(chosen==='drake'){startDrakeUltimate();return}if(chosen==='eclipse'){eclipseUlt();return}
  if(chosen==='frog'){frogUlt();return}
  if(chosen==='volt'){startVoltUltimate();return}
  if(chosen==='genji'){genjiDrawT=.82;weapon.material=new THREE.MeshStandardMaterial({color:0x58f29a,emissive:0x13a85a,emissiveIntensity:2.8,metalness:.8,roughness:.12});iframe=.65;attackCd=0;ring(player.position.clone().setY(1.1),0x58f29a,.5,9,.6,true);spawnBurst(player.position.clone().setY(1.3),0x58f29a,55,7);flash('#baffd5');fovP=12;sfx(180,.42,'sawtooth',.2,3.2);return}
@@ -2183,15 +2295,15 @@ function ultimate(){if(!running||ult<100)return;const novarTarget=chosen==='nova
 }
 function choose(type){
  chosen=type;
- const mobileNames=type==='drake'?{attack:'용염탄',skill1:'용의 강습',skill2:'화염 브레스',skill3:'용의 포효',ult:'청룡 강림'}:type==='novar'?{attack:'중력 구체',skill1:'반중력 지대',skill2:'궤도 폭격',skill3:'중력 구체',ult:'중력 지배'}:type==='frog'?{attack:'혀 후려치기',skill1:'늪지 도약',skill2:'물감옥',skill3:'잠복 사냥',ult:'늪의 지배자'}:type==='volt'?{attack:'전류 사슬',skill1:'자기장 붕괴',skill2:'플라즈마 방전',skill3:'뇌전 구체',ult:'천뢰 강하'}:type==='genji'?{attack:'표창',skill1:'질풍참',skill2:'튕겨내기',skill3:'잔영 난무',ult:'용검'}:type==='titan'?{attack:'공격',skill1:'사슬 해머',skill2:'철벽 방어',skill3:'반동 도약',ult:'대지 분쇄'}:{attack:'공격',skill1:'빙결 사격',skill2:'빙벽',skill3:'빙결 파편',ult:'서리 용의 강림'};
- document.querySelectorAll('#mobile [data-act]').forEach(b=>{b.textContent=mobileNames[b.dataset.act]||b.textContent;});$('pickFrost').classList.toggle('active',type==='frost');$('pickTitan').classList.toggle('active',type==='titan');$('pickGenji').classList.toggle('active',type==='genji');$('pickVolt').classList.toggle('active',type==='volt');$('pickFrog').classList.toggle('active',type==='frog');$('pickNovar').classList.toggle('active',type==='novar');$('pickDrake').classList.toggle('active',type==='drake');
+ const mobileNames=type==='eclipse'?{attack:'참격',skill1:'공간 절단',skill2:'차원 걸음',skill3:'반월 후퇴',ult:'무한 참격'}:type==='drake'?{attack:'용염탄',skill1:'용의 강습',skill2:'화염 브레스',skill3:'용의 포효',ult:'청룡 강림'}:type==='novar'?{attack:'중력 구체',skill1:'반중력 지대',skill2:'궤도 폭격',skill3:'중력 구체',ult:'중력 지배'}:type==='frog'?{attack:'혀 후려치기',skill1:'늪지 도약',skill2:'물감옥',skill3:'잠복 사냥',ult:'늪의 지배자'}:type==='volt'?{attack:'전류 사슬',skill1:'자기장 붕괴',skill2:'플라즈마 방전',skill3:'뇌전 구체',ult:'천뢰 강하'}:type==='genji'?{attack:'표창',skill1:'질풍참',skill2:'튕겨내기',skill3:'잔영 난무',ult:'용검'}:type==='titan'?{attack:'공격',skill1:'사슬 해머',skill2:'철벽 방어',skill3:'반동 도약',ult:'대지 분쇄'}:{attack:'공격',skill1:'빙결 사격',skill2:'빙벽',skill3:'빙결 파편',ult:'서리 용의 강림'};
+ document.querySelectorAll('#mobile [data-act]').forEach(b=>{b.textContent=mobileNames[b.dataset.act]||b.textContent;});$('pickFrost').classList.toggle('active',type==='frost');$('pickTitan').classList.toggle('active',type==='titan');$('pickGenji').classList.toggle('active',type==='genji');$('pickVolt').classList.toggle('active',type==='volt');$('pickFrog').classList.toggle('active',type==='frog');$('pickNovar').classList.toggle('active',type==='novar');$('pickDrake').classList.toggle('active',type==='drake');$('pickEclipse').classList.toggle('active',type==='eclipse');
 }
 function startOriginal(){
  window.__heroStage='start:초기화';
- $('menu').style.display='none';$('hud').style.display='block';$('changeHeroBtn').style.display='block';$('mobile').style.display=matchMedia('(max-width:700px), (pointer:coarse)').matches?'block':'none';$('help').style.display=innerWidth>700?'block':'none';running=true;locomotionVelocity.set(0,0,0);localMoveBlend=0;localMovePhase=0;hp=chosen==='frog'?250:chosen==='frost'?200:chosen==='genji'?200:chosen==='volt'?225:chosen==='drake'?225:300;ult=0;kills=0;equip=1;castT=0;shieldTime=0;genjiComboPhase=0;genjiDeflectPulse=0;genjiDrawT=0;dash=null;pend=null;iframe=0;if(viewModel)viewModel.visible=true;combo=0;frostComboPhase=0;slideT=0;waves.forEach(w=>scene.remove(w.g));waves=[];if(aura){scene.remove(aura);aura=null}if(chain){scene.remove(chain.head);scene.remove(chain.link);chain=null}if(zone){scene.remove(zone.dome);scene.remove(zone.core);zone.rocks.forEach(o=>scene.remove(o.r));zone=null}if(frostDragon){scene.remove(frostDragon.g);frostDragon=null}skillCd=[0,0,0];ultTime=0;frogRegenT=0;frogRegenFxTick=0;
+ $('menu').style.display='none';$('hud').style.display='block';$('changeHeroBtn').style.display='block';$('mobile').style.display=matchMedia('(max-width:700px), (pointer:coarse)').matches?'block':'none';$('help').style.display=innerWidth>700?'block':'none';running=true;locomotionVelocity.set(0,0,0);localMoveBlend=0;localMovePhase=0;hp=chosen==='frog'?250:chosen==='eclipse'?190:chosen==='frost'?200:chosen==='genji'?200:chosen==='volt'?225:chosen==='drake'?225:300;ult=0;kills=0;equip=1;castT=0;shieldTime=0;genjiComboPhase=0;genjiDeflectPulse=0;genjiDrawT=0;dash=null;pend=null;iframe=0;if(viewModel)viewModel.visible=true;combo=0;frostComboPhase=0;slideT=0;waves.forEach(w=>scene.remove(w.g));waves=[];if(aura){scene.remove(aura);aura=null}if(chain){scene.remove(chain.head);scene.remove(chain.link);chain=null}if(zone){scene.remove(zone.dome);scene.remove(zone.core);zone.rocks.forEach(o=>scene.remove(o.r));zone=null}if(frostDragon){scene.remove(frostDragon.g);frostDragon=null}skillCd=[0,0,0];ultTime=0;frogRegenT=0;frogRegenFxTick=0;eclipseMark=0;eclipseUltBusy=false;eclipseRifts.forEach(r=>scene.remove(r.g));eclipseRifts=[];
  if(player){window.__heroStage='start:기존 영웅 정리';if(voltMagnet){scene.remove(voltMagnet.group);voltMagnet=null}clearVoltNodes();voltUltActive=0;bolts=bolts.filter(b=>{if(b.kind==='volt'||b.kind==='arc'){scene.remove(b.g);return false}return true});scene.remove(player);window.__heroStage='start:영웅 모델 생성';player=makeHero(chosen);player.position.set(0,0,8);player.visible=false;makeViewModel(chosen);window.__heroStage='start:훈련 로봇 초기화';targets.forEach(t=>{t.userData.hp=100;t.userData.bar.scale.x=1;t.userData.alive=!netMode;t.visible=!netMode})}
- $('mobileSkill1').textContent=chosen==='novar'?'반중력 지대':chosen==='frog'?'늪지 도약':chosen==='volt'?'자기장 붕괴':chosen==='genji'?'질풍참':chosen==='frost'?'빙결 돌진':'사슬 해머';$('mobileSkill2').textContent=chosen==='novar'?'궤도 폭격':chosen==='frog'?'물감옥':chosen==='volt'?'플라즈마 방전':chosen==='genji'?'튕겨내기':chosen==='frost'?'서리 방벽':'철벽 방어';$('mobileSkill3').textContent=chosen==='drake'?'용의 포효':chosen==='novar'?'중력 장벽':chosen==='frog'?'잠복 사냥':chosen==='volt'?'뇌전 구체':chosen==='genji'?'잔영 난무':chosen==='titan'?'반동 도약':'빙결 파편';$('mobileSkill3').setAttribute('aria-label',chosen==='drake'?'용의 포효':chosen==='novar'?'중력 장벽':chosen==='frog'?'잠복 사냥':chosen==='genji'?'잔영 난무':chosen==='volt'?'뇌전 구체':chosen==='titan'?'반동 도약':'빙결 파편');$('heroName').textContent=chosen==='drake'?'DRAKE':chosen==='novar'?'NOVAR':chosen==='frog'?'KROX':chosen==='frost'?'BOREAS':chosen==='genji'?'GENJI':chosen==='volt'?'VOLT':'GRANITE';
- $('skillbar').innerHTML=chosen==='drake'?'<div class="skill"><b>SHIFT</b>용의 강습</div><div class="skill"><b>E</b>화염 브레스</div><div class="skill"><b>F</b>용의 포효</div><div class="skill"><b>Q</b>청룡 강림</div><div class="skill"><b>기본</b>용염탄</div>':chosen==='novar'?'<div class="skill"><b>SHIFT</b>반중력 지대</div><div class="skill"><b>E</b>궤도 폭격</div><div class="skill"><b>Q</b>중력 지배</div><div class="skill"><b>기본</b>중력 구체</div>':chosen==='frog'?'<div class="skill"><b>SHIFT</b>늪지 도약</div><div class="skill"><b>E</b>물감옥</div><div class="skill"><b>Q</b>늪의 지배자</div><div class="skill"><b>F</b>잠복 사냥</div>':chosen==='volt'?'<div class="skill"><b>SHIFT</b>자기장 붕괴</div><div class="skill"><b>E</b>플라즈마 방전</div><div class="skill"><b>Q</b>천뢰 강하</div><div class="skill"><b>F</b>뇌전 구체</div>':chosen==='frost'?'<div class="skill"><b>SHIFT</b>빙결 돌진</div><div class="skill"><b>E</b>서리 방벽</div><div class="skill"><b>Q</b>서리 용의 강림</div><div class=\"skill\"><b>F</b>빙결 파편</div>':chosen==='genji'?'<div class="skill"><b>SHIFT</b>질풍참</div><div class="skill"><b>E</b>튕겨내기</div><div class="skill"><b>Q</b>용검</div><div class=\"skill\"><b>F</b>잔영 난무</div>':'<div class="skill"><b>SHIFT</b>사슬 해머</div><div class="skill"><b>E</b>철벽 방어</div><div class="skill"><b>Q</b>대지 분쇄</div><div class=\"skill\"><b>F</b>반동 도약</div>'; 
+ $('mobileAttack').textContent=chosen==='eclipse'?'참격':$('mobileAttack').textContent;$('mobileSkill1').textContent=chosen==='eclipse'?'공간 절단':chosen==='novar'?'반중력 지대':chosen==='frog'?'늪지 도약':chosen==='volt'?'자기장 붕괴':chosen==='genji'?'질풍참':chosen==='frost'?'빙결 돌진':'사슬 해머';$('mobileSkill2').textContent=chosen==='eclipse'?'차원 걸음':chosen==='novar'?'궤도 폭격':chosen==='frog'?'물감옥':chosen==='volt'?'플라즈마 방전':chosen==='genji'?'튕겨내기':chosen==='frost'?'서리 방벽':'철벽 방어';$('mobileSkill3').textContent=chosen==='eclipse'?'반월 후퇴':chosen==='drake'?'용의 포효':chosen==='novar'?'중력 장벽':chosen==='frog'?'잠복 사냥':chosen==='volt'?'뇌전 구체':chosen==='genji'?'잔영 난무':chosen==='titan'?'반동 도약':'빙결 파편';$('mobileSkill3').setAttribute('aria-label',chosen==='drake'?'용의 포효':chosen==='novar'?'중력 장벽':chosen==='frog'?'잠복 사냥':chosen==='genji'?'잔영 난무':chosen==='volt'?'뇌전 구체':chosen==='titan'?'반동 도약':'빙결 파편');$('heroName').textContent=chosen==='eclipse'?'ECLIPSE':chosen==='drake'?'DRAKE':chosen==='novar'?'NOVAR':chosen==='frog'?'KROX':chosen==='frost'?'BOREAS':chosen==='genji'?'GENJI':chosen==='volt'?'VOLT':'GRANITE';
+ $('skillbar').innerHTML=chosen==='eclipse'?'<div class="skill"><b>SHIFT</b>공간 절단</div><div class="skill"><b>E</b>차원 걸음</div><div class="skill"><b>Q</b>무한 참격</div><div class="skill"><b>F</b>반월 후퇴</div><div class="skill"><b>기본</b>참격</div>':chosen==='drake'?'<div class="skill"><b>SHIFT</b>용의 강습</div><div class="skill"><b>E</b>화염 브레스</div><div class="skill"><b>F</b>용의 포효</div><div class="skill"><b>Q</b>청룡 강림</div><div class="skill"><b>기본</b>용염탄</div>':chosen==='novar'?'<div class="skill"><b>SHIFT</b>반중력 지대</div><div class="skill"><b>E</b>궤도 폭격</div><div class="skill"><b>Q</b>중력 지배</div><div class="skill"><b>기본</b>중력 구체</div>':chosen==='frog'?'<div class="skill"><b>SHIFT</b>늪지 도약</div><div class="skill"><b>E</b>물감옥</div><div class="skill"><b>Q</b>늪의 지배자</div><div class="skill"><b>F</b>잠복 사냥</div>':chosen==='volt'?'<div class="skill"><b>SHIFT</b>자기장 붕괴</div><div class="skill"><b>E</b>플라즈마 방전</div><div class="skill"><b>Q</b>천뢰 강하</div><div class="skill"><b>F</b>뇌전 구체</div>':chosen==='frost'?'<div class="skill"><b>SHIFT</b>빙결 돌진</div><div class="skill"><b>E</b>서리 방벽</div><div class="skill"><b>Q</b>서리 용의 강림</div><div class=\"skill\"><b>F</b>빙결 파편</div>':chosen==='genji'?'<div class="skill"><b>SHIFT</b>질풍참</div><div class="skill"><b>E</b>튕겨내기</div><div class="skill"><b>Q</b>용검</div><div class=\"skill\"><b>F</b>잔영 난무</div>':'<div class="skill"><b>SHIFT</b>사슬 해머</div><div class="skill"><b>E</b>철벽 방어</div><div class="skill"><b>Q</b>대지 분쇄</div><div class=\"skill\"><b>F</b>반동 도약</div>'; 
  window.__heroStage='start:완료';
 }
 
@@ -2293,7 +2405,7 @@ function animateOriginal(){
   fovP=Math.max(0,fovP-dt*55);camera.fov+=((82+fovP+(ultTime>0?8:0)+(skillCd[0]>(chosen==='frost'?4.2:6.2)?10:0)+(chosen==='genji'&&genjiDashRoll>0?18:0))-camera.fov)*Math.min(1,dt*8);camera.updateProjectionMatrix();window.__heroStage='프레임:무기 업데이트';updateViewModel(dt);
   targets.forEach(t=>{if(!t.userData.alive)return;let d=t.position.distanceTo(player.position);const u=t.userData;if(u.novarFieldLiftUntil&&performance.now()<u.novarFieldLiftUntil){t.position.y=2.6;u.vy=0}else if(u.novarLiftUntil&&performance.now()<u.novarLiftUntil){t.position.y=4.2;u.vy=0}else if(!zone&&(t.position.y>.001||u.vy)){if(u.novarLiftUntil&&performance.now()>=u.novarLiftUntil){u.novarLiftUntil=0;u.vy=-1}u.vy=(u.vy||0)-dt*22;t.position.y=Math.max(0,t.position.y+u.vy*dt);if(t.position.y<=0){t.position.y=0;if(u.vy<-6)damage(t,15);u.vy=0}}u.stun=Math.max(0,(u.stun||0)-dt);u.slow=Math.max(0,(u.slow||0)-dt);u.cd=(u.cd||0)-dt;if(u.kb&&u.kb.lengthSq()>.001){t.position.addScaledVector(u.kb,dt*6);u.kb.multiplyScalar(Math.pow(.02,dt))}
   if(u.stun>0){u.wind=0;u.bar.material.color.setHex(0x7fb8ff)}else if(d<20){t.lookAt(player.position.x,0,player.position.z);if(!u.wind&&d>2)t.position.addScaledVector(player.position.clone().sub(t.position).setY(0).normalize(),dt*2.2*(u.slow>0?.4:1));if(!u.wind&&d<2.4&&u.cd<=0)u.wind=.5;if(u.wind){u.wind-=dt;u.bar.material.color.setHex(0xff3b3b);if(u.wind<=0){u.wind=0;u.cd=1.2;if(player.position.distanceTo(t.position)<2.9)hurtPlayer(12,t)}}else u.bar.material.color.setHex(0x55d58a)}else t.position.lerp(u.home,dt*.5)});
-  $('hpbar').style.width=(hp/(chosen==='frog'?250:chosen==='frost'||chosen==='genji'?200:chosen==='volt'?225:300)*100)+'%';$('hptext').textContent=Math.ceil(hp)+' / '+(chosen==='frog'?250:chosen==='frost'||chosen==='genji'?200:chosen==='volt'?225:300)+' HP';$('ulttext').textContent='처치 '+kills+' · 궁극기 '+Math.floor(ult)+'%'+(ult>=100?' · Q 사용 가능':'');
+  $('hpbar').style.width=(hp/(chosen==='frog'?250:chosen==='eclipse'?190:chosen==='frost'||chosen==='genji'?200:chosen==='volt'?225:chosen==='drake'?225:300)*100)+'%';$('hptext').textContent=Math.ceil(hp)+' / '+(chosen==='frog'?250:chosen==='frost'||chosen==='genji'?200:chosen==='volt'?225:300)+' HP';$('ulttext').textContent='처치 '+kills+' · 궁극기 '+Math.floor(ult)+'%'+(ult>=100?' · Q 사용 가능':'');
   {const sk=$('skillbar').children;[skillCd[0],skillCd[1]].forEach((c,i)=>{if(sk[i]){sk[i].dataset.cd=c>0?c.toFixed(1):'';sk[i].style.opacity=c>0?.55:1}});if(sk[3]){const c=skillCd[2];sk[3].dataset.cd=c>0?c.toFixed(1):'';sk[3].style.opacity=c>0?.55:1}if(sk[2]){sk[2].style.opacity=ult>=100?1:.55;sk[2].style.borderColor=ult>=100?'#ffbd54':'#8794a8'}}
   if(hp<=0&&!netMode){toast('전투 불능 · 메뉴에서 다시 시작');showMenu()}
  }
@@ -2312,7 +2424,7 @@ function animateOriginal(){
  }
 }else if(b.kind==='genji'){const prev=b.g.position.clone();b.g.position.addScaledVector(b.dir,32*dt);b.g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),b.dir);b.g.rotateZ(performance.now()*.012);if(!b.visualOnly){for(const t of targets){if(!t.userData.alive||b.hit.has(t))continue;const center=t.position.clone().add(new THREE.Vector3(0,1.15,0));const seg=b.g.position.clone().sub(prev),len2=seg.lengthSq()||.001,along=THREE.MathUtils.clamp(center.clone().sub(prev).dot(seg)/len2,0,1),closest=prev.clone().addScaledVector(seg,along);if(center.distanceTo(closest)<.85){b.hit.add(t);hitBot(t,b.damage||35,b.g.position,1.1,.25,0);spawnBurst(center,0x58f29a,20,4);ring(center,0xbaffd5,.18,.85,.16,true);toast('명중! '+(b.damage||35)+' 피해');b.l=0;break;}}}}else if(b.kind==='voltOrb'){b.g.position.addScaledVector(b.dir,b.speed*dt);b.g.rotation.x+=dt*4;b.g.rotation.y+=dt*5;for(const t of targets){if(!t.userData.alive||b.hit.has(t))continue;const p=t.position.clone().add(new THREE.Vector3(0,1.15,0));if(p.distanceTo(b.g.position)<1.25){b.hit.add(t);hitBot(t,b.damage,b.g.position,1.1,.55,.35);createVoltArc(b.g.position,p,3);spawnBurst(p,0x8af0ff,34,6);ring(p.clone().setY(.08),0x25cfff,.15,2.1,.32,true);b.l=0;addUlt(7);break}}}else if(b.kind==='voltRail'){const prev=b.g.position.clone();b.g.position.addScaledVector(b.dir,b.speed*dt);b.g.rotation.y+=dt*8;b.g.rotation.z+=dt*5;for(const t of targets){if(!t.userData.alive||b.hit.has(t))continue;const p=t.position.clone().add(new THREE.Vector3(0,1.15,0));if(distanceToSegment(p,prev,b.g.position)<1.18){b.hit.add(t);b.hits++;hitBot(t,68,b.g.position,1.8,.55,.75);createVoltArc(p.clone().add(new THREE.Vector3(-.7,.2,0)),p.clone().add(new THREE.Vector3(.8,1.1,0)),4);spawnBurst(p,0xd8fbff,42,7.5);ring(p.clone().setY(.08),0x25cfff,.22,3.8,.42,true);shake=Math.max(shake,.38);addUlt(7);toast('관통 명중! 68 피해');if(b.hits>=3)b.l=0;}}}else if(b.kind==='volt'){b.l=0;}if(b.l<=0){scene.remove(b.g);return false}return true});waves=waves.filter(w=>{w.g.position.addScaledVector(w.dir,w.sp*dt);w.life-=dt;const wp=w.g.position.clone().setY(0);targets.forEach(t=>{if(t.userData.alive&&!w.hit.has(t)&&t.position.distanceTo(wp)<2.6){w.hit.add(t);hitBot(t,w.dmg,w.g.position,1.6,.3,1.5);spawnBurst(t.position.clone().setY(1.3),w.dmg>38?0x9fefff:0xffa13a,22,6)}});w.g.children.forEach((c,i)=>c.material.opacity=Math.min([.9,.5,.25][i],w.life*2));if(w.life<=0){scene.remove(w.g);return false}return true});
  anim=anim.filter(a=>{a.t+=dt;const k=a.t-a.d;if(k<=0)return true;const g=Math.min(1,k/.12),f=k>.7?Math.max(0,1-(k-.7)/.4):1;a.m.scale.y=a.h*g*f+.01;a.m.position.y=a.m.scale.y/2;a.m.material.opacity=.95*f;if(k>1.1){scene.remove(a.m);return false}return true});
- window.__heroStage='프레임:렌더링';updateNovarUltPreview();updateNovarGravityField(dt);updateFx(dt);renderer.render(scene,camera);
+ window.__heroStage='프레임:렌더링';updateNovarUltPreview();updateEclipse(dt);window.__heroStage='프레임:렌더링';updateNovarUltPreview();updateNovarGravityField(dt);updateFx(dt);renderer.render(scene,camera);
 }
 
 function animate(){
@@ -2324,7 +2436,7 @@ function animate(){
   console.error('GAME LOOP ERROR',chosen,e);
  }
 }
-$('changeHeroBtn').onclick=showMenu;$('pickFrost').onclick=()=>choose('frost');$('pickTitan').onclick=()=>choose('titan');$('pickGenji').onclick=()=>choose('genji');$('pickVolt').onclick=()=>choose('volt');$('pickFrog').onclick=()=>choose('frog');$('pickNovar').onclick=()=>choose('novar');$('pickDrake').onclick=()=>choose('drake');$('play').onclick=start;
+$('changeHeroBtn').onclick=showMenu;$('pickFrost').onclick=()=>choose('frost');$('pickTitan').onclick=()=>choose('titan');$('pickGenji').onclick=()=>choose('genji');$('pickVolt').onclick=()=>choose('volt');$('pickFrog').onclick=()=>choose('frog');$('pickNovar').onclick=()=>choose('novar');$('pickDrake').onclick=()=>choose('drake');$('pickEclipse').onclick=()=>choose('eclipse');$('play').onclick=start;
 $('onlineBtn').onclick=()=>{$('onlinePanel').style.display=$('onlinePanel').style.display==='block'?'none':'block'};$('queueBtn').onclick=connectOnline;$('cancelQueue').onclick=cancelOnline;
 $('how').onclick=()=>{$('instructions').style.display=$('instructions').style.display==='none'?'block':'none'};
 const mobileActionHandlers={mobileAttack:attack,mobileSkill1:skill1,mobileSkill2:skill2,mobileSkill3:skill3,mobileUlt:ultimate};Object.entries(mobileActionHandlers).forEach(([id,fn])=>{const b=$(id);if(!b)return;b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn()});});
