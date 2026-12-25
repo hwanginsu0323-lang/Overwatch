@@ -358,34 +358,35 @@ function clearRemotePlayers(){for(const id of remotePlayers.keys())removeRemoteP
 function showRemoteEvent(m){
  const r=remotePlayers.get(m.playerId);if(!r||!r.group.visible)return;
  const colors={frost:0x70e5ff,genji:0x5bff9a,volt:0x36dfff,titan:0xffa34d},color=colors[m.hero]||0xffffff;
- const g=new THREE.Group();g.position.copy(r.group.position);g.rotation.y=r.data.yaw||0;scene.add(g);
+ const g=new THREE.Group();g.position.set(Number.isFinite(m.position?.x)?m.position.x:r.group.position.x,0,Number.isFinite(m.position?.z)?m.position.z:r.group.position.z);g.rotation.y=Number.isFinite(m.yaw)?m.yaw:(r.data.yaw||0);scene.add(g);
  const mat=(c=color,op=.9)=>{const m=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});m.userData.baseOpacity=op;return m};
  const ring=(rad,tube,y,op=.9,c=color)=>{const o=new THREE.Mesh(new THREE.TorusGeometry(rad,tube,8,36),mat(c,op));o.rotation.x=Math.PI/2;o.position.set(0,y,0);g.add(o);return o};
  const beam=(z,len,rad,op=.8,c=color,y=1.2)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(rad*.55,rad,len,10,1,true),mat(c,op));o.position.set(0,y,z);g.add(o);return o};
  const burst=(x,y,z,rad,op=.8,c=color)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(rad,12,10),mat(c,op));o.position.set(x,y,z);g.add(o);return o};
  const slash=(z,rad,op=.9,c=color)=>{const o=new THREE.Mesh(new THREE.TorusGeometry(rad,.09,8,32,Math.PI*1.35),mat(c,op));o.rotation.set(Math.PI/2,0,-.35);o.position.set(0,1.25,z);g.add(o);return o};
+ const rangeFx=(len,c=color,width=.12)=>{beam(-len/2,len,width,.28,c,1.05);for(let d=3;d<len;d+=3){const mark=ring(.42,.035,1.05,.5,c);mark.position.z=-d;}const end=ring(.72,.075,.08,.9,c);end.position.z=-len;burst(0,1.05,-len,.2,.7,c)};
  const action=m.action,hero=m.hero;
  if(action==='attack'){
-  if(hero==='volt'){beam(-4.5,9,.17,.95,0x65e6ff,1.45);for(let i=0;i<3;i++)slash(-2.4-i*.65,.65+i*.18,.8,0xeaffff)}
-  else if(hero==='genji'){slash(-1.35,1.15,.95);beam(-3.2,5,.035,.9,0xbaffd5,1.25)}
-  else{slash(-1.45,hero==='titan'?1.5:1.1,.95);burst(0,1.15,-2.4,.25,.85)}
+  if(hero==='volt'){rangeFx(34,0x65e6ff,.13);beam(-17,34,.17,.9,0x65e6ff,1.45);for(let i=0;i<3;i++)slash(-2.4-i*.65,.65+i*.18,.8,0xeaffff)}
+  else if(hero==='genji'){slash(-1.35,1.15,.95);rangeFx(70,0xbaffd5,.035)}
+  else{const reach=hero==='titan'?4.4:4.2;slash(-reach*.62,hero==='titan'?1.5:1.1,.95);rangeFx(reach,color,.2);burst(0,1.15,-reach,.25,.85)}
  }else if(action==='skill1'){
-  if(hero==='frost'){ring(1.1,.12,.08,.9);beam(-4.3,8,.34,.55);for(let i=0;i<7;i++)burst((Math.random()-.5)*1.5,.35+Math.random()*1.5,-Math.random()*7,.13,.8)}
-  else if(hero==='genji'){beam(-5,10,.24,.5,0x58f29a,1);ring(.9,.1,.08,.9);for(let i=0;i<10;i++)burst((Math.random()-.5)*1.1,.4+Math.random()*1.6,-Math.random()*9,.09,.95,0xbaffd5)}
+  if(hero==='frost'){rangeFx(9,0x6fe0ff,.28);ring(1.1,.12,.08,.9);beam(-4.5,9,.34,.65,0x6fe0ff,1.05);for(let i=0;i<10;i++)burst((Math.random()-.5)*1.5,.35+Math.random()*1.5,-Math.random()*9,.13,.8)}
+  else if(hero==='genji'){rangeFx(19,0x58f29a,.2);beam(-9.5,19,.24,.68,0x58f29a,1);ring(.9,.1,.08,.9);for(let i=0;i<16;i++)burst((Math.random()-.5)*1.1,.4+Math.random()*1.6,-Math.random()*19,.09,.95,0xbaffd5)}
   else if(hero==='volt'){const node=new THREE.Group();node.position.set(0,.12,-5.5);g.add(node);const base=new THREE.Mesh(new THREE.CylinderGeometry(.55,.7,.22,8),mat(0x17283b,1));base.position.y=.12;node.add(base);const core=new THREE.Mesh(new THREE.OctahedronGeometry(.42,1),mat(0x65e6ff,1));core.position.y=.75;node.add(core);ring(.7,.045,.25,1,0x25cfff)}
-  else{beam(-5,10,.18,.95,0xffa34d,1.25);const head=burst(0,1.25,-9,.48,1,0x687889);ring(1.1,.08,1.25,.95,0xffd08a)}
+  else{rangeFx(18,0xffa34d,.18);beam(-9,18,.18,.95,0xffa34d,1.25);const head=burst(0,1.25,-18,.48,1,0x687889);ring(1.1,.08,1.25,.95,0xffd08a)}
  }else if(action==='skill2'){
   if(hero==='genji'){ring(1.35,.12,1.25,1);ring(1.8,.045,1.25,.85,0xbaffd5);const shield=new THREE.Mesh(new THREE.SphereGeometry(1.65,20,14,0,Math.PI*2,0,Math.PI),mat(0x58f29a,.22));shield.position.y=1.1;g.add(shield)}
   else if(hero==='volt'){beam(-5,10,.06,.9,0x65e6ff,1);ring(2.2,.07,.12,.9,0x25cfff);for(let i=0;i<5;i++)slash(-2-i*.45,.8+i*.2,.8,0xeaffff)}
   else{const wall=new THREE.Mesh(new THREE.BoxGeometry(4.2,2.7,.35),mat(hero==='frost'?0x8cecff:0xffb35c,.42));wall.position.set(0,1.35,-2.2);g.add(wall);for(let i=0;i<5;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.28,.9,5),mat(color,.85));spike.position.set(-1.7+i*.85,2.5,-2.2);g.add(spike)}ring(2.4,.1,.08,.8)}
  }else if(action==='skill3'){
   if(hero==='volt'){ring(1.4,.13,.12,1);ring(3.3,.07,.14,.95,0xeaffff);for(let i=0;i<8;i++){const a=i*Math.PI/4;const arc=beam(-2.5,5,.045,.95,0x65e6ff,1.4);arc.position.x=Math.cos(a)*2;arc.position.z=-2.5+Math.sin(a)*2}}
-  else if(hero==='genji'){ring(1.2,.1,.08,1);ring(3.4,.055,.1,.9,0xbaffd5);for(let i=0;i<12;i++)burst((Math.random()-.5)*3,.2+Math.random()*2,-2-Math.random()*3,.11,.95,0x58f29a)}
+  else if(hero==='genji'){rangeFx(10,0x58f29a,.16);ring(1.2,.1,.08,1);ring(3.4,.055,.1,.9,0xbaffd5);for(let i=0;i<16;i++)burst((Math.random()-.5)*3,.2+Math.random()*2,-Math.random()*10,.11,.95,0x58f29a)}
   else if(hero==='frost'){ring(1.3,.1,.08,.9);for(let i=0;i<7;i++){const ice=new THREE.Mesh(new THREE.ConeGeometry(.35,1.5,5),mat(0x9fefff,.9));ice.position.set((i-3)*.65,.7,-1.2-Math.random()*2);ice.rotation.z=(Math.random()-.5)*.4;g.add(ice)}}
-  else{ring(1.5,.12,.08,1);ring(4,.08,.1,.9);const shock=new THREE.Mesh(new THREE.CylinderGeometry(3.8,3.8,.16,32,1,true),mat(0xffa34d,.4));shock.position.y=.15;g.add(shock)}
+  else{rangeFx(9,0xffa34d,.2);ring(1.5,.12,.08,1);ring(4,.08,.1,.9);const shock=new THREE.Mesh(new THREE.CylinderGeometry(3.8,3.8,.16,32,1,true),mat(0xffa34d,.4));shock.position.y=.15;g.add(shock)}
  }else if(action==='ult'){
   ring(2.1,.14,.1,1,0xffffff);ring(5,.1,.12,.95);ring(8,.07,.14,.75);
-  if(hero==='volt'){beam(-5,18,.85,.48,0x25cfff,9);for(let i=0;i<8;i++)slash(-3,1+i*.55,.9,0xeaffff)}
+  if(hero==='volt'){rangeFx(19,0x25cfff,.7);beam(-9.5,19,.85,.7,0x25cfff,9);for(let i=0;i<8;i++)slash(-3,1+i*.55,.9,0xeaffff)}
   else if(hero==='genji'){for(let i=0;i<4;i++)slash(-1.2-i*.5,1.5+i*.28,.95,0xbaffd5);burst(0,1.4,-1,.9,.25,0x58f29a)}
   else if(hero==='frost'){const dome=new THREE.Mesh(new THREE.SphereGeometry(5,20,14,0,Math.PI*2,0,Math.PI/2),mat(0x6fe0ff,.22));dome.position.y=.1;g.add(dome);for(let i=0;i<10;i++)burst((Math.random()-.5)*7,.3+Math.random()*3,-Math.random()*7,.2,.9,0xbaffff)}
   else{const col=new THREE.Mesh(new THREE.CylinderGeometry(3.5,3.5,15,24,1,true),mat(0xffa34d,.3));col.position.set(0,7.5,-6);g.add(col);for(let i=0;i<12;i++)burst((Math.random()-.5)*6,.4+Math.random()*7,-6+(Math.random()-.5)*6,.18,.9,0xffd08a)}
@@ -524,7 +525,7 @@ function voltAttack(){
   const miss=center.distanceTo(closest);
   if(miss<1.45&&along<bestAlong){best=t;bestAlong=along;aimPoint=center;}
  }
- const end=best?aimPoint:camera.position.clone().addScaledVector(f,27);
+ const end=best?aimPoint:camera.position.clone().addScaledVector(f,34);
  createVoltArc(origin,end,2);
  if(best){
   hitBot(best,17,origin,0,0,0);
