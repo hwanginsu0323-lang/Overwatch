@@ -715,6 +715,35 @@ function gravityZone(c){
  dome.position.copy(c);dome.scale.setScalar(.1);core.position.set(c.x,1.4,c.z);scene.add(dome,core);zone={c,t:3.5,tick:0,dome,core,rocks,beep:3,bt:0};
  banner('중력 붕괴');flash('#ffd9a0');shake=1.8;fovP=18;slowT=.45;hitstop=.08;targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(c)<7)hitBot(t,12,c,1.0,.55,0)});
  ring(c.clone().setY(.05),0xffa13a,.5,12,.7);ring(c.clone().setY(.05),0xffd08a,.5,9,.6);debris(c,36,0xffa13a,9);cracks(c,10,0xffd08a);spikes(c,16,7,0x8a5a2a,2.4);sfx(55,.8,'sawtooth',.35,.3)}
+function earthJudgment(origin,aim){
+ const start=origin.clone().setY(0).addScaledVector(aim,1.2);
+ const end=origin.clone().setY(0).addScaledVector(aim,16);
+ const side=new THREE.Vector3(aim.z,0,-aim.x);
+ let hitCount=0;
+ targets.forEach(t=>{
+  if(!t.userData.alive)return;
+  const rel=t.position.clone().sub(start).setY(0),len=aim.x*rel.x+aim.z*rel.z;
+  const lateral=Math.abs(side.x*rel.x+side.z*rel.z);
+  if(len>=0&&len<=15.5&&lateral<=3.5){
+   hitCount++;hitBot(t,78,origin,2.6,.8,0);spawnBurst(t.position.clone().setY(1.1),0xffc36b,24,5);
+  }
+ });
+ const mid=start.clone().add(end).multiplyScalar(.5);
+ const wave=new THREE.Mesh(new THREE.CylinderGeometry(.25,3.8,2.1,32,1,true),new THREE.MeshBasicMaterial({color:0xffa33d,transparent:true,opacity:.72,side:THREE.DoubleSide,depthWrite:false}));
+ wave.rotation.x=Math.PI/2;wave.position.copy(start).addScaledVector(aim,2.2);wave.position.y=1.05;wave.rotation.z=Math.atan2(aim.x,aim.z);
+ scene.add(wave);fx.push({mesh:wave,vel:aim.clone().multiplyScalar(17),life:.48,max:.48,expand:true,grow:1.4});
+ for(let i=0;i<6;i++){
+  const p=start.clone().addScaledVector(aim,2.2+i*2.35);
+  const r=1.5+(i%2)*.45;
+  ring(p.clone().setY(.06),i%2?0xffd58a:0xff8a2a,.18,r,.42);
+  cracks(p,r,0xffc36b);debris(p,9,0xffa13a,4.5);
+  if(i%2===0)spikes(p,5,1.8,0x8a5a2a,1.8);
+ }
+ const endMark=end.clone().addScaledVector(aim,-1);
+ ring(endMark.clone().setY(.06),0xffe0a8,.3,4.5,.55);debris(mid,24,0xffa13a,7);
+ flash('#ffe0b2');fovP=12;shake=hitCount?1.35:.85;hitstop=hitCount?.12:.06;
+ banner('대지의 심판');sfx(58,.48,'sawtooth',.28,.28);setTimeout(()=>sfx(92,.24,'triangle',.12,.5),95);
+}
 function updZone(dt){if(!zone)return;const z=zone,now=performance.now()*.001;z.t-=dt;z.tick-=dt;z.bt-=dt;const k=Math.min(1,(3.5-z.t)*4);
  z.dome.scale.setScalar(7*k);z.dome.rotation.y+=dt;z.dome.material.opacity=.16+(z.t<1.5?.22*Math.abs(Math.sin(z.t*18)):0);z.core.scale.setScalar(1+Math.sin(now*10)*.15+(z.t<1.5?.5:0));
  z.rocks.forEach(o=>{o.a+=dt*o.sp*(z.t<1.5?2:1);o.r.position.set(z.c.x+Math.cos(o.a)*o.rad,o.h+Math.sin(o.a*2)*.4,z.c.z+Math.sin(o.a)*o.rad);o.r.rotation.x+=dt*3;o.r.rotation.y+=dt*2});
@@ -991,17 +1020,15 @@ function skill3(){if(!running||skillCd[2]>0||dash)return;sendNetEvent("skill3",{
 function skill2(){if(!running||skillCd[1]>0)return;sendNetEvent("skill2");skillCd[1]=chosen==='genji'?8.5:chosen==='volt'?9:8;castT=.6;castK='g';
  if(chosen==='volt'){activateVoltField();return}
  if(chosen==='genji'){shieldTime=1.2;genjiDrawT=.22;genjiDeflectPulse=.45;genjiDeflectHitAt=0;iframe=.18;genjiDeflectFx(false);flash('#baffd5');shake=Math.max(shake,.28);fovP=Math.max(fovP,2.5);toast('튕겨내기!');sfx(190,.24,'sawtooth',.15,.38);sfx(920,.2,'triangle',.09,1.8);return}ring(player.position.clone().setY(.05),chosen==='frost'?0x6fe0ff:0xffa13a,.4,6,.5);shieldTime=chosen==='frost'?1.5:2;spawnBurst(player.position.clone().add(new THREE.Vector3(0,1.4,0)),chosen==='frost'?0x6fe0ff:0xffa13a,30,3);toast(chosen==='frost'?'서리 방벽!':'철벽 방어!');}
-function ultimate(){if(!running||ult<100)return;sendNetEvent("ult",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});ult=0;ultTime=chosen==='frost'?1.65:chosen==='genji'?5.5:chosen==='volt'?6:5;castT=1;castK='u';shake=1.4;{const c=chosen==='frost'?0x6fe0ff:chosen==='genji'?0x58f29a:chosen==='volt'?0x25cfff:0xff762b;[0,150,300].forEach((d,i)=>setTimeout(()=>ring(player.position.clone().setY(.05),c,.5,10-i*2,.7),d))}toast(chosen==='frost'?'서리 용의 강림!':chosen==='genji'?'용검!':chosen==='volt'?'전류 폭풍!':'중력 붕괴!');
+function ultimate(){if(!running||ult<100)return;sendNetEvent("ult",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});ult=0;ultTime=chosen==='frost'?1.65:chosen==='genji'?5.5:chosen==='volt'?6:1.15;castT=1;castK='u';shake=1.4;{const c=chosen==='frost'?0x6fe0ff:chosen==='genji'?0x58f29a:chosen==='volt'?0x25cfff:0xff762b;[0,150,300].forEach((d,i)=>setTimeout(()=>ring(player.position.clone().setY(.05),c,.5,10-i*2,.7),d))}toast(chosen==='frost'?'서리 용의 강림!':chosen==='genji'?'용검!':chosen==='volt'?'전류 폭풍!':'대지의 심판!');
  if(chosen==='volt'){startVoltUltimate();return}
  if(chosen==='genji'){genjiDrawT=.82;weapon.material=new THREE.MeshStandardMaterial({color:0x58f29a,emissive:0x13a85a,emissiveIntensity:2.8,metalness:.8,roughness:.12});iframe=.65;attackCd=0;ring(player.position.clone().setY(1.1),0x58f29a,.5,9,.6,true);spawnBurst(player.position.clone().setY(1.3),0x58f29a,55,7);flash('#baffd5');fovP=12;sfx(180,.42,'sawtooth',.2,3.2);return}
  if(chosen==='frost'){weapon.material=new THREE.MeshStandardMaterial({color:0x5ad8ff,emissive:0x1aa6e6,emissiveIntensity:2,metalness:.8});frostUlt();}
- else{let d=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const zc=player.position.clone().addScaledVector(forward(),6).setY(0);zc.x=Math.max(-34,Math.min(34,zc.x));zc.z=Math.max(-34,Math.min(34,zc.z));iframe=.45;combo=3;attackDur=.8;attackAnim=1;lastAtk=0;
-   ring(zc.clone().setY(.05),0xffa13a,9,-2.4,.5);const col=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,22,16,1,true),new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:.6,side:THREE.DoubleSide,depthWrite:false}));col.position.set(zc.x,11,zc.z);scene.add(col);fx.push({mesh:col,vel:new THREE.Vector3(),life:.5,max:.5,expand:true,grow:.001});
-   shake=.6;sfx(200,.6,'sine',.2,.3);setTimeout(()=>{if(running)gravityZone(zc)},450);}
+ else{iframe=.45;attackCd=.65;const aim=forward().clone();const origin=player.position.clone();castT=.7;castK='u';shake=.35;fovP=5;flash('#ffd7a0');sfx(105,.22,'sawtooth',.18,.42);setTimeout(()=>{if(running&&chosen==='titan')earthJudgment(origin,aim)},360);}
 }
 function choose(type){
  chosen=type;
- const mobileNames=type==='volt'?{attack:'전류 사슬',skill1:'전극 설치',skill2:'전류장 연결',skill3:'극성 폭발',ult:'천뢰 강하'}:type==='genji'?{attack:'표창',skill1:'질풍참',skill2:'튕겨내기',skill3:'환영 강습',ult:'용검'}:type==='titan'?{attack:'공격',skill1:'사슬 해머',skill2:'철벽 방어',skill3:'반동 도약',ult:'중력 붕괴'}:{attack:'공격',skill1:'빙결 사격',skill2:'빙벽',skill3:'질주',ult:'서리 용의 강림'};
+ const mobileNames=type==='volt'?{attack:'전류 사슬',skill1:'전극 설치',skill2:'전류장 연결',skill3:'극성 폭발',ult:'천뢰 강하'}:type==='genji'?{attack:'표창',skill1:'질풍참',skill2:'튕겨내기',skill3:'환영 강습',ult:'용검'}:type==='titan'?{attack:'공격',skill1:'사슬 해머',skill2:'철벽 방어',skill3:'반동 도약',ult:'대지의 심판'}:{attack:'공격',skill1:'빙결 사격',skill2:'빙벽',skill3:'질주',ult:'서리 용의 강림'};
  document.querySelectorAll('#mobile [data-act]').forEach(b=>{b.textContent=mobileNames[b.dataset.act]||b.textContent;});$('pickFrost').classList.toggle('active',type==='frost');$('pickTitan').classList.toggle('active',type==='titan');$('pickGenji').classList.toggle('active',type==='genji');$('pickVolt').classList.toggle('active',type==='volt');
 }
 function startOriginal(){
