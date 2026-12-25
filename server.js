@@ -52,6 +52,14 @@ function leave(ws) {
 }
 function maxHpFor(hero){return hero==='granite'||hero==='titan'?300:hero==='volt'?225:200;}
 function publicPlayer(p){return {playerId:p.id,team:p.team,hero:p.hero,position:p.position,yaw:p.yaw,hp:p.hp,maxHp:maxHpFor(p.hero),kills:p.kills,deaths:p.deaths,ult:p.ult,alive:p.alive};}
+function applyPeriodicDamage(room,attacker,target,damage,now){
+ if(!attacker?.alive||!target?.alive)return;
+ target.hp=Math.max(0,target.hp-damage);attacker.ult=clamp(attacker.ult+damage*.18,0,100);
+ const killed=target.hp<=0;
+ if(killed){target.alive=false;target.deaths++;attacker.kills++;attacker.ult=clamp(attacker.ult+18,0,100);target.respawnAt=now+3500;target.pulledBy=null;if(attacker.hero==='genji')delete attacker.lastAction.skill1;}
+ broadcast(room,{type:'hit',attackerId:attacker.id,targetId:target.id,damage,hp:target.hp,killed,attackerUlt:attacker.ult,targetTeam:target.team,attackerTeam:attacker.team});
+ if(killed)broadcast(room,{type:'kill',attackerId:attacker.id,targetId:target.id,attackerHero:attacker.hero,targetHero:target.hero,attackerTeam:attacker.team,targetTeam:target.team,resetSkill1:attacker.hero==='genji'});
+}
 function roomSnapshot(room){return room.players.map(publicPlayer);}
 function makeMatches() {
   for (const size of [1,2,3]) {
@@ -64,7 +72,7 @@ function makeMatches() {
       const room = { id: Math.random().toString(36).slice(2, 9).toUpperCase(), size, players: [] };
       group.forEach((p, i) => {
         const count=size*2,angle=Math.PI*2*i/count,x=Math.sin(angle)*14,z=Math.cos(angle)*14,yaw=Math.atan2(x,z),spawn={x,z};
-        const player = { ws:p.ws,id:p.id,team:i,hero:p.hero||'frost',position:{...spawn},spawn,spawnYaw:yaw,yaw,hp:maxHpFor(p.hero),ult:0,kills:0,deaths:0,alive:true,lastAction:{},lastState:performance.now(),respawnAt:0,pulledBy:null,defensiveUntil:0,positionHistory:[{time:performance.now(),x:spawn.x,z:spawn.z}] };
+        const player = { ws:p.ws,id:p.id,team:i,hero:p.hero||'frost',position:{...spawn},spawn,spawnYaw:yaw,yaw,hp:maxHpFor(p.hero),ult:0,kills:0,deaths:0,alive:true,lastAction:{},lastState:performance.now(),respawnAt:0,pulledBy:null,defensiveUntil:0,voltNodes:[],voltFieldUntil:0,voltFieldNextTick:0,voltUltUntil:0,voltUltNextTick:0,positionHistory:[{time:performance.now(),x:spawn.x,z:spawn.z}] };
         room.players.push(player); p.ws.roomId = room.id; p.ws.playerId = p.id; p.ws.team = player.team;
       });
       rooms.set(room.id, room);
@@ -116,19 +124,31 @@ wss.on('connection', ws => {
         :{x:-Math.sin(yaw),z:-Math.cos(yaw)};
       const distanceToSegment=(q,a,b)=>{const vx=b.x-a.x,vz=b.z-a.z,l2=vx*vx+vz*vz||.001,t=clamp(((q.x-a.x)*vx+(q.z-a.z)*vz)/l2,0,1);return Math.hypot(q.x-(a.x+vx*t),q.z-(a.z+vz*t));};
       const c={
-        attack:{damage:hero==='volt'?32:hero==='genji'?(m.ultActive?78:35):hero==='titan'?35:30,cd:{frost:330,titan:430,genji:420,volt:190}[hero]||400},
-        skill1:{damage:hero==='genji'?95:hero==='frost'?55:hero==='titan'?45:0,cd:{frost:5000,titan:7000,genji:8000,volt:6000}[hero]||6000},
-        skill2:{damage:0,cd:{frost:8000,titan:8000,genji:8000,volt:9000}[hero]||8000},
-        skill3:{damage:hero==='genji'?55:hero==='titan'?40:hero==='volt'?62:0,cd:{frost:6000,titan:6000,genji:7000,volt:7000}[hero]||6000},
-        ult:{damage:hero==='frost'?45:hero==='titan'?40:hero==='volt'?145:0,cd:{frost:18000,titan:20000,genji:18000,volt:18000}[hero]||18000}
+        attack:{damage:hero==='volt'?17:hero==='genji'?(m.ultActive?(m.comboPhase===3?60:44):26):hero==='titan'?(m.comboPhase===3?55:32):m.comboPhase===3?45:30,cd:{frost:340,titan:450,genji:m.ultActive?400:420,volt:220}[hero]||400},
+        skill1:{damage:hero==='genji'?65:hero==='frost'?40:hero==='titan'?45:0,cd:{frost:5500,titan:7500,genji:8000,volt:6000}[hero]||6000},
+        skill2:{damage:0,cd:{frost:8000,titan:8000,genji:8500,volt:9000}[hero]||8000},
+        skill3:{damage:hero==='genji'?40:hero==='titan'?35:hero==='volt'?40:0,cd:{frost:7000,titan:7000,genji:7500,volt:8000}[hero]||7000},
+        ult:{damage:hero==='frost'?65:hero==='titan'?145:hero==='volt'?95:0,cd:{frost:18000,titan:20000,genji:18000,volt:18000}[hero]||18000}
       }[m.action];
       if(!c)return;
-      const now=performance.now();
+      const now=performance.now();p.voltNodes=(p.voltNodes||[]).filter(n=>n.expires>now);
       if(m.action==='attack'&&now<(p.defensiveUntil||0)){send(ws,{type:'combatResult',hit:false,blocked:true,ult:p.ult});return;}
       if(now-(p.lastAction[m.action]||0)<c.cd)return;
       if(m.action==='ult'&&p.ult<100)return;
       p.lastAction[m.action]=now;if(m.action==='ult')p.ult=0;
-      if(m.action==='skill2'){const defenseMs=hero==='genji'?1450:hero==='frost'?1500:hero==='titan'?2000:0;if(defenseMs)p.defensiveUntil=now+defenseMs;}
+      if(m.action==='skill2'){const defenseMs=hero==='genji'?1200:hero==='frost'?1500:hero==='titan'?2000:0;if(defenseMs)p.defensiveUntil=now+defenseMs;}
+      if(m.action==='ult'&&hero==='volt'&&p.voltNodes.length){p.voltUltUntil=now+2050;p.voltUltNextTick=now+350;}
+      if(m.action==='skill1'&&hero==='volt'){
+        const node={x:clamp(pos.x+dir.x*5.5,-36,36),z:clamp(pos.z+dir.z*5.5,-36,36),expires:now+24000};
+        if(p.voltNodes.length>=2)p.voltNodes.shift();p.voltNodes.push(node);
+        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
+        send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
+      }
+      if(m.action==='skill2'&&hero==='volt'){
+        if(p.voltNodes.length===2){p.voltFieldUntil=now+4500;p.voltFieldNextTick=now+350;}
+        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
+        send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
+      }
       if(m.action==='skill1'&&hero==='titan'){
         const id=Math.random().toString(36).slice(2,10);
         const hook={id,roomId:room.id,ownerId:p.id,team:p.team,x:pos.x+dir.x*.9,z:pos.z+dir.z*.9,dx:dir.x,dz:dir.z,phase:'out',targetId:null,lastAt:now,expires:now+2600};
@@ -148,7 +168,7 @@ wss.on('connection', ws => {
           const id=Math.random().toString(36).slice(2,10);
           const startX=pos.x+dir.x*.9+side.x*offset*2;
           const startZ=pos.z+dir.z*.9+side.z*offset*2;
-          const projectile={id,roomId:room.id,ownerId:p.id,team:p.team,x:startX,z:startZ,dx:shotDir.x,dz:shotDir.z,damage:35,expires:now+3000,lastAt:now,traveled:0};
+          const projectile={id,roomId:room.id,ownerId:p.id,team:p.team,x:startX,z:startZ,dx:shotDir.x,dz:shotDir.z,damage:26,expires:now+3000,lastAt:now,traveled:0};
           projectiles.set(id,projectile);
           broadcast(room,{type:'projectile',id,ownerId:p.id,team:p.team,hero:'genji',position:{x:projectile.x,z:projectile.z},direction:shotDir,damage:projectile.damage});
         }
@@ -164,7 +184,7 @@ wss.on('connection', ws => {
       const addRadius=(center,radius,damage)=>{candidates=enemies.filter(q=>Math.hypot(q.position.x-center.x,q.position.z-center.z)<=radius).map(q=>({q,damage,score:Math.hypot(q.position.x-center.x,q.position.z-center.z)}));};
       if(m.action==='attack'){
         if(hero==='volt')addSegment(34,1.8,c.damage);
-        else if(hero==='genji'&&m.ultActive)addCone(6.2,1.55,c.damage);
+        else if(hero==='genji'&&m.ultActive)addCone(m.comboPhase===3?5.8:5.1,m.comboPhase===3?1.45:1.18,c.damage);
         else if(hero==='genji')addSegment(70,1.15,c.damage);
         else addCone(hero==='titan'?4.8:4.5,hero==='titan'?1.2:.95,c.damage);
       }else if(m.action==='skill1'){
@@ -174,8 +194,8 @@ wss.on('connection', ws => {
       }else if(m.action==='skill3'){
         if(hero==='genji')addSegment(10,3.4,c.damage);
         else if(hero==='titan')addRadius({x:pos.x+dir.x*9,z:pos.z+dir.z*9},4,c.damage);
-        else if(hero==='volt'&&Array.isArray(m.nodes)){
-          const nodes=m.nodes.slice(0,2).filter(n=>n&&Number.isFinite(Number(n.x))&&Number.isFinite(Number(n.z))).map(n=>({x:clamp(Number(n.x),-38,38),z:clamp(Number(n.z),-38,38)}));
+        else if(hero==='volt'&&p.voltNodes.length){
+          const nodes=p.voltNodes.slice(0,2).map(n=>({x:n.x,z:n.z}));
           candidates=enemies.filter(q=>nodes.some(n=>Math.hypot(q.position.x-n.x,q.position.z-n.z)<=5.2)).map(q=>({q,damage:c.damage,score:Math.min(...nodes.map(n=>Math.hypot(q.position.x-n.x,q.position.z-n.z)))}));
         }
       }else if(m.action==='ult'){
@@ -183,19 +203,26 @@ wss.on('connection', ws => {
         else if(hero==='titan')addRadius({x:pos.x+dir.x*6,z:pos.z+dir.z*6},8.5,c.damage);
         else if(hero==='volt')addRadius({x:pos.x+dir.x*11,z:pos.z+dir.z*11},8.5,c.damage);
       }
+      if(m.action==='skill3'&&hero==='volt'){p.voltNodes=[];p.voltFieldUntil=0;p.voltUltUntil=0;}
       candidates.sort((x,y)=>x.score-y.score);
       broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
       const hits=candidates.slice(0,(m.action==='ult'&&['frost','titan','volt'].includes(hero))|| (m.action==='skill3'&&hero==='volt')?6:1);
       if(!hits.length){send(ws,{type:'combatResult',hit:false,ult:p.ult});return;}
       let totalDamage=0,killedAny=false;
       for(const hit of hits){
-        const target=hit.q.realPlayer||hit.q,damage=hit.damage;
+        const target=hit.q.realPlayer||hit.q;
+        if(target.defensiveUntil>now){
+          if(target.hero==='genji')applyPeriodicDamage(room,target,p,25,now);
+          continue;
+        }
+        const damage=hit.damage;
         target.hp=Math.max(0,target.hp-damage);totalDamage+=damage;
         p.ult=clamp(p.ult+damage*.18,0,100);
         const killed=target.hp<=0;if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;killedAny=true;if(p.hero==='genji')delete p.lastAction.skill1;}
         broadcast(room,{type:'hit',attackerId:p.id,targetId:target.id,damage,hp:target.hp,killed,attackerUlt:p.ult,targetTeam:target.team,attackerTeam:p.team});
         if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:target.id,attackerHero:p.hero,targetHero:target.hero,attackerTeam:p.team,targetTeam:target.team,resetSkill1:p.hero==='genji'});
       }
+      if(!totalDamage){send(ws,{type:'combatResult',hit:false,blocked:true,ult:p.ult});return;}
       send(ws,{type:'combatResult',hit:true,damage:totalDamage,killed:killedAny,ult:p.ult});
       broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});
     }
@@ -265,6 +292,27 @@ setInterval(()=>{
   broadcast(room,{type:'hookMove',id,position:{x:h.x,z:h.z},ownerPosition:owner.position,phase:h.phase});
  }
 },30);
+setInterval(()=>{
+ const now=performance.now();
+ for(const room of rooms.values())for(const owner of room.players){
+  if(!owner.alive)continue;
+  owner.voltNodes=(owner.voltNodes||[]).filter(n=>n.expires>now);
+  const enemies=room.players.filter(q=>q.id!==owner.id&&q.alive);
+  if(owner.voltFieldUntil>now&&owner.voltNodes.length===2&&now>=owner.voltFieldNextTick){
+   owner.voltFieldNextTick=now+700;
+   const [a,b]=owner.voltNodes;
+   for(const target of enemies){
+    const vx=b.x-a.x,vz=b.z-a.z,l2=vx*vx+vz*vz||.001,t=clamp(((target.position.x-a.x)*vx+(target.position.z-a.z)*vz)/l2,0,1);
+    const d=Math.hypot(target.position.x-(a.x+vx*t),target.position.z-(a.z+vz*t));
+    if(d<1.35)applyPeriodicDamage(room,owner,target,7,now);
+   }
+  }else if(owner.voltFieldUntil<=now)owner.voltFieldUntil=0;
+  if(owner.voltUltUntil>now&&owner.voltNodes.length&&now>=owner.voltUltNextTick){
+   owner.voltUltNextTick=now+500;
+   for(const target of enemies)if(owner.voltNodes.some(n=>Math.hypot(target.position.x-n.x,target.position.z-n.z)<7))applyPeriodicDamage(room,owner,target,8,now);
+  }else if(owner.voltUltUntil<=now)owner.voltUltUntil=0;
+ }
+},100);
 setInterval(()=>{const now=performance.now();for(const room of rooms.values())for(const p of room.players)if(!p.alive&&p.respawnAt<=now){p.hp=maxHpFor(p.hero);p.alive=true;p.respawnAt=0;p.pulledBy=null;p.lastAction={};p.position={...(p.spawn||{x:0,z:0})};p.positionHistory=[];recordPosition(p,now);p.defensiveUntil=0;p.yaw=Number.isFinite(p.spawnYaw)?p.spawnYaw:0;p.ult=0;broadcast(room,{type:'respawn',playerId:p.id,team:p.team,position:p.position,yaw:p.yaw,hp:p.hp,maxHp:maxHpFor(p.hero)});broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});}},250);
 setInterval(()=>{for(const room of rooms.values())broadcast(room,{type:'roomSnapshot',players:roomSnapshot(room)});},1200).unref?.();
 
