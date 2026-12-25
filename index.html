@@ -1463,47 +1463,51 @@ function fireDrakeFlame(){
  const right=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
  const origin=camera.position.clone().addScaledVector(dir,1.05).addScaledVector(right,.32).add(new THREE.Vector3(0,-.12,0));
  const g=new THREE.Group();
- // 구형 탄환 대신 앞은 날카롭고 뒤로 갈라지는 푸른 용화염
- const flameMat=new THREE.MeshBasicMaterial({color:0x079fff,transparent:true,opacity:.88,side:THREE.DoubleSide,depthWrite:false});
- const cyanMat=new THREE.MeshBasicMaterial({color:0x42eaff,transparent:true,opacity:.92,side:THREE.DoubleSide,depthWrite:false});
- const whiteMat=new THREE.MeshBasicMaterial({color:0xd9ffff,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false});
- const makeFlame=(length,width,material,x,y,z,lean=0)=>{
+ // 납작한 삼각형 여러 개 대신, 굵은 중심부와 뾰족한 불꽃 끝을 가진 3D 용화염
+ const makePlume=(material,scale,offset,curve=0)=>{
+  const rings=9, sides=12, verts=[], indices=[];
+  const profile=[.035,.11,.19,.255,.275,.245,.19,.105,.008];
+  for(let j=0;j<rings;j++){
+   const t=j/(rings-1), z=-.92+t*1.78, radius=profile[j]*scale;
+   const bend=Math.sin(t*Math.PI)*curve;
+   for(let k=0;k<sides;k++){
+    const a=k/sides*Math.PI*2;
+    verts.push(offset.x+bend+Math.cos(a)*radius,offset.y+Math.sin(a)*radius*.78,z);
+   }
+  }
+  for(let j=0;j<rings-1;j++)for(let k=0;k<sides;k++){
+   const a=j*sides+k,b=j*sides+(k+1)%sides,d=(j+1)*sides+k,e=(j+1)*sides+(k+1)%sides;
+   indices.push(a,b,d,b,e,d);
+  }
   const geo=new THREE.BufferGeometry();
-  const v=new Float32Array([
-   0,0,length*.58,
-   -width,-width*.42,-length*.25,
-   width,-width*.42,-length*.25,
-   0,width*.58,-length*.12,
-   0,0,-length*.5,
-   0,0,length*.58
-  ]);
-  geo.setAttribute('position',new THREE.BufferAttribute(v,3));
-  geo.setIndex([0,1,2,0,2,3,0,3,1,1,3,4,3,2,4,2,1,4]);
-  geo.computeVertexNormals();
-  const m=new THREE.Mesh(geo,material);
-  m.position.set(x,y,z);m.rotation.y=lean;g.add(m);return m;
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,material);g.add(mesh);return mesh;
  };
- // 중앙의 흰색 불꽃 혀와 좌우로 갈라지는 긴 화염
- makeFlame(1.42,.19,whiteMat,0,0,-.12,0);
- makeFlame(1.18,.24,cyanMat,-.13,.035,-.28,-.22);
- makeFlame(1.12,.23,flameMat,.14,-.025,-.3,.24);
- makeFlame(.88,.17,cyanMat,-.29,.10,-.46,-.42);
- makeFlame(.92,.18,flameMat,.29,-.09,-.48,.4);
- makeFlame(.72,.13,flameMat,-.08,.24,-.5,-.12);
- makeFlame(.76,.14,cyanMat,.08,-.22,-.52,.12);
- // 얇은 중심 불길: 둥근 코어 대신 길게 뻗는 불꽃의 중심선
- const spine=new THREE.Mesh(new THREE.ConeGeometry(.105,.92,9),whiteMat);
- spine.rotation.x=-Math.PI/2;spine.position.set(0,0,.02);g.add(spine);
- // 작고 가벼운 불씨만 최소한으로 배치
- const emberMat=new THREE.MeshBasicMaterial({color:0x9af8ff});
- for(let i=0;i<4;i++){
-  const e=new THREE.Mesh(new THREE.TetrahedronGeometry(.045+(i%2)*.018),emberMat);
-  e.position.set((i%2?1:-1)*(.22+(i%3)*.08),(i-1.5)*.09,-.62-(i%2)*.22);
-  g.add(e);
+ const outer=new THREE.MeshBasicMaterial({color:0x087cff,transparent:true,opacity:.78,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+ const mid=new THREE.MeshBasicMaterial({color:0x19cfff,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+ const hot=new THREE.MeshBasicMaterial({color:0xbafaff,transparent:true,opacity:.96,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+ const core=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+ const parts=[];
+ parts.push(makePlume(outer,1.34,{x:0,y:0},-.04));
+ parts.push(makePlume(mid,.91,{x:0,y:0},.025));
+ parts.push(makePlume(hot,.48,{x:0,y:0},-.018));
+ parts.push(makePlume(core,.19,{x:0,y:0},.01));
+ // 몸통 옆에서 갈라지는 짧은 불꽃 갈래
+ for(let s of [-1,1]){
+  const branch=makePlume(mid,.48,{x:s*.2,y:s*.085},s*.22);
+  branch.rotation.z=s*.34;parts.push(branch);
+ }
+ // 불꽃 표면을 따라 흐르는 작은 불씨
+ const emberMat=new THREE.MeshBasicMaterial({color:0x9af8ff,transparent:true,opacity:.95});
+ const embers=[];
+ for(let i=0;i<7;i++){
+  const e=new THREE.Mesh(new THREE.TetrahedronGeometry(.035+(i%3)*.012),emberMat);
+  e.position.set(Math.sin(i*2.4)*(.13+(i%2)*.09),Math.cos(i*1.8)*.13,-.55+(i%4)*.29);
+  g.add(e);embers.push(e);
  }
  g.position.copy(origin);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);scene.add(g);
- bolts.push({g,l:1.5,kind:'drakeFire',dir:dir.clone(),hit:new Set(),speed:39,damage:42,maxRange:25,traveled:0,blastRadius:1.65,flameParts:g.children.map((o,i)=>({o,phase:i*1.7,base:o.scale.clone()}))});
- spawnBurst(origin,0x19dfff,7,1.6);castT=.24;castK='drakeFire';sfx(520,.11,'sawtooth',.09,1.7);
+ bolts.push({g,l:1.5,kind:'drakeFire',dir:dir.clone(),hit:new Set(),speed:39,damage:42,maxRange:25,traveled:0,blastRadius:1.65,flameParts:[...parts,...embers].map((o,i)=>({o,phase:i*1.37,base:o.scale.clone()}))});
+ spawnBurst(origin,0x19dfff,9,1.9);castT=.24;castK='drakeFire';sfx(520,.11,'sawtooth',.09,1.7);
 }
 function attack(){if(!running||attackCd>0||dash)return;if(shieldTime>0){const now=performance.now();if(now>defenseBlockToastAt){defenseBlockToastAt=now+1100;toast('방어 중에는 기본 공격을 사용할 수 없어!')}return;}const fr=chosen==='frost',now=performance.now();
  if(chosen==='drake'){sendNetEvent('attack');attackCd=.48;attackDur=.28;attackAnim=1;fireDrakeFlame();return}
