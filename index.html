@@ -566,9 +566,22 @@ if(bladeG)bladeG.rotation.set(.025*Math.sin(p*Math.PI),.018*Math.sin(p*Math.PI*2
 }
 function updateFx(dt){
  for(let i=fx.length-1;i>=0;i--){
-  const f=fx[i];if(f.update){f.life-=dt;f.update(f,dt);if(f.life<=0){f.mesh.parent?.remove(f.mesh);fx.splice(i,1)}continue}f.life-=dt;
-  if(f.expand){f.mesh.scale.multiplyScalar(1+dt*(f.grow||13));f.mesh.material.opacity=Math.max(0,f.life/f.max)*.7;}
-  else{f.mesh.position.addScaledVector(f.vel,dt);if(!f.noGravity)f.vel.y-=dt*5;f.mesh.material.opacity=Math.max(0,f.life/f.max);}
+  const f=fx[i];
+  if(!f||!f.mesh){fx.splice(i,1);continue}
+  if(f.update){f.life-=dt;f.update(f,dt);if(f.life<=0){f.mesh.parent?.remove(f.mesh);fx.splice(i,1)}continue}
+  f.life-=dt;
+  if(f.expand){
+   f.mesh.scale.multiplyScalar(1+dt*(f.grow||13));
+   if(f.mesh.material?.opacity!==undefined)f.mesh.material.opacity=Math.max(0,f.life/(f.max||f.life||1))*.7;
+  }else{
+   // 일부 크록스 혀/방어 이펙트는 정지형 오브젝트라 vel이 없다.
+   // 속도 벡터가 없는 효과는 제자리에 유지하고, 있는 효과만 이동시킨다.
+   if(f.mesh.position&&f.vel&&Number.isFinite(f.vel.x)&&Number.isFinite(f.vel.y)&&Number.isFinite(f.vel.z)){
+    f.mesh.position.addScaledVector(f.vel,dt);
+    if(!f.noGravity)f.vel.y-=dt*5;
+   }
+   if(f.mesh.material?.opacity!==undefined)f.mesh.material.opacity=Math.max(0,f.life/(f.max||f.life||1));
+  }
   if(f.life<=0){f.mesh.parent?.remove(f.mesh);fx.splice(i,1);}
  }
 }
