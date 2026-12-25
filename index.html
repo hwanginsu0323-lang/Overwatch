@@ -253,23 +253,35 @@ function makeViewModel(type){
  viewModel=new THREE.Group();camera.add(viewModel);
  const V=viewModel,fr=type==='frost',M=(c,m,r,e,ei)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r,emissive:e||0,emissiveIntensity:ei||0});
  if(type==='frog'){
-  const skin=M(0x287c49,.05,.72),dark=M(0x102f25,.02,.9),lip=M(0x3c9b58,.05,.58),tongueMat=new THREE.MeshStandardMaterial({color:0xe85d86,roughness:.38});
-  // First-person muzzle and open mouth sit at the bottom of the screen, making the tongue visibly originate from KROX.
-  const muzzle=sphere(V,.34,skin,0,-.48,-.68);muzzle.scale.set(1.28,.62,.48);
-  const mouth=sphere(V,.245,dark,0,-.51,-1.02);mouth.scale.set(1.18,.48,.22);
-  const upperLip=new THREE.Mesh(new THREE.TorusGeometry(.235,.055,8,28,Math.PI),lip);upperLip.position.set(0,-.49,-1.12);upperLip.rotation.z=Math.PI;V.add(upperLip);
-  const lowerLip=new THREE.Mesh(new THREE.TorusGeometry(.22,.045,8,28,Math.PI),skin);lowerLip.position.set(0,-.55,-1.11);V.add(lowerLip);
-  const resting=sphere(V,.105,tongueMat,0,-.55,-1.16);resting.scale.set(1.35,.34,.7);
-  for(const side of [-1,1]){
-   sphere(V,.055,lip,side*.28,-.43,-.91);
-   const nostril=sphere(V,.025,dark,side*.105,-.34,-1.02);nostril.scale.set(1,.65,.5);
-  }
-  bladeG=dagG=hamG=shurikenG=null;bladeArmG=dagArmG=null;
+  const skin=M(0x398b55,.02,.58,0x173d25,.2),belly=M(0xc3d98a,.0,.68),lime=M(0x9bdf45,.08,.42,0x315b12,.7);
+  const makeFrogHand=(x,side)=>{
+   const g=new THREE.Group();g.position.set(x,-.49,-.82);V.add(g);
+   // Smooth, compact forearm with a soft transition into the palm
+   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.145,.43,7,14),skin);
+   arm.rotation.z=side*-.13;arm.position.set(0,-.005,0);g.add(arm);
+   const wrist=new THREE.Mesh(new THREE.TorusGeometry(.139,.012,6,24),lime);
+   wrist.position.set(0,-.205,.005);wrist.rotation.z=side*-.13;g.add(wrist);
+   const palm=new THREE.Mesh(new THREE.SphereGeometry(.178,18,14),skin);
+   palm.scale.set(1,.78,.72);palm.position.set(0,-.285,-.045);g.add(palm);
+   // Three short, rounded webbed fingertips; no separate claw-like pads
+   for(let k=-1;k<=1;k++){
+    const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.047,.105,6,10),skin);
+    finger.position.set(k*.092,-.385,-.105);finger.rotation.x=-.28;finger.rotation.z=-k*.12;g.add(finger);
+    const tip=new THREE.Mesh(new THREE.SphereGeometry(.047,12,10),belly);
+    tip.scale.set(1,.55,.65);tip.position.set(k*.092,-.445,-.132);g.add(tip);
+   }
+   return g;
+  };
+  const rightHand=makeFrogHand(.49,1);makeFrogHand(-.48,-1);
+  bladeG=dagG=hamG=shurikenG=null;
   barrier=new THREE.Group();
-  const frogBarrierMat=new THREE.MeshBasicMaterial({color:0x9bdf45,wireframe:true,transparent:true,opacity:.22,depthWrite:false});
-  barrier.add(new THREE.Mesh(new THREE.SphereGeometry(.78,18,14),frogBarrierMat));
+  const frogShieldMat=new THREE.MeshBasicMaterial({color:0x9bdf45,wireframe:true,transparent:true,opacity:.2,depthWrite:false});
+  const frogShield=new THREE.Mesh(new THREE.SphereGeometry(.78,18,14),frogShieldMat);
+  barrier.add(frogShield);
+  const frogShieldRing=new THREE.Mesh(new THREE.TorusGeometry(.72,.025,7,32),new THREE.MeshBasicMaterial({color:0xd5ff70,transparent:true,opacity:.85}));
+  frogShieldRing.position.y=-.08;barrier.add(frogShieldRing);
   barrier.position.set(0,0,-1.12);barrier.visible=false;V.add(barrier);
-  weapon=resting;return;
+  weapon=rightHand;return;
  }
  if(type==='volt'){
   const armor=M(0x14283b,.9,.2),white=M(0xdcebf4,.82,.18),cyan=M(0x25cfff,.35,.18,0x087eae,3.2),dark=M(0x071321,.7,.28),gold=M(0xffc85a,.72,.22,0x9a5b12,.8);
@@ -334,37 +346,7 @@ function makeViewModel(type){
   const guardRing=new THREE.Mesh(new THREE.TorusGeometry(.72,.018,6,32),green);guardRing.position.z=-.12;barrier.add(guardRing);
   barrier.position.set(0,0,-1.15);barrier.visible=false;V.add(barrier);return;
  }
- if(type==='frog'){
-  const skin=M(0x398b55,.02,.58,0x173d25,.2),belly=M(0xc3d98a,.0,.68),lime=M(0x9bdf45,.08,.42,0x315b12,.7);
-  const makeFrogHand=(x,side)=>{
-   const g=new THREE.Group();g.position.set(x,-.49,-.82);V.add(g);
-   // Smooth, compact forearm with a soft transition into the palm
-   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.145,.43,7,14),skin);
-   arm.rotation.z=side*-.13;arm.position.set(0,-.005,0);g.add(arm);
-   const wrist=new THREE.Mesh(new THREE.TorusGeometry(.139,.012,6,24),lime);
-   wrist.position.set(0,-.205,.005);wrist.rotation.z=side*-.13;g.add(wrist);
-   const palm=new THREE.Mesh(new THREE.SphereGeometry(.178,18,14),skin);
-   palm.scale.set(1,.78,.72);palm.position.set(0,-.285,-.045);g.add(palm);
-   // Three short, rounded webbed fingertips; no separate claw-like pads
-   for(let k=-1;k<=1;k++){
-    const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.047,.105,6,10),skin);
-    finger.position.set(k*.092,-.385,-.105);finger.rotation.x=-.28;finger.rotation.z=-k*.12;g.add(finger);
-    const tip=new THREE.Mesh(new THREE.SphereGeometry(.047,12,10),belly);
-    tip.scale.set(1,.55,.65);tip.position.set(k*.092,-.445,-.132);g.add(tip);
-   }
-   return g;
-  };
-  const rightHand=makeFrogHand(.49,1);makeFrogHand(-.48,-1);
-  bladeG=dagG=hamG=shurikenG=null;
-  barrier=new THREE.Group();
-  const frogShieldMat=new THREE.MeshBasicMaterial({color:0x9bdf45,wireframe:true,transparent:true,opacity:.2,depthWrite:false});
-  const frogShield=new THREE.Mesh(new THREE.SphereGeometry(.78,18,14),frogShieldMat);
-  barrier.add(frogShield);
-  const frogShieldRing=new THREE.Mesh(new THREE.TorusGeometry(.72,.025,7,32),new THREE.MeshBasicMaterial({color:0xd5ff70,transparent:true,opacity:.85}));
-  frogShieldRing.position.y=-.08;barrier.add(frogShieldRing);
-  barrier.position.set(0,0,-1.12);barrier.visible=false;V.add(barrier);
-  weapon=rightHand;return;
- }
+ 
  bladeG=dagG=hamG=null;
  const dark=M(0x142536,.82,.24),metal=M(0xc9e6f5,.88,.2),glow=M(0x63dfff,.3,.18,0x168fc7,2.8),plate=M(0x52758c,.72,.28,0x102b40,.25);
  if(fr){
