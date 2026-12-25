@@ -1463,21 +1463,17 @@ function fireDrakeFlame(){
  const right=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
  const origin=camera.position.clone().addScaledVector(dir,1.05).addScaledVector(right,.32).add(new THREE.Vector3(0,-.12,0));
  const g=new THREE.Group();
- const core=new THREE.Mesh(new THREE.SphereGeometry(.29,20,16),new THREE.MeshBasicMaterial({color:0xf3ffff}));
- core.scale.set(1,1,1.75);g.add(core);
- const shell=new THREE.Mesh(new THREE.SphereGeometry(.39,18,14),new THREE.MeshBasicMaterial({color:0x08bfe9,transparent:true,opacity:.72}));
- shell.scale.set(.9,.9,1.55);shell.position.z=-.12;g.add(shell);
- const flameMat=new THREE.MeshBasicMaterial({color:0x12cfff,transparent:true,opacity:.96});
- for(let i=0;i<5;i++){
-  const ang=i*Math.PI*2/5;
-  const tongue=new THREE.Mesh(new THREE.ConeGeometry(.16,.82,10),flameMat);
-  tongue.position.set(Math.cos(ang)*.17,Math.sin(ang)*.17,-.43);
-  tongue.rotation.x=Math.PI/2;g.add(tongue);
- }
- const innerRing=new THREE.Mesh(new THREE.TorusGeometry(.29,.035,9,28),new THREE.MeshBasicMaterial({color:0xe6ffff}));
- innerRing.position.z=.04;g.add(innerRing);
- const outerRing=new THREE.Mesh(new THREE.TorusGeometry(.43,.045,9,28),new THREE.MeshBasicMaterial({color:0x09cfff,transparent:true,opacity:.9}));
- outerRing.position.z=-.16;g.add(outerRing);
+ // 매끈한 용염탄: 밝은 핵과 뒤로 길게 흐르는 푸른 불꽃
+ const core=new THREE.Mesh(new THREE.SphereGeometry(.25,24,18),new THREE.MeshBasicMaterial({color:0xf4ffff}));
+ core.scale.set(1,1,1.28);g.add(core);
+ const shell=new THREE.Mesh(new THREE.SphereGeometry(.34,22,16),new THREE.MeshBasicMaterial({color:0x08c9f2,transparent:true,opacity:.48}));
+ shell.scale.set(.9,.9,1.5);shell.position.z=-.08;g.add(shell);
+ const tail=new THREE.Mesh(new THREE.ConeGeometry(.29,.95,16),new THREE.MeshBasicMaterial({color:0x13cfff,transparent:true,opacity:.88}));
+ tail.rotation.x=-Math.PI/2;tail.position.z=-.62;g.add(tail);
+ const innerTail=new THREE.Mesh(new THREE.ConeGeometry(.15,.72,14),new THREE.MeshBasicMaterial({color:0x9df8ff,transparent:true,opacity:.9}));
+ innerTail.rotation.x=-Math.PI/2;innerTail.position.z=-.48;g.add(innerTail);
+ const glow=new THREE.Mesh(new THREE.SphereGeometry(.4,16,12),new THREE.MeshBasicMaterial({color:0x20dfff,transparent:true,opacity:.18}));
+ g.add(glow);
  g.position.copy(origin);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);scene.add(g);
  bolts.push({g,l:1.5,kind:'drakeFire',dir:dir.clone(),hit:new Set(),speed:29,damage:42,maxRange:25,traveled:0,blastRadius:1.65});
  spawnBurst(origin,0x19dfff,12,2.2);castT=.24;castK='drakeFire';sfx(520,.11,'sawtooth',.09,1.7);
