@@ -243,6 +243,7 @@ setInterval(()=>{
   for(const q of room.players){if(q.id===b.ownerId||!q.alive)continue;const qp=positionAt(q,queryAt),t=clamp(((qp.x-ox)*vx+(qp.z-oz)*vz)/l2,0,1),d=Math.hypot(qp.x-(ox+vx*t),qp.z-(oz+vz*t));if(d<1.05&&t<best){hit=q;best=t;}}
   broadcast(room,{type:'projectileMove',id,position:{x:b.x,z:b.z}});
   if(hit){
+   if(hit.defensiveUntil>now){if(hit.hero==='genji')applyPeriodicDamage(room,hit,owner,25,now);broadcast(room,{type:'projectileHit',id,blocked:true,position:{x:b.x,z:b.z}});projectiles.delete(id);continue;}
    hit.hp=Math.max(0,hit.hp-b.damage);owner.ult=clamp(owner.ult+b.damage*.18,0,100);
    const killed=hit.hp<=0;
    if(killed){hit.alive=false;hit.deaths++;owner.kills++;owner.ult=clamp(owner.ult+18,0,100);hit.respawnAt=now+3500;if(owner.hero==='genji')delete owner.lastAction.skill1;}
@@ -313,7 +314,7 @@ setInterval(()=>{
   }else if(owner.voltUltUntil<=now)owner.voltUltUntil=0;
  }
 },100);
-setInterval(()=>{const now=performance.now();for(const room of rooms.values())for(const p of room.players)if(!p.alive&&p.respawnAt<=now){p.hp=maxHpFor(p.hero);p.alive=true;p.respawnAt=0;p.pulledBy=null;p.lastAction={};p.position={...(p.spawn||{x:0,z:0})};p.positionHistory=[];recordPosition(p,now);p.defensiveUntil=0;p.yaw=Number.isFinite(p.spawnYaw)?p.spawnYaw:0;p.ult=0;broadcast(room,{type:'respawn',playerId:p.id,team:p.team,position:p.position,yaw:p.yaw,hp:p.hp,maxHp:maxHpFor(p.hero)});broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});}},250);
+setInterval(()=>{const now=performance.now();for(const room of rooms.values())for(const p of room.players)if(!p.alive&&p.respawnAt<=now){p.hp=maxHpFor(p.hero);p.alive=true;p.respawnAt=0;p.pulledBy=null;p.lastAction={};p.voltNodes=[];p.voltFieldUntil=0;p.voltUltUntil=0;p.position={...(p.spawn||{x:0,z:0})};p.positionHistory=[];recordPosition(p,now);p.defensiveUntil=0;p.yaw=Number.isFinite(p.spawnYaw)?p.spawnYaw:0;p.ult=0;broadcast(room,{type:'respawn',playerId:p.id,team:p.team,position:p.position,yaw:p.yaw,hp:p.hp,maxHp:maxHpFor(p.hero)});broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});}},250);
 setInterval(()=>{for(const room of rooms.values())broadcast(room,{type:'roomSnapshot',players:roomSnapshot(room)});},1200).unref?.();
 
 const heartbeatTimer = setInterval(() => {
