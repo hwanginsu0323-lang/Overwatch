@@ -1052,7 +1052,7 @@ function distanceToSegment(p,a,b){let ab=b.clone().sub(a),t=THREE.MathUtils.clam
 function skill3(){if(!running||skillCd[2]>0||dash)return;sendNetEvent("skill3",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)},nodes:chosen==="volt"?voltNodes.map(n=>({x:n.pos.x,z:n.pos.z})):[]});skillCd[2]=chosen==='genji'?7.5:chosen==='volt'?8:7;
  if(chosen==='volt'){detonateVoltNodes();return}
  if(chosen==='genji'){const from=player.position.clone();startDash('genjiLeap',forward(),10,.55);jumpH=4.4;jumpRate=1.7;iframe=.38;castT=.65;castK='dash';speedFx();trail(from,from.clone().addScaledVector(forward(),7),0x58f29a);ring(from.clone().setY(.08),0x58f29a,.4,5,.3,true);spawnBurst(from.clone().setY(1),0xbaffd5,24,4);toast('환영 강습!');shake=.3;fovP=7;sfx(360,.28,'triangle',.13,2.6);return}
- if(chosen==='frost'){slideT=1.8;castT=.5;castK='dash';speedFx();toast('빙판 활주!');sfx(500,.4,'triangle',.12,2);ring(player.position.clone().setY(.05),0x6fe0ff,.4,7,.5)}
+ if(chosen==='frost'){const dir=forward().setY(0).normalize(),origin=player.position.clone().add(new THREE.Vector3(0,1.15,0)),end=origin.clone().addScaledVector(dir,32);castT=.42;castK='throw';trail(origin,end,0x6fe0ff);ring(end.clone().setY(.08),0xb9f5ff,.22,2.5,.28,true);spawnBurst(end,0x8cecff,24,5);for(const t of targets){if(!t.userData.alive)continue;const d=distanceToSegment(t.position.clone().add(new THREE.Vector3(0,1,0)),origin,end);if(d<1.45){hitBot(t,48,origin,1.2,.2,.5);spawnBurst(t.position.clone().add(new THREE.Vector3(0,1,0)),0xb9f5ff,22,4);break}}flash('#b9f5ff');toast('빙결 파편!');sfx(720,.22,'triangle',.14,1.5);return}
  else{castT=1;castK='dash';startDash('titanCharge',forward().setY(0).normalize(),17,.82);dash.sp=20.7;iframe=.12;toast('철갑 돌진!');speedFx();sfx(105,.38,'sawtooth',.2,.55);ring(player.position.clone().setY(.05),0xffa13a,.3,6,.4)}}
 function skill2(){if(!running)return;if(shieldTime>0&&chosen!=='volt'){shieldTime=0;sendNetEvent("skill2",{cancelDefense:true});toast('방어 해제!');return}if(skillCd[1]>0)return;sendNetEvent("skill2");skillCd[1]=chosen==='genji'?8.5:chosen==='volt'?9:8;castT=.6;castK='g';
  if(chosen==='volt'){activateVoltField();return}
@@ -1065,7 +1065,7 @@ function ultimate(){if(!running||ult<100)return;sendNetEvent("ult",{direction:{x
 }
 function choose(type){
  chosen=type;
- const mobileNames=type==='volt'?{attack:'전류 사슬',skill1:'전극 설치',skill2:'전류장 연결',skill3:'극성 폭발',ult:'천뢰 강하'}:type==='genji'?{attack:'표창',skill1:'질풍참',skill2:'튕겨내기',skill3:'환영 강습',ult:'용검'}:type==='titan'?{attack:'공격',skill1:'사슬 해머',skill2:'철벽 방어',skill3:'반동 도약',ult:'대지의 심판'}:{attack:'공격',skill1:'빙결 사격',skill2:'빙벽',skill3:'질주',ult:'서리 용의 강림'};
+ const mobileNames=type==='volt'?{attack:'전류 사슬',skill1:'전극 설치',skill2:'전류장 연결',skill3:'극성 폭발',ult:'천뢰 강하'}:type==='genji'?{attack:'표창',skill1:'질풍참',skill2:'튕겨내기',skill3:'환영 강습',ult:'용검'}:type==='titan'?{attack:'공격',skill1:'사슬 해머',skill2:'철벽 방어',skill3:'반동 도약',ult:'대지의 심판'}:{attack:'공격',skill1:'빙결 사격',skill2:'빙벽',skill3:'빙결 파편',ult:'서리 용의 강림'};
  document.querySelectorAll('#mobile [data-act]').forEach(b=>{b.textContent=mobileNames[b.dataset.act]||b.textContent;});$('pickFrost').classList.toggle('active',type==='frost');$('pickTitan').classList.toggle('active',type==='titan');$('pickGenji').classList.toggle('active',type==='genji');$('pickVolt').classList.toggle('active',type==='volt');
 }
 function startOriginal(){
