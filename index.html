@@ -469,6 +469,14 @@ function swAmt(p){return p<.25?-.3*ease(p/.25):p<.5?-.3+1.3*eo((p-.25)/.25):1-ea
 function ap(g,T,n,k,dt){g.rotation.set(sm(n+'a',T.rx,k,dt),sm(n+'b',T.ry,k,dt),sm(n+'c',T.rz,k,dt));g.position.set(sm(n+'d',T.px,k,dt),sm(n+'e',T.py,k,dt),sm(n+'f',T.pz,k,dt))}
 function updateViewModel(dt){
  if(!viewModel)return;
+ // 모든 영웅의 프레임 업데이트에서 barrier가 반드시 유효하도록 방어적으로 보장
+ if(!barrier){
+  barrier=new THREE.Group();
+  const fallbackShield=new THREE.Mesh(new THREE.SphereGeometry(.78,18,14),new THREE.MeshBasicMaterial({color:chosen==='frog'?0x9bdf45:0x63dfff,wireframe:true,transparent:true,opacity:.22,depthWrite:false}));
+  barrier.add(fallbackShield);
+ }
+ if(barrier.parent!==viewModel){if(barrier.parent)barrier.parent.remove(barrier);viewModel.add(barrier);}
+
  if(voltChargeActive){voltChargeT-=dt;if(voltChargeT<=0){voltChargeActive=false;voltChargeT=0;fireVoltPlasma();}}
  const t=performance.now()*.001,mvg=localMoveBlend>.06,fr=chosen==='frost',gj=chosen==='genji';
  equip=Math.max(0,equip-dt*2.6);genjiDrawT=Math.max(0,genjiDrawT-dt);genjiDashRoll=Math.max(0,genjiDashRoll-dt);genjiDeflectPulse=Math.max(0,genjiDeflectPulse-dt);castT=Math.max(0,castT-dt*(castK==='titanUlt'||castK==='genjiFlurry'?1:castK==='u'?1.2:3));
