@@ -1168,7 +1168,72 @@ function frogTongueWhip(){
   addUlt(5);
  }else spawnBurst(impact,0xf27b91,10,2.2);
 }
-function frogTongueGrab(){const dir=camera.getWorldDirection(new THREE.Vector3()).normalize(),from=camera.position.clone().addScaledVector(dir,.5);let target=null,near=99;for(const t of targets){if(!t.userData.alive)continue;const p=t.position.clone().add(new THREE.Vector3(0,1.1,0)),v=p.clone().sub(from),d=v.dot(dir);if(d>1&&d<15&&p.distanceTo(from.clone().addScaledVector(dir,d))<1.25&&d<near){target=t;near=d}}const end=target?target.position.clone().add(new THREE.Vector3(0,1,0)):from.clone().addScaledVector(dir,15),curve=new THREE.CatmullRomCurve3([from,from.clone().lerp(end,.35).add(new THREE.Vector3(0,.3,0)),end]),tongue=new THREE.Mesh(new THREE.TubeGeometry(curve,24,.14,9,false),new THREE.MeshBasicMaterial({color:0xff8ca5,emissive:0x9b2847,emissiveIntensity:1,transparent:true}));scene.add(tongue);fx.push({mesh:tongue,life:.34,max:.34});if(target){hitBot(target,24,player.position,0,.25,.8);target.position.lerp(player.position.clone().addScaledVector(dir,2.7),.72);spawnBurst(end,0xffb0bd,25,4);addUlt(8)}else spawnBurst(end,0xff91a8,9,2)}
+function frogTongueGrab(){
+ const dir=camera.getWorldDirection(new THREE.Vector3()).normalize();
+ const right=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
+ const up=new THREE.Vector3(0,1,0);
+ const from=camera.position.clone().addScaledVector(dir,.42).addScaledVector(right,.22).addScaledVector(up,-.22);
+ let target=null,near=99;
+ for(const t of targets){
+  if(!t.userData.alive)continue;
+  const p=t.position.clone().add(new THREE.Vector3(0,1.1,0));
+  const d=p.clone().sub(from).dot(dir);
+  if(d>1&&d<15&&p.distanceTo(from.clone().addScaledVector(dir,d))<1.35&&d<near){target=t;near=d}
+ }
+ const end=target?target.position.clone().add(new THREE.Vector3(0,1.05,0)):from.clone().addScaledVector(dir,15);
+ // The tongue is a fleshy, flat strip that curls into a hook at the tip, not a cylindrical beam.
+ const steps=36,sides=8,positions=[],indices=[],colors=[];
+ const c0=new THREE.Color(0xb92f5b),c1=new THREE.Color(0xf36d91),c2=new THREE.Color(0xffb2c5);
+ const mid=from.clone().lerp(end,.52).addScaledVector(right,.38).addScaledVector(up,.18);
+ const curve=new THREE.CatmullRomCurve3([from,from.clone().lerp(mid,.55),mid,end]);
+ for(let i=0;i<=steps;i++){
+  const t=i/steps,center=curve.getPoint(t),tangent=curve.getTangent(t);
+  const side=new THREE.Vector3().crossVectors(tangent,up).normalize();
+  const width=(.045+.24*Math.pow(Math.sin(Math.PI*t),.65))*(t>.9?Math.sqrt(Math.max(.01,(1-t)/.1)):1);
+  for(let j=0;j<=sides;j++){
+   const v=j/sides*2-1;
+   const p=center.clone().addScaledVector(side,v*width).addScaledVector(up,(1-v*v)*.045);
+   positions.push(p.x,p.y,p.z);
+   const c=c0.clone().lerp(c1,Math.min(1,t*1.6)).lerp(c2,Math.max(0,(t-.72)/.28)*.65);
+   colors.push(c.r,c.g,c.b);
+   if(i<steps&&j<sides){const n=i*(sides+1)+j;indices.push(n,n+sides+1,n+1,n+1,n+sides+1,n+sides+2)}
+  }
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:1,depthWrite:false});
+ const tongue=new THREE.Mesh(geo,mat);scene.add(tongue);
+ const tip=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),new THREE.MeshBasicMaterial({color:0xff9ab4,transparent:true,opacity:1,depthWrite:false}));
+ tip.position.copy(end).addScaledVector(right,.06);tip.scale.set(1.25,.65,.75);scene.add(tip);
+ const visual=new THREE.Group();visual.add(tongue,tip);scene.remove(tongue);scene.remove(tip);scene.add(visual);
+ let coil=null;
+ if(target){
+  const coilMat=new THREE.MeshBasicMaterial({color:0xff8eaa,transparent:true,opacity:.9,depthWrite:false});
+  coil=new THREE.Mesh(new THREE.TorusGeometry(.48,.075,8,28),coilMat);
+  coil.position.copy(end);coil.rotation.x=Math.PI/2;scene.add(coil);
+  hitBot(target,24,player.position,0,.25,.8);
+  spawnBurst(end,0xffb0bd,18,3.2);
+  addUlt(8);
+ }else spawnBurst(end,0xff91a8,9,2);
+ fx.push({mesh:visual,life:.52,max:.52,update:f=>{
+  const age=f.max-f.life;
+  const extend=THREE.MathUtils.clamp(age/.18,0,1);
+  const retract=age>.3?THREE.MathUtils.clamp(1-(age-.3)/.22,0,1):1;
+  const k=extend*retract;
+  visual.scale.set(.12+.88*k,.35+.65*k,.22+.78*k);
+  mat.opacity=k;tip.material.opacity=k;
+  if(coil){
+   coil.position.copy(target.position).add(new THREE.Vector3(0,1.05,0));
+   coil.rotation.y=age*12;coil.scale.setScalar(.8+Math.sin(age*25)*.12);
+   coil.material.opacity=Math.max(0,1-age/.52);
+   // Pull the hooked target smoothly toward KROX instead of snapping it instantly.
+   if(target.userData.alive&&age>.13){
+    const pull=THREE.MathUtils.clamp((age-.13)/.25,0,1);
+    const destination=player.position.clone().addScaledVector(dir,2.7);
+    target.position.lerp(destination,Math.min(.22,pull*.22));
+   }
+  }
+ }});
+}
 function frogGuard(){
  shieldTime=2.3;iframe=.2;
  const shieldFx=new THREE.Group();
