@@ -342,7 +342,7 @@ setInterval(()=>{
   const vx=b.x-ox,vz=b.z-oz,l2=vx*vx+vz*vz||.001;let hit=null,best=Infinity;
   const queryAt=now-clamp((owner.ws.rttMs||120)*.5+65,65,220);
   for(const q of room.players){if(q.id===owner.id||!q.alive||q.pulledBy)continue;const qp=positionAt(q,queryAt),t=clamp(((qp.x-ox)*vx+(qp.z-oz)*vz)/l2,0,1),d=Math.hypot(qp.x-(ox+vx*t),qp.z-(oz+vz*t));if(d<1.12&&t<best){hit=q;best=t;}}
-  broadcast(room,{type:'projectileMove',id,position:{x:b.x,y:b.y??1.45,z:b.z}});
+  broadcast(room,{type:'projectileMove',id,position:{x:b.x,z:b.z}});
   if(hit){
    hit.hp=Math.max(0,hit.hp-18);owner.ult=clamp(owner.ult+18*.18,0,100);
    const killed=hit.hp<=0;
@@ -367,7 +367,7 @@ setInterval(()=>{
   const queryAt=now-clamp((owner.ws.rttMs||120)*.5+65,65,220);
   for(const q of room.players){if(q.id===b.ownerId||!q.alive)continue;const qp=positionAt(q,queryAt),t=clamp(((qp.x-ox)*vx+(qp.z-oz)*vz)/l2,0,1),d=Math.hypot(qp.x-(ox+vx*t),qp.z-(oz+vz*t));if(d<(b.radius||1.05)&&(b.hero!=='novarRock'||Math.abs((b.y??1.4)-1.15)<1.35)&&t<best){hit=q;best=t;}}
   const rangeEnd=!hit&&(b.hero==='novar'||b.hero==='novarRock')&&b.traveled>=(b.maxRange||24);
-  broadcast(room,{type:'projectileMove',id,position:{x:b.x,z:b.z}});
+  broadcast(room,{type:'projectileMove',id,position:{x:b.x,y:b.y??1.4,z:b.z}});
   if(hit&&hit.defensiveUntil>now){if(hit.hero==='genji')applyPeriodicDamage(room,hit,owner,25,now);broadcast(room,{type:'projectileHit',id,blocked:true,position:{x:b.x,z:b.z}});projectiles.delete(id);continue;}
   if(hit||rangeEnd){
    const center=hit?positionAt(hit,queryAt):{x:b.x,z:b.z},radius=b.blastRadius||0;
