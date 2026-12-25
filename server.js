@@ -124,7 +124,7 @@ wss.on('connection', ws => {
         else if(hero==='volt')addRadius({x:pos.x+dir.x*11,z:pos.z+dir.z*11},8.5,c.damage);
       }
       candidates.sort((x,y)=>x.score-y.score);
-      broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero});
+      broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
       const hits=candidates.slice(0,(m.action==='ult'&&['frost','titan','volt'].includes(hero))|| (m.action==='skill3'&&hero==='volt')?6:1);
       if(!hits.length){send(ws,{type:'combatResult',hit:false,ult:p.ult});return;}
       let totalDamage=0,killedAny=false;
