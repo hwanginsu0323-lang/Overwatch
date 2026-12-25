@@ -438,22 +438,22 @@ function updateViewModel(dt){
  const k=p<1?26:14;
  if(bladeG){if(gj){bladeG.visible=ultTime>0||shieldTime>0;if(shurikenG)shurikenG.visible=ultTime<=0&&shieldTime<=0;const draw=ease(1-Math.min(1,genjiDrawT/.82));const G={rx:0,ry:Math.sin(t*1.8)*.035,rz:Math.sin(t*1.8)*.018,px:.47,py:-.12,pz:-.76};if(castK==='genjiFlurry'&&castT>0){
  const q=1-THREE.MathUtils.clamp(castT/1.08,0,1);
- const wind=1-smooth01(.24,.49,q),cut=smooth01(.48,.7,q)*(1-smooth01(.82,.98,q)),follow=smooth01(.76,.94,q);
- // 마지막 일섬: 검을 오른쪽 어깨 뒤로 깊게 당겼다가 왼쪽 아래로 전신을 실어 크게 베고 회수한다.
- G.rx+=-.92*wind-.42*cut+.28*follow;
- G.ry+=-.48*wind+.62*cut-.12*follow;
- G.rz+=-1.18*wind+2.62*cut-.34*follow;
- G.px+=.48*wind-1.12*cut+.38*follow;
- G.py+=.2*wind-.32*cut+.08*follow;
- G.pz+=.26*wind-.72*cut+.3*follow;
- // 반대 팔은 균형을 잡고 함께 안쪽으로 당겨, 손목만 움직이는 느낌을 없앤다.
- Dg.rx+=-.22*wind+.5*cut-.12*follow;
- Dg.ry+=.32*wind-.48*cut+.1*follow;
- Dg.rz+=.72*wind-1.28*cut+.2*follow;
- Dg.px+=-.18*wind+.42*cut-.12*follow;
- Dg.py+=.12*wind-.16*cut;
- Dg.pz+=.08*wind-.28*cut;
- rx+=-.16*wind+.32*cut-.1*follow;ry+=.18*wind-.28*cut+.08*follow;rz+=-.08*wind+.16*cut;
+ const wind=1-smooth01(.12,.36,q),lift=smooth01(.28,.48,q)*(1-smooth01(.5,.66,q)),cut=smooth01(.56,.72,q)*(1-smooth01(.82,.98,q)),follow=smooth01(.8,.96,q);
+ // 마지막 베기: 먼저 검을 머리 위까지 확실히 치켜들어 짧게 멈춘 뒤, 전신을 실어 대각선 아래로 내리친다.
+ G.rx+=-.82*wind-1.18*lift-.48*cut+.3*follow;
+ G.ry+=-.42*wind-.18*lift+.72*cut-.14*follow;
+ G.rz+=-1.05*wind-1.05*lift+2.92*cut-.38*follow;
+ G.px+=.42*wind+.08*lift-1.18*cut+.42*follow;
+ G.py+=.16*wind+.42*lift-.48*cut+.1*follow;
+ G.pz+=.22*wind+.02*lift-.78*cut+.34*follow;
+ // 반대 팔도 위로 들어 올려 자세를 잡고, 베는 순간 몸통과 함께 반대 방향으로 당긴다.
+ Dg.rx+=-.18*wind-.42*lift+.58*cut-.14*follow;
+ Dg.ry+=.28*wind+.12*lift-.52*cut+.1*follow;
+ Dg.rz+=.62*wind+.48*lift-1.42*cut+.22*follow;
+ Dg.px+=-.16*wind-.08*lift+.46*cut-.14*follow;
+ Dg.py+=.1*wind+.2*lift-.2*cut;
+ Dg.pz+=.06*wind+.02*lift-.32*cut;
+ rx+=-.14*wind-.18*lift+.36*cut-.1*follow;ry+=.16*wind+.06*lift-.3*cut+.08*follow;rz+=-.06*wind+.08*lift+.18*cut;
 }G.rx+=(-.72)*(1-draw);G.ry+=(-.42)*(1-draw);G.rz+=(1.35)*(1-draw);G.py+=(-.34)*(1-draw);G.pz+=(.2)*(1-draw);if(p<1&&ultTime>0){
  const phase=genjiComboPhase,sign=phase===2?-1:1;
  // 검을 손목으로 휘두르듯 비트는 대신 어깨와 상체가 함께 회전하는 3단 동작
