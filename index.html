@@ -315,15 +315,22 @@ function makeViewModel(type){
   barrier.position.set(0,0,-1.15);barrier.visible=false;V.add(barrier);return;
  }
  if(type==='frog'){
-  const skin=M(0x287b48,.08,.5,0x123b20,.35),belly=M(0xb4c77a,.02,.62),lime=M(0x9bdf45,.12,.32,0x315b12,1.4);
+  const skin=M(0x398b55,.02,.58,0x173d25,.2),belly=M(0xc3d98a,.0,.68),lime=M(0x9bdf45,.08,.42,0x315b12,.7);
   const makeFrogHand=(x,side)=>{
-   const g=new THREE.Group();g.position.set(x,-.48,-.82);V.add(g);
-   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.48,5,10),skin);arm.rotation.z=side*-.18;arm.position.y=-.015;g.add(arm);
-   const cuff=new THREE.Mesh(new THREE.TorusGeometry(.15,.034,7,18),lime);cuff.position.y=.19;cuff.rotation.z=side*-.18;g.add(cuff);
-   const palm=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),skin);palm.scale.set(1,.62,.72);palm.position.set(0,-.3,-.04);g.add(palm);
+   const g=new THREE.Group();g.position.set(x,-.49,-.82);V.add(g);
+   // Smooth, compact forearm with a soft transition into the palm
+   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.145,.43,7,14),skin);
+   arm.rotation.z=side*-.13;arm.position.set(0,-.005,0);g.add(arm);
+   const wrist=new THREE.Mesh(new THREE.TorusGeometry(.139,.012,6,24),lime);
+   wrist.position.set(0,-.205,.005);wrist.rotation.z=side*-.13;g.add(wrist);
+   const palm=new THREE.Mesh(new THREE.SphereGeometry(.178,18,14),skin);
+   palm.scale.set(1,.78,.72);palm.position.set(0,-.285,-.045);g.add(palm);
+   // Three short, rounded webbed fingertips; no separate claw-like pads
    for(let k=-1;k<=1;k++){
-    const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.16,4,7),skin);finger.position.set(k*.105,-.39,-.12);finger.rotation.x=-.5;g.add(finger);
-    const pad=new THREE.Mesh(new THREE.SphereGeometry(.055,8,7),belly);pad.scale.set(1,.55,.65);pad.position.set(k*.105,-.49,-.18);g.add(pad);
+    const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.047,.105,6,10),skin);
+    finger.position.set(k*.092,-.385,-.105);finger.rotation.x=-.28;finger.rotation.z=-k*.12;g.add(finger);
+    const tip=new THREE.Mesh(new THREE.SphereGeometry(.047,12,10),belly);
+    tip.scale.set(1,.55,.65);tip.position.set(k*.092,-.445,-.132);g.add(tip);
    }
    return g;
   };
@@ -337,15 +344,6 @@ function makeViewModel(type){
   frogShieldRing.position.y=-.08;barrier.add(frogShieldRing);
   barrier.position.set(0,0,-1.12);barrier.visible=false;V.add(barrier);
   weapon=rightHand;return;
- }
- const suit=fr?M(0xdfeaf2,.55,.35):M(0x2b313b,.6,.4),plate=fr?M(0x9fb4c6,.85,.22):M(0x5a6372,.85,.3),dark=M(0x0f151e,.5,.4),metal=M(0xcfd9e3,.95,.15),
- glow=fr?M(0x5ad8ff,.2,.3,0x1aa6e6,2.2):M(0xff9a2e,.2,.3,0xc24a00,2.2),hue=(fr||type==='volt')?0x25cfff:0xffa13a;
- const rightArmParts=[],leftArmParts=[];
- for(const s of [-1,1]){
-  const parts=s>0?rightArmParts:leftArmParts;
-  let fa=box(V,.22,.62,.26,suit,s*.5,-.55,-.82);fa.rotation.z=s*-.2;parts.push(fa);
-  parts.push(cyl(V,.15,.17,.22,plate,s*.47,-.3,-.82,0,s*.2));parts.push(cyl(V,.16,.16,.04,glow,s*.46,-.22,-.82,0,s*.2));
-  let stripe=box(V,.06,.4,.02,glow,s*.58,-.55,-.7);stripe.rotation.z=s*-.2;parts.push(stripe);parts.push(sphere(V,.13,dark,s*.45,-.12,-.82));
  }
  bladeG=dagG=hamG=null;
  if(fr){
