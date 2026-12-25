@@ -13,6 +13,7 @@ const waiting = [];
 const rooms = new Map();
 let nextId = 1;
 const MAX_HP = 200;
+const projectiles = new Map();
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
 const send = (ws, data) => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(data)); };
 const broadcast = (room, data, except) => room.players.forEach(p => { if (p.ws !== except) send(p.ws, data); });
@@ -96,6 +97,15 @@ wss.on('connection', ws => {
       const now=Date.now();if(now-(p.lastAction[m.action]||0)<c.cd)return;
       if(m.action==='ult'&&p.ult<100)return;
       p.lastAction[m.action]=now;if(m.action==='ult')p.ult=0;
+      if(m.action==='attack'&&hero==='genji'&&!m.ultActive){
+        const id=Math.random().toString(36).slice(2,10);
+        const projectile={id,roomId:room.id,ownerId:p.id,team:p.team,x:pos.x+dir.x*.9,z:pos.z+dir.z*.9,dx:dir.x,dz:dir.z,damage:35,expires:now+2300,lastAt:now};
+        projectiles.set(id,projectile);
+        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
+        broadcast(room,{type:'projectile',id,ownerId:p.id,team:p.team,hero:'genji',position:{x:projectile.x,z:projectile.z},direction:dir});
+        send(ws,{type:'combatResult',hit:false,ult:p.ult});
+        return;
+      }
       const a={x:pos.x,z:pos.z},b={x:pos.x+dir.x,z:pos.z+dir.z};
       const enemies=room.players.filter(q=>q.team!==p.team&&q.alive);
       let candidates=[];
@@ -143,5 +153,24 @@ wss.on('connection', ws => {
   ws.on('close', () => leave(ws));
   ws.on('error', () => leave(ws));
 });
+setInterval(()=>{
+ const now=Date.now();
+ for(const [id,b] of projectiles){
+  const room=rooms.get(b.roomId),owner=room?.players.find(p=>p.id===b.ownerId);
+  if(!room||!owner||!owner.alive||now>b.expires){projectiles.delete(id);continue;}
+  const dt=Math.min(.08,Math.max(.005,(now-b.lastAt)/1000));b.lastAt=now;
+  const ox=b.x,oz=b.z;b.x+=b.dx*42*dt;b.z+=b.dz*42*dt;
+  const vx=b.x-ox,vz=b.z-oz,l2=vx*vx+vz*vz||.001;
+  let hit=null,best=Infinity;
+  for(const q of room.players){if(q.team===b.team||!q.alive)continue;const t=clamp(((q.position.x-ox)*vx+(q.position.z-oz)*vz)/l2,0,1),d=Math.hypot(q.position.x-(ox+vx*t),q.position.z-(oz+vz*t));if(d<1.05&&t<best){hit=q;best=t;}}
+  broadcast(room,{type:'projectileMove',id,position:{x:b.x,z:b.z}});
+  if(hit){hit.hp=Math.max(0,hit.hp-b.damage);owner.ult=clamp(owner.ult+b.damage*.18,0,100);const killed=hit.hp<=0;if(killed){hit.alive=false;hit.deaths++;owner.kills++;owner.ult=clamp(owner.ult+18,0,100);hit.respawnAt=now+3500;}
+   broadcast(room,{type:'projectileHit',id,position:{x:b.x,z:b.z},attackerId:owner.id,targetId:hit.id,damage:b.damage,hp:hit.hp,killed,attackerUlt:owner.ult});
+   broadcast(room,{type:'hit',attackerId:owner.id,targetId:hit.id,damage:b.damage,hp:hit.hp,killed,attackerUlt:owner.ult,targetTeam:hit.team,attackerTeam:owner.team});
+   if(killed)broadcast(room,{type:'kill',attackerId:owner.id,targetId:hit.id,attackerHero:owner.hero,targetHero:hit.hero,attackerTeam:owner.team,targetTeam:hit.team});
+   broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});send(owner.ws,{type:'combatResult',hit:true,damage:b.damage,killed,ult:owner.ult});projectiles.delete(id);
+  }
+ }
+},30);
 setInterval(()=>{const now=Date.now();for(const room of rooms.values())for(const p of room.players)if(!p.alive&&p.respawnAt<=now){p.hp=maxHpFor(p.hero);p.alive=true;p.position={x:0,z:p.team===0?7:-7};p.yaw=p.team===0?0:Math.PI;p.ult=0;broadcast(room,{type:'respawn',playerId:p.id,team:p.team,position:p.position,hp:p.hp,maxHp:maxHpFor(p.hero)});broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});}},250);
 console.log(`HERO STRIKE 3D authoritative 3v3 server listening on ${PORT}`);
