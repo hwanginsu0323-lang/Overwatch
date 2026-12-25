@@ -709,7 +709,7 @@ function connectOnline(){
   if(m.type==='hookMove')moveNetHook(m);
   if(m.type==='hookDone')removeNetHook(m);
   if(m.type==='projectileMove')moveNetProjectile(m);
-  if(m.type==='projectileHit')removeNetProjectile(m);
+  if(m.type==='projectileHit'){if(m.exploded&&m.position){const p=new THREE.Vector3(m.position.x,1.15,m.position.z);spawnBurst(p,0xa66bff,34,5.8);spawnBurst(p,0xe5d5ff,16,3.5);ring(p.clone().setY(.06),0x9b55ff,.3,8.2,.38);ring(p,0xdcc4ff,.15,5.8,.28,true);shake=Math.max(shake,.2);}removeNetProjectile(m);}
   if(m.type==='hit'){applyNetHit(m)}
   if(m.type==='heal'&&m.playerId===netPlayerId){hp=Math.min(250,Number(m.hp)||hp);spawnBurst(player.position.clone().add(new THREE.Vector3(0,1,0)),0xbaff62,7,1.5);}
   if(m.type==='kill'){if(m.attackerId===netPlayerId&&m.resetSkill1&&chosen==='genji'){skillCd[0]=0;toast('처치 성공 · 질풍참 초기화!');}showKillFeed(m)}
