@@ -144,10 +144,31 @@ function cyl(p,rt,rb,h,mat,x,y,z,rx=0,rz=0){let o=new THREE.Mesh(new THREE.Cylin
 function makeHero(type,addToScene=true){
  let g=new THREE.Group();if(addToScene)scene.add(g);
  if(type==='frog'){
-  const skin=new THREE.MeshStandardMaterial({color:0x287b48,roughness:.52}),belly=new THREE.MeshStandardMaterial({color:0xb4c77a}),lime=new THREE.MeshStandardMaterial({color:0x9bdf45,emissive:0x315b12,emissiveIntensity:1.2}),eye=new THREE.MeshStandardMaterial({color:0xf4efc5}),pupil=new THREE.MeshStandardMaterial({color:0x111b13});
-  const body=sphere(g,.58,skin,0,1.2,0);body.scale.set(1,.9,.75);const head=sphere(g,.56,skin,0,2,-.12);head.scale.set(1.12,.8,.92);sphere(g,.43,belly,0,1.12,-.4).scale.set(1,.8,.4);sphere(g,.4,belly,0,1.8,-.46).scale.set(1,.3,.25);
-  for(const side of [-1,1]){sphere(g,.2,skin,side*.33,2.42,-.12);sphere(g,.19,eye,side*.34,2.48,-.23);sphere(g,.09,pupil,side*.34,2.49,-.4);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.5,5,10),skin);arm.position.set(side*.64,1.35,0);arm.rotation.z=side*-.25;g.add(arm);const thigh=sphere(g,.31,skin,side*.38,.55,.05);thigh.scale.set(1.15,.8,1.2);const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.32,4,8),skin);shin.position.set(side*.42,.24,-.08);g.add(shin);const foot=sphere(g,.26,skin,side*.48,.1,-.32);foot.scale.set(1.25,.48,1.35);for(let j=-1;j<=1;j++)sphere(g,.07,belly,side*.48+j*.14,.08,-.52);sphere(g,.12,lime,side*.47,1.62,-.22)}
-  for(let i=0;i<5;i++)sphere(g,.12,lime,(i-2)*.19,2.48,.23).scale.set(1,.55,1.2);const mouth=new THREE.Mesh(new THREE.TorusGeometry(.27,.025,6,24,Math.PI),pupil);mouth.position.set(0,1.9,-.57);mouth.rotation.z=Math.PI;g.add(mouth);return g;
+  const skin=new THREE.MeshStandardMaterial({color:0x247b45,roughness:.46}),deep=new THREE.MeshStandardMaterial({color:0x123c2b,roughness:.62}),belly=new THREE.MeshStandardMaterial({color:0xc5d78a,roughness:.7}),lime=new THREE.MeshStandardMaterial({color:0xb6f34b,emissive:0x426d12,emissiveIntensity:1.15}),eye=new THREE.MeshStandardMaterial({color:0xf4f0cf}),pupil=new THREE.MeshStandardMaterial({color:0x101b13}),claw=new THREE.MeshStandardMaterial({color:0x9abf55,roughness:.34});
+  // 넓은 웅크린 양서류 체형: 갑옷판 대신 매끈한 피부와 큰 뒷다리 실루엣
+  const torso=sphere(g,.66,skin,0,1.18,.02);torso.scale.set(1.05,.82,.9);
+  const chest=sphere(g,.49,belly,0,1.25,-.48);chest.scale.set(1,.78,.28);
+  const head=sphere(g,.63,skin,0,2.02,-.18);head.scale.set(1.18,.72,.94);
+  const jaw=sphere(g,.46,deep,0,1.76,-.52);jaw.scale.set(1,.22,.35);
+  const throat=sphere(g,.35,belly,0,1.73,-.63);throat.scale.set(1,.18,.22);
+  for(const side of [-1,1]){
+   const eyeStem=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.22,4,8),skin);eyeStem.position.set(side*.39,2.43,-.14);eyeStem.rotation.z=side*-.18;g.add(eyeStem);
+   sphere(g,.205,skin,side*.4,2.56,-.15);sphere(g,.155,eye,side*.405,2.58,-.285);sphere(g,.073,pupil,side*.405,2.58,-.414);sphere(g,.027,eye,side*.43,2.63,-.47);
+   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.42,5,10),skin);arm.position.set(side*.72,1.34,-.04);arm.rotation.z=side*-.5;g.add(arm);
+   const fore=sphere(g,.2,deep,side*.83,1.05,-.2);fore.scale.set(.82,1.25,.78);
+   const palm=sphere(g,.22,skin,side*.88,.91,-.35);palm.scale.set(1.25,.48,1.1);
+   for(let j=-1;j<=1;j++){const toe=new THREE.Mesh(new THREE.ConeGeometry(.075,.23,7),claw);toe.position.set(side*.88+j*.15,.84,-.52);toe.rotation.x=-Math.PI/2;toe.rotation.z=j*.22;g.add(toe)}
+   const thigh=sphere(g,.39,skin,side*.48,.59,.12);thigh.scale.set(1.28,.82,1.35);
+   const calf=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.34,5,9),deep);calf.position.set(side*.51,.28,.04);calf.rotation.z=side*.12;g.add(calf);
+   const foot=sphere(g,.32,skin,side*.55,.1,-.22);foot.scale.set(1.38,.42,1.5);
+   for(let j=-1;j<=1;j++){const web=sphere(g,.085,belly,side*.55+j*.18,.07,-.43);web.scale.set(1,.45,1.3)}
+   sphere(g,.105,lime,side*.54,1.45,-.3);
+  }
+  // 머리 뒤쪽의 독특한 독샘 혹과 등 중앙의 발광 늪 무늬
+  for(let i=0;i<3;i++){const gland=sphere(g,.16-i*.018,deep,(i-1)*.27,2.28,.48);gland.scale.set(1,.7,1.1);const glowSpot=sphere(g,.075,lime,(i-1)*.27,2.29,.56);glowSpot.scale.set(1,.7,.35)}
+  for(let i=0;i<5;i++){const spot=sphere(g,.105,lime,(i-2)*.22,1.54,.47);spot.scale.set(1,.65,.35)}
+  const mouth=new THREE.Mesh(new THREE.TorusGeometry(.32,.035,7,28,Math.PI),deep);mouth.position.set(0,1.91,-.64);mouth.rotation.z=Math.PI;g.add(mouth);
+  return g;
  }
  if(type==='volt'){
   const armor=new THREE.MeshStandardMaterial({color:0x17283b,metalness:.82,roughness:.24}),white=new THREE.MeshStandardMaterial({color:0xd8e8f4,metalness:.78,roughness:.22}),cyan=new THREE.MeshStandardMaterial({color:0x25cfff,emissive:0x087eae,emissiveIntensity:2.2}),dark=new THREE.MeshStandardMaterial({color:0x091522,metalness:.55,roughness:.3});
@@ -294,7 +315,14 @@ function makeViewModel(type){
    return g;
   };
   const rightHand=makeFrogHand(.49,1);makeFrogHand(-.48,-1);
-  bladeG=dagG=hamG=shurikenG=null;barrier=new THREE.Group();barrier.visible=false;V.add(barrier);
+  bladeG=dagG=hamG=shurikenG=null;
+  barrier=new THREE.Group();
+  const frogShieldMat=new THREE.MeshBasicMaterial({color:0x9bdf45,wireframe:true,transparent:true,opacity:.2,depthWrite:false});
+  const frogShield=new THREE.Mesh(new THREE.SphereGeometry(.78,18,14),frogShieldMat);
+  barrier.add(frogShield);
+  const frogShieldRing=new THREE.Mesh(new THREE.TorusGeometry(.72,.025,7,32),new THREE.MeshBasicMaterial({color:0xd5ff70,transparent:true,opacity:.85}));
+  frogShieldRing.position.y=-.08;barrier.add(frogShieldRing);
+  barrier.position.set(0,0,-1.12);barrier.visible=false;V.add(barrier);
   weapon=rightHand;return;
  }
  const suit=fr?M(0xdfeaf2,.55,.35):M(0x2b313b,.6,.4),plate=fr?M(0x9fb4c6,.85,.22):M(0x5a6372,.85,.3),dark=M(0x0f151e,.5,.4),metal=M(0xcfd9e3,.95,.15),
