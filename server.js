@@ -109,7 +109,7 @@ wss.on('connection', ws => {
         broadcast(room,{type:'state',playerId:p.id,team:p.team,position:p.position,yaw:p.yaw,hero:p.hero,hp:p.hp,ult:p.ult,alive:p.alive},ws);
         return;
       }
-      if(p.novarLiftUntil&&p.novarLiftUntil>now){const elapsed=now-p.novarLiftStart,t=elapsed/1500,liftY=t<.28?4.2*t/.28:t<.58?4.2:4.2*(1-(t-.58)/.42);broadcast(room,{type:'state',playerId:p.id,team:p.team,position:p.position,yaw:p.yaw,hero:p.hero,hp:p.hp,ult:p.ult,alive:p.alive,liftY},ws);return;}else if(p.novarLiftUntil){p.novarLiftUntil=0;p.novarLiftStart=0;}
+      if(p.novarLiftUntil&&p.novarLiftUntil>now){const duration=p.novarLiftDuration||1500,elapsed=now-p.novarLiftStart,t=elapsed/duration,liftHeight=duration>1500?4.8:4.2,liftY=t<.28?liftHeight*t/.28:t<.58?liftHeight:liftHeight*(1-(t-.58)/.42);broadcast(room,{type:'state',playerId:p.id,team:p.team,position:p.position,yaw:p.yaw,hero:p.hero,hp:p.hp,ult:p.ult,alive:p.alive,liftY},ws);return;}else if(p.novarLiftUntil){p.novarLiftUntil=0;p.novarLiftStart=0;}
 
       const maxStep=65*dt+1.5;
       const dx=clamp(x,-38,38)-p.position.x,dz=clamp(z,-38,38)-p.position.z,dist=Math.hypot(dx,dz);
@@ -132,7 +132,7 @@ wss.on('connection', ws => {
         skill1:{damage:hero==='genji'?65:hero==='frost'?40:hero==='titan'?45:hero==='novar'?28:0,cd:{frost:5500,titan:7500,genji:8000,volt:6000,novar:8500}[hero]||6000},
         skill2:{damage:0,cd:{frost:8000,titan:8000,genji:8500,volt:9000}[hero]||8000},
         skill3:{damage:hero==='genji'?58:hero==='frost'?48:hero==='titan'?35:hero==='volt'?40:0,cd:{frost:7000,titan:7000,genji:7500,volt:8000}[hero]||7000},
-        ult:{damage:hero==='frost'?65:hero==='titan'?78:hero==='volt'?95:0,cd:{frost:18000,titan:20000,genji:18000,volt:18000}[hero]||18000}
+        ult:{damage:hero==='novar'?65:hero==='frost'?65:hero==='titan'?78:hero==='volt'?95:0,cd:{novar:18000,frost:18000,titan:20000,genji:18000,volt:18000}[hero]||18000}
       }[m.action];
       if(!c)return;
       const now=performance.now();p.voltNodes=(p.voltNodes||[]).filter(n=>n.expires>now);
@@ -141,6 +141,20 @@ wss.on('connection', ws => {
       if(m.action==='ult'&&p.ult<100)return;
       p.lastAction[m.action]=now;if(m.action==='ult')p.ult=0;
       if(m.action==='ult'&&hero==='frog'){p.frogRegenUntil=now+3200;p.frogRegenNextTick=now+250;}
+      if(m.action==='ult'&&hero==='novar'){
+        const radius=12.5,lagMs=clamp((ws.rttMs||120)*.5+65,65,220);let totalDamage=0;
+        for(const target of room.players){if(target.id===p.id||!target.alive)continue;const qpos=positionAt(target,now-lagMs),dist=Math.hypot(qpos.x-pos.x,qpos.z-pos.z);if(dist>radius||target.defensiveUntil>now)continue;
+          target.hp=Math.max(0,target.hp-65);totalDamage+=65;target.novarLiftStart=now;target.novarLiftUntil=now+2200;target.novarLiftDuration=2200;
+          const killed=target.hp<=0;if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;target.novarLiftUntil=0;}
+          broadcast(room,{type:'novarUltLift',targetId:target.id,ownerId:p.id,position:target.position,duration:2200});
+          broadcast(room,{type:'hit',attackerId:p.id,targetId:target.id,damage:65,hp:target.hp,killed,attackerUlt:p.ult,targetTeam:target.team,attackerTeam:p.team});
+          if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:target.id,attackerHero:p.hero,targetHero:target.hero,attackerTeam:p.team,targetTeam:target.team});
+        }
+        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
+        broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});
+        send(ws,{type:'combatResult',hit:totalDamage>0,damage:totalDamage,ult:p.ult});return;
+      }
+
       if(m.action==='skill2'&&hero==='novar'){
         const right={x:dir.z,z:-dir.x};
         for(let i=0;i<3;i++){const id=Math.random().toString(36).slice(2,10),startAt=now+620+i*220,offset=(i-1)*.48;projectiles.set(id,{id,roomId:room.id,ownerId:p.id,team:p.team,x:pos.x+dir.x*1.1+right.x*offset,z:pos.z+dir.z*1.1+right.z*offset,dx:dir.x,dz:dir.z,damage:i===2?48:32,splashDamage:0,blastRadius:1.35,speed:31,maxRange:30,radius:1.05,expires:now+3900,lastAt:startAt,traveled:0,startAt,active:false,hero:'novarRock'});}
