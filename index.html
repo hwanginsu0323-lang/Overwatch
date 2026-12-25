@@ -1,3 +1,4 @@
+<!-- KROX-SKILL3-BUILD-20261225-BURROW -->
 <!doctype html>
 <html lang="ko">
 <head>
@@ -1637,7 +1638,7 @@ function skill3(){if(!running||skillCd[2]>0||dash)return;sendNetEvent("skill3",{
   castT=.62;castK='burrow';shake=.28;fovP=7;
   ring(from.clone().setY(.07),0x9bdf45,.3,3.8,.32,true);
   spawnBurst(from.clone().add(new THREE.Vector3(0,.12,0)),0x7edb55,20,3.8);
-  toast('잠복 사냥!');sfx(82,.3,'sawtooth',.16,.55);return
+  toast('잠복 사냥 발동!');sfx(82,.3,'sawtooth',.16,.55);return
  }
  if(chosen==='volt'){fireVoltOrb();return}
  if(chosen==='genji'){genjiPhantomFlurry();return}
