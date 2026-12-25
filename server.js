@@ -383,6 +383,12 @@ setInterval(()=>{
    for(const q of room.players){if(q.id===owner.id||!q.alive)continue;const qp=positionAt(q,queryAt),d=Math.hypot(qp.x-center.x,qp.z-center.z);if(q!==hit&&(!radius||d>radius))continue;if(q.defensiveUntil>now)continue;
     const damage=q===hit?b.damage:(b.splashDamage??Math.round(b.damage*.6));
     q.hp=Math.max(0,q.hp-damage);totalDamage+=damage;hitCount++;owner.ult=clamp(owner.ult+damage*.18,0,100);
+    if(b.hero==='novarRock'&&damage>0){
+     const kx=qp.x-center.x,kz=qp.z-center.z,kl=Math.hypot(kx,kz)||1;
+     const push=q===hit?.48:.2;
+     q.position.x=clamp(q.position.x+kx/kl*push,-38,38);q.position.z=clamp(q.position.z+kz/kl*push,-38,38);recordPosition(q,now);
+     send(q.ws,{type:'pullState',position:q.position,yaw:q.yaw,knockback:true});
+    }
     const killed=q.hp<=0;if(killed){q.alive=false;q.deaths++;owner.kills++;owner.ult=clamp(owner.ult+18,0,100);q.respawnAt=now+3500;if(owner.hero==='genji')delete owner.lastAction.skill1;killedAny=true;}
     broadcast(room,{type:'hit',attackerId:owner.id,targetId:q.id,damage,hp:q.hp,killed,attackerUlt:owner.ult,targetTeam:q.team,attackerTeam:owner.team});
     if(killed)broadcast(room,{type:'kill',attackerId:owner.id,targetId:q.id,attackerHero:owner.hero,targetHero:q.hero,attackerTeam:owner.team,targetTeam:q.team,resetSkill1:owner.hero==='genji'});
