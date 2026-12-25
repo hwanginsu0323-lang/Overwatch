@@ -782,30 +782,62 @@ function titanGroundSlam(origin,dir){
  for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.RingGeometry(1.1+i*.48,1.22+i*.48,64),new THREE.MeshBasicMaterial({color:i===1?0xff4b20:0xffbd61,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.12+i*.035;charge.add(m)}
  const core=new THREE.Mesh(new THREE.SphereGeometry(.42,16,12),new THREE.MeshBasicMaterial({color:0xff7a32,transparent:true,opacity:.8}));core.position.set(0,.65,0);charge.add(core);
  fx.push({mesh:charge,vel:new THREE.Vector3(),life:.72,max:.72,expand:false,noGravity:true,update:(f,dt)=>{f.mesh.rotation.y+=dt*2.8;f.mesh.children.forEach((o,i)=>{if(i<3){o.scale.setScalar(1+Math.sin((.72-f.life)*12+i)*.12);o.material.opacity=.9*f.life/f.max}});f.mesh.position.y=.1+Math.sin((.72-f.life)*9)*.18}});
- // 정면 지면 한 덩어리가 거대한 암반 판처럼 통째로 융기한다.
- const slab=new THREE.Group();slab.position.copy(c).addScaledVector(d,9.1);slab.rotation.y=Math.atan2(d.x,d.z);scene.add(slab);
- const rockMat=new THREE.MeshStandardMaterial({color:0x51443b,roughness:.94}),edgeMat=new THREE.MeshStandardMaterial({color:0x80604a,roughness:.88}),glowMat=new THREE.MeshBasicMaterial({color:0xff5a24,transparent:true,opacity:.95});
- const plate=new THREE.Mesh(new THREE.BoxGeometry(5.8,1.25,14.8),rockMat);plate.position.set(0,0,-.2);plate.castShadow=true;plate.receiveShadow=true;slab.add(plate);
- const cap=new THREE.Mesh(new THREE.BoxGeometry(5.45,.16,14.35),new THREE.MeshStandardMaterial({color:0x77604c,roughness:1}));cap.position.set(0,.7,-.2);cap.receiveShadow=true;slab.add(cap);
- for(let j=-2;j<=2;j++){const line=new THREE.Mesh(new THREE.BoxGeometry(.055,.025,12.9-Math.abs(j)*1.2),glowMat);line.position.set(j*.92,.795,-.2+(j%2)*.35);line.rotation.y=j%2?-.12:.1;slab.add(line);for(let k=0;k<4;k++){const branch=new THREE.Mesh(new THREE.BoxGeometry(.045,.026,1.8),glowMat);branch.position.set(j*.92+(k%2?-.35:.35),.8,-5.2+k*3.1);branch.rotation.y=k%2?-.65:.65;slab.add(branch)}}
- for(let i=0;i<18;i++){const chunk=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+Math.random()*.55,0),i%2?edgeMat:rockMat);chunk.position.set((Math.random()-.5)*6.4,.25+Math.random()*.45,(Math.random()-.5)*14.2);chunk.rotation.set(Math.random()*2,Math.random()*2,Math.random()*2);chunk.castShadow=true;slab.add(chunk)}
- fx.push({mesh:slab,vel:new THREE.Vector3(),life:2.35,max:2.35,expand:false,noGravity:true,burstDone:false,update:(f,dt)=>{const age=2.35-f.life,rise=Math.min(1,age/.48),fall=age<.82?1:Math.max(0,1-(age-.82)/.48);f.mesh.position.y=3.15*rise*fall;f.mesh.rotation.x=age>1.05?Math.min(.16,(age-1.05)*.34):0;f.mesh.children.forEach(o=>{if(o.material===glowMat)o.material.opacity=Math.max(0,1-Math.max(0,age-1.05)/.65)});if(age>=.82&&!f.burstDone){f.burstDone=true;const p=c.clone().addScaledVector(d,9.1);spawnBurst(p.clone().setY(1.2),0xffa34c,90,10);debris(p,48,0xffa13a,9);ring(p.clone().setY(.08),0xffe0a0,.5,12,.65,true);ring(p.clone().setY(.1),0xff5528,1.1,17,.8,true);flash('#fff0cf');shake=Math.max(shake,2.9);fovP=Math.max(fovP,18);hitstop=Math.max(hitstop,.12);sfx(48,.8,'sawtooth',.42,.28);setTimeout(()=>sfx(170,.3,'triangle',.22,.6),90)}}});
- // 암반 판이 솟기 전, 마그마 균열과 파편이 정면으로 빠르게 번진다.
- for(let i=0;i<11;i++){const dist=1.5+i*1.45;setTimeout(()=>{if(!running||chosen!=='titan'||!scene)return;const p=c.clone().addScaledVector(d,dist);cracks(p,2.2,0xff642e);spawnBurst(p.clone().setY(.2),0xff8a3c,15,4.2);for(let k=-1;k<=1;k+=2){
-  const q=p.clone().addScaledVector(side,k*2.2),cluster=new THREE.Group();cluster.position.copy(q);scene.add(cluster);
-  const stoneMat=new THREE.MeshStandardMaterial({color:0x77604a,roughness:.96}),litMat=new THREE.MeshBasicMaterial({color:0xff7135,transparent:true,opacity:.85});
+ // 정면 지면이 한 덩어리로 튀지 않고, 암반 마루가 앞쪽부터 순서대로 부드럽게 솟는다.
+ const ridge=new THREE.Group();scene.add(ridge);
+ ridge.position.copy(c);ridge.rotation.y=Math.atan2(d.x,d.z);
+ const rockMat=new THREE.MeshStandardMaterial({color:0x51443b,roughness:.96});
+ const edgeMat=new THREE.MeshStandardMaterial({color:0x80604a,roughness:.9});
+ const glowMat=new THREE.MeshBasicMaterial({color:0xff642e,transparent:true,opacity:.9});
+ const segments=[];
+ for(let i=0;i<11;i++){
+  const piece=new THREE.Group();piece.position.set(0,0,-2.6-i*1.42);ridge.add(piece);
+  const w=5.65-(i%3)*.12,dep=1.72;
+  const base=new THREE.Mesh(new THREE.BoxGeometry(w,.82,dep),rockMat);
+  base.position.y=-.22;base.castShadow=true;base.receiveShadow=true;piece.add(base);
+  const top=new THREE.Mesh(new THREE.BoxGeometry(w*.94,.18,dep*.9),edgeMat);
+  top.position.set((i%2?-.08:.08),.24,0);top.rotation.z=(i%2?-.025:.025);top.castShadow=true;piece.add(top);
   for(let n=0;n<3;n++){
-   // 날카로운 가시 대신 넓고 두꺼운 부서진 암반 덩어리
-   const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),stoneMat);
-   rock.scale.set(.72+Math.random()*.42,.48+Math.random()*.35,.38+Math.random()*.28);
-   rock.position.set((n-1)*.62,.12,(Math.random()-.5)*.65);
-   rock.rotation.set(Math.random()*.45,(Math.random()-.5)*.8,(Math.random()-.5)*.7);
-   rock.castShadow=true;cluster.add(rock);
-   const seam=new THREE.Mesh(new THREE.BoxGeometry(.035,.025,.5),litMat);
-   seam.position.set(rock.position.x,rock.position.y+.42,rock.position.z);seam.rotation.z=rock.rotation.z;cluster.add(seam);
+   const chunk=new THREE.Mesh(new THREE.DodecahedronGeometry(.32+Math.random()*.2,0),n%2?edgeMat:rockMat);
+   chunk.scale.set(1.35,.48,.8);chunk.position.set((Math.random()-.5)*w*.78,.28,(Math.random()-.5)*dep*.7);
+   chunk.rotation.set(Math.random()*.18,Math.random()*Math.PI,Math.random()*.12);chunk.castShadow=true;piece.add(chunk);
   }
-  fx.push({mesh:cluster,vel:new THREE.Vector3(),life:.72,max:.72,expand:false,noGravity:true,update:(f,dt)=>{const age=.72-f.life;f.mesh.position.y=1.05*Math.min(1,age/.16)*(age<.34?1:Math.max(0,1-(age-.34)/.38));f.mesh.rotation.z=k*.08;f.mesh.children.forEach(o=>{if(o.material===litMat)o.material.opacity=.85*Math.max(0,1-age/.55)})}});
- }if(i%2===0)ring(p.clone().setY(.06),0xffa04a,.15,2.8,.35,true)},i*42)}
+  const seam=new THREE.Mesh(new THREE.BoxGeometry(.045,.025,dep*.72),glowMat);
+  seam.position.set((i%2?-.42:.42),.34,0);seam.rotation.y=(i%2?.18:-.18);piece.add(seam);
+  // 각 암반은 순번에 맞춰 상승하고, 잠시 버틴 뒤 다음 암반을 따라 내려간다.
+  segments.push({piece,index:i,delay:i*.085});
+ }
+ fx.push({mesh:ridge,vel:new THREE.Vector3(),life:2.85,max:2.85,expand:false,noGravity:true,burstDone:false,update:(f,dt)=>{
+  const age=2.85-f.life;
+  const ease=t=>{t=THREE.MathUtils.clamp(t,0,1);return t*t*(3-2*t)};
+  segments.forEach(({piece,index,delay})=>{
+   const local=age-delay;
+   const up=ease(local/.48);
+   const down=1-ease((local-1.02)/.48);
+   piece.position.y=1.72*up*down;
+   piece.rotation.x=Math.sin(Math.max(0,local)*2.4)*.012*up;
+  });
+  if(age>1.72&&!f.burstDone){
+   f.burstDone=true;
+   const p=c.clone().addScaledVector(d,10);
+   spawnBurst(p.clone().setY(1),0xffa34c,90,10);
+   debris(p,48,0xffa13a,9);
+   ring(p.clone().setY(.08),0xffe0a0,.5,12,.65,true);
+   ring(p.clone().setY(.1),0xff5528,1.1,17,.8,true);
+   flash('#fff0cf');shake=Math.max(shake,2.9);fovP=Math.max(fovP,18);hitstop=Math.max(hitstop,.12);
+   sfx(48,.8,'sawtooth',.42,.28);setTimeout(()=>sfx(170,.3,'triangle',.22,.6),90);
+  }
+ }});
+ // 융기 파동에 맞춰 균열과 작은 불씨가 앞쪽으로 차례로 번진다.
+ for(let i=0;i<11;i++){
+  const dist=2.6+i*1.42;
+  setTimeout(()=>{
+   if(!running||chosen!=='titan'||!scene)return;
+   const p=c.clone().addScaledVector(d,dist);
+   cracks(p,2.0,0xff642e);
+   spawnBurst(p.clone().setY(.18),0xff8a3c,9,2.8);
+   if(i%2===0)ring(p.clone().setY(.06),0xffa04a,.15,2.2,.32,true);
+  },i*85);
+ }
  debris(c,34,0xffa13a,7.5);spawnBurst(c.clone().setY(.35),0xffd18a,70,8.5);flash('#fff0cf');fovP=Math.max(fovP,20);shake=Math.max(shake,hitCount?3:2.3);hitstop=Math.max(hitstop,.18);slowT=Math.max(slowT,.28);
  banner('지각 융기');toast(hitCount?'지각 융기! '+hitCount+'명 제압':'지각 융기!');sfx(42,.9,'sawtooth',.42,.28);setTimeout(()=>sfx(125,.34,'triangle',.2,.7),100);
 }
