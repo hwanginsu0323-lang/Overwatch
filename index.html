@@ -1230,13 +1230,23 @@ function genjiPhantomFlurry(){
    hitBot(t,42,P,1.8,.4,.42);hits++;const impact=t.position.clone().add(new THREE.Vector3(0,1.1,0));
    spawnBurst(impact,0xcaffdf,34,6);ring(impact.clone().setY(.08),0x70ffb1,.25,3.8,.42);
   }}
+  // 카메라 바로 앞을 가르는 두 줄의 거대한 검광: 실제 1인칭 참격처럼 화면을 가로지른다.
   for(let k=0;k<2;k++){
-   const slash=new THREE.Mesh(new THREE.PlaneGeometry(3.8,.22),mat(k?0xeafff5:0x65ffb2,.98));
-   slash.position.copy(center);slash.rotation.set(0,yaw,k===0?.72:-.72);slash.scale.set(.15,1,1);scene.add(slash);
-   fx.push({mesh:slash,life:.3,max:.3,expand:true,grow:5});
+   const slash=new THREE.Mesh(new THREE.TorusGeometry(1.18,.075,10,72,Math.PI*1.32),mat(k?0xeafff5:0x65ffb2,.98));
+   slash.position.set(k?-.02:.04,k?-.02:.02,-1.48);
+   slash.rotation.set(.08,k?-.34:.34,k===0?-.92:.92);
+   slash.scale.set(1.9,1.38,1);camera.add(slash);
+   fx.push({mesh:slash,life:.34,max:.34,expand:true,grow:2.2});
+   const core=new THREE.Mesh(new THREE.PlaneGeometry(2.8,.035),mat(0xffffff,.98));
+   core.position.copy(slash.position);core.rotation.copy(slash.rotation);core.position.z-=.035;camera.add(core);
+   fx.push({mesh:core,life:.19,max:.19,expand:true,grow:1.8});
   }
-  ring(P.clone().setY(.08),0x8dffc2,.35,5.4,.4);spawnBurst(center,0xbaffd5,42,7);
-  toast(hits?'잔영 난무 적중!':'잔영 난무!');shake=Math.max(shake,hits?.62:.32);hitstop=Math.max(hitstop,hits?.09:.04);fovP=Math.max(fovP,7);sfx(430,.3,'sawtooth',.18,2.5);
+  // 참격 직후 녹색 섬광과 짧은 충격파
+  flash('#baffd5');ring(P.clone().setY(.08),0x8dffc2,.35,6.2,.42);spawnBurst(center,0xbaffd5,48,8);
+  const shock=new THREE.Mesh(new THREE.RingGeometry(.25,.42,64),mat(0x8dffc2,.9));
+  shock.position.copy(P).addScaledVector(f,.8);shock.position.y=.12;shock.rotation.x=-Math.PI/2;scene.add(shock);
+  fx.push({mesh:shock,life:.42,max:.42,expand:true,grow:5.5});
+  toast(hits?'잔영 난무 적중!':'잔영 난무!');shake=Math.max(shake,hits?.72:.4);hitstop=Math.max(hitstop,hits?.11:.05);fovP=Math.max(fovP,9);sfx(360,.34,'sawtooth',.2,2.8);
  },570);
 }
 function skill3(){if(!running||skillCd[2]>0||dash)return;sendNetEvent("skill3",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)},nodes:chosen==="volt"?voltNodes.map(n=>({x:n.pos.x,z:n.pos.z})):[]});skillCd[2]=chosen==='genji'?7.5:chosen==='volt'?8:7;
