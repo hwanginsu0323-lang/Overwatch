@@ -1463,17 +1463,31 @@ function fireDrakeFlame(){
  const right=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
  const origin=camera.position.clone().addScaledVector(dir,1.05).addScaledVector(right,.32).add(new THREE.Vector3(0,-.12,0));
  const g=new THREE.Group();
- // 매끈한 용염탄: 밝은 핵과 뒤로 길게 흐르는 푸른 불꽃
- const core=new THREE.Mesh(new THREE.SphereGeometry(.25,24,18),new THREE.MeshBasicMaterial({color:0xf4ffff}));
- core.scale.set(1,1,1.28);g.add(core);
- const shell=new THREE.Mesh(new THREE.SphereGeometry(.34,22,16),new THREE.MeshBasicMaterial({color:0x08c9f2,transparent:true,opacity:.48}));
- shell.scale.set(.9,.9,1.5);shell.position.z=-.08;g.add(shell);
- const tail=new THREE.Mesh(new THREE.ConeGeometry(.29,.95,16),new THREE.MeshBasicMaterial({color:0x13cfff,transparent:true,opacity:.88}));
- tail.rotation.x=-Math.PI/2;tail.position.z=-.62;g.add(tail);
- const innerTail=new THREE.Mesh(new THREE.ConeGeometry(.15,.72,14),new THREE.MeshBasicMaterial({color:0x9df8ff,transparent:true,opacity:.9}));
- innerTail.rotation.x=-Math.PI/2;innerTail.position.z=-.48;g.add(innerTail);
- const glow=new THREE.Mesh(new THREE.SphereGeometry(.4,16,12),new THREE.MeshBasicMaterial({color:0x20dfff,transparent:true,opacity:.18}));
- g.add(glow);
+ // 살아 움직이는 푸른 화염: 불꽃 갈래와 길게 찢어지는 화염 꼬리
+ const core=new THREE.Mesh(new THREE.SphereGeometry(.19,18,14),new THREE.MeshBasicMaterial({color:0xf4ffff}));
+ core.scale.set(1,1,1.35);g.add(core);
+ const inner=new THREE.Mesh(new THREE.SphereGeometry(.29,18,14),new THREE.MeshBasicMaterial({color:0x78f5ff,transparent:true,opacity:.72}));
+ inner.scale.set(.9,.9,1.55);g.add(inner);
+ const fireMat=new THREE.MeshBasicMaterial({color:0x08bfff,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false});
+ const paleMat=new THREE.MeshBasicMaterial({color:0xc8ffff,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false});
+ for(let i=0;i<9;i++){
+  const a=i*Math.PI*2/9, radius=.13+(i%3)*.035;
+  const len=.72+(i%4)*.19;
+  const flame=new THREE.Mesh(new THREE.ConeGeometry(.13+(i%2)*.045,len,7),i%3===0?paleMat:fireMat);
+  flame.position.set(Math.cos(a)*radius,Math.sin(a)*radius,-.35-len*.32);
+  flame.rotation.z=a-Math.PI/2;
+  flame.rotation.x=(i%2?.25:-.25);
+  g.add(flame);
+ }
+ const tailMat=new THREE.MeshBasicMaterial({color:0x087fff,transparent:true,opacity:.58,side:THREE.DoubleSide,depthWrite:false});
+ const tail=new THREE.Mesh(new THREE.ConeGeometry(.31,1.45,12),tailMat);
+ tail.rotation.x=-Math.PI/2;tail.position.z=-.88;g.add(tail);
+ const sparksMat=new THREE.MeshBasicMaterial({color:0x9ffaff});
+ for(let i=0;i<7;i++){
+  const spark=new THREE.Mesh(new THREE.SphereGeometry(.035+(i%3)*.018,7,6),sparksMat);
+  const a=i*2.4;spark.position.set(Math.cos(a)*(.2+(i%2)*.12),Math.sin(a)*(.2+(i%2)*.12),-.25-(i%4)*.25);
+  g.add(spark);
+ }
  g.position.copy(origin);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);scene.add(g);
  bolts.push({g,l:1.5,kind:'drakeFire',dir:dir.clone(),hit:new Set(),speed:29,damage:42,maxRange:25,traveled:0,blastRadius:1.65});
  spawnBurst(origin,0x19dfff,12,2.2);castT=.24;castK='drakeFire';sfx(520,.11,'sawtooth',.09,1.7);
