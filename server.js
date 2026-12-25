@@ -128,7 +128,7 @@ wss.on('connection', ws => {
         skill1:{damage:hero==='genji'?65:hero==='frost'?40:hero==='titan'?45:0,cd:{frost:5500,titan:7500,genji:8000,volt:6000}[hero]||6000},
         skill2:{damage:0,cd:{frost:8000,titan:8000,genji:8500,volt:9000}[hero]||8000},
         skill3:{damage:hero==='genji'?40:hero==='titan'?35:hero==='volt'?40:0,cd:{frost:7000,titan:7000,genji:7500,volt:8000}[hero]||7000},
-        ult:{damage:hero==='frost'?65:hero==='titan'?75:hero==='volt'?95:0,cd:{frost:18000,titan:20000,genji:18000,volt:18000}[hero]||18000}
+        ult:{damage:hero==='frost'?65:hero==='titan'?78:hero==='volt'?95:0,cd:{frost:18000,titan:20000,genji:18000,volt:18000}[hero]||18000}
       }[m.action];
       if(!c)return;
       const now=performance.now();p.voltNodes=(p.voltNodes||[]).filter(n=>n.expires>now);
@@ -200,7 +200,7 @@ wss.on('connection', ws => {
         }
       }else if(m.action==='ult'){
         if(hero==='frost')addRadius(a,8,c.damage);
-        else if(hero==='titan')addRadius({x:pos.x+dir.x*6,z:pos.z+dir.z*6},7,c.damage);
+        else if(hero==='titan')addSegment(16,3.5,c.damage);
         else if(hero==='volt')addRadius({x:pos.x+dir.x*11,z:pos.z+dir.z*11},8.5,c.damage);
       }
       if(m.action==='skill3'&&hero==='volt'){p.voltNodes=[];p.voltFieldUntil=0;p.voltUltUntil=0;}
