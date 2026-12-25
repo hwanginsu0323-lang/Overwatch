@@ -446,6 +446,9 @@ function updateViewModel(dt){
  G.px+=.42*wind+.08*lift-1.18*cut+.42*follow;
  G.py+=.16*wind+.42*lift-.48*cut+.1*follow;
  G.pz+=.22*wind+.02*lift-.78*cut+.34*follow;
+ // 마지막 베기 순간 실제 플레이어도 짧게 전진하고, 1인칭 팔·카메라도 함께 앞으로 쏠리게 한다.
+ const lunge= smooth01(.54,.68,q)*(1-smooth01(.84,.99,q));
+ if(lunge>0&&player){const rush=forward().setY(0).normalize();player.position.addScaledVector(rush,4.2*lunge*dt);vz-=.62*lunge;vy-=.075*lunge;rx-=.08*lunge;}
  // 반대 팔도 위로 들어 올려 자세를 잡고, 베는 순간 몸통과 함께 반대 방향으로 당긴다.
  Dg.rx+=-.18*wind-.42*lift+.58*cut-.14*follow;
  Dg.ry+=.28*wind+.12*lift-.52*cut+.1*follow;
