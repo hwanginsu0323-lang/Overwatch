@@ -1907,49 +1907,58 @@ let drakeBreath=null,drakeUltFx=null;
 function startDrakeBreath(){
  camera.updateMatrixWorld(true);
  const dir=camera.getWorldDirection(new THREE.Vector3()).normalize();
- const origin=camera.position.clone().addScaledVector(dir,1.05).add(new THREE.Vector3(0,-.12,0));
- const g=new THREE.Group();
- const outer=new THREE.Mesh(new THREE.ConeGeometry(2.65,7.8,32,1,true),new THREE.MeshBasicMaterial({color:0x087cff,transparent:true,opacity:.30,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
- outer.rotation.x=Math.PI/2;outer.position.z=3.9;g.add(outer);
- const middle=new THREE.Mesh(new THREE.ConeGeometry(1.95,7.35,32,1,true),new THREE.MeshBasicMaterial({color:0x19cfff,transparent:true,opacity:.38,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
- middle.rotation.x=Math.PI/2;middle.position.z=3.68;g.add(middle);
- const core=new THREE.Mesh(new THREE.ConeGeometry(.92,6.9,24,1,true),new THREE.MeshBasicMaterial({color:0xc8fbff,transparent:true,opacity:.48,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
- core.rotation.x=Math.PI/2;core.position.z=3.45;g.add(core);
- const mouth=new THREE.Mesh(new THREE.TorusGeometry(.62,.12,8,28),new THREE.MeshBasicMaterial({color:0x7ceeff,transparent:true,opacity:.9,blending:THREE.AdditiveBlending}));
- mouth.position.z=.18;g.add(mouth);
+ const origin=camera.position.clone().addScaledVector(dir,1.0).add(new THREE.Vector3(0,-.08,0));
+ const length=10.5, g=new THREE.Group();
+ // A dense, layered flame column: solid tapered cores instead of hollow transparent cones.
+ const shell=new THREE.Mesh(new THREE.ConeGeometry(2.35,length,40,1,false),new THREE.MeshBasicMaterial({color:0x087bff,transparent:true,opacity:.24,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+ shell.rotation.x=Math.PI/2;shell.position.z=length*.5;g.add(shell);
+ const mid=new THREE.Mesh(new THREE.ConeGeometry(1.62,length*.94,36,1,false),new THREE.MeshBasicMaterial({color:0x13cfff,transparent:true,opacity:.38,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+ mid.rotation.x=Math.PI/2;mid.position.z=length*.47;g.add(mid);
+ const heart=new THREE.Mesh(new THREE.ConeGeometry(.82,length*.86,32,1,false),new THREE.MeshBasicMaterial({color:0xb9faff,transparent:true,opacity:.58,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+ heart.rotation.x=Math.PI/2;heart.position.z=length*.43;g.add(heart);
+ const throat=new THREE.Mesh(new THREE.TorusGeometry(.72,.16,10,36),new THREE.MeshBasicMaterial({color:0x9cf5ff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending}));
+ throat.position.z=.22;g.add(throat);
  const tongues=[];
- for(let i=0;i<9;i++){
-  const a=i/9*Math.PI*2;
-  const flame=new THREE.Mesh(new THREE.ConeGeometry(.16+Math.random()*.12,2.1+Math.random()*1.1,7),new THREE.MeshBasicMaterial({color:i%3===0?0xeaffff:0x28cfff,transparent:true,opacity:.78,depthWrite:false,blending:THREE.AdditiveBlending}));
-  flame.position.set(Math.cos(a)*(.42+Math.random()*.55),Math.sin(a)*(.42+Math.random()*.55),1.1+Math.random()*1.5);
-  flame.rotation.z=Math.cos(a)*.65;flame.rotation.x=Math.sin(a)*.65;g.add(flame);tongues.push(flame);
+ for(let i=0;i<16;i++){
+  const ang=i/16*Math.PI*2, dist=.7+(i%4)*.48;
+  const flame=new THREE.Mesh(new THREE.ConeGeometry(.18+(i%3)*.045,1.7+(i%4)*.42,8),new THREE.MeshBasicMaterial({color:i%4===0?0xf2ffff:(i%3===0?0x70eaff:0x168fff),transparent:true,opacity:.82,depthWrite:false,blending:THREE.AdditiveBlending}));
+  flame.position.set(Math.cos(ang)*dist,Math.sin(ang)*dist,1.1+(i%5)*.72);
+  flame.rotation.z=Math.cos(ang)*.48;flame.rotation.x=Math.sin(ang)*.48;g.add(flame);tongues.push(flame);
  }
- g.position.copy(origin).addScaledVector(dir,3.9);
+ const rings=[];
+ for(let i=0;i<3;i++){
+  const r=new THREE.Mesh(new THREE.TorusGeometry(.95+i*.48,.035,7,40),new THREE.MeshBasicMaterial({color:i===1?0x24cfff:0x9befff,transparent:true,opacity:.58,depthWrite:false,blending:THREE.AdditiveBlending}));
+  r.position.z=.35+i*.48;g.add(r);rings.push(r);
+ }
+ g.position.copy(origin).addScaledVector(dir,length*.5);
  g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);
  scene.add(g);
- drakeBreath={g,origin,dir,life:2.15,elapsed:0,nextTick:0,tongues,outer,middle,core,mouth};
- castT=2.15;castK='drakeBreath';
- spawnBurst(origin,0x20cfff,18,2.8);flash('#8deeff');toast('화염 브레스!');shake=Math.max(shake,.12);sfx(105,.5,'sawtooth',.12,.65);
+ drakeBreath={g,origin,dir,length,life:1.9,elapsed:0,nextTick:0,tongues,shell,mid,heart,throat,rings};
+ castT=1.9;castK='drakeBreath';
+ spawnBurst(origin,0x35dfff,26,3.4);flash('#b5f7ff');toast('청룡의 화염 브레스!');shake=Math.max(shake,.2);fovP=Math.max(fovP,2.2);sfx(92,.62,'sawtooth',.15,.55);
 }
 function updateDrakeBreath(dt){
  const b=drakeBreath;if(!b)return;
  b.life-=dt;b.elapsed+=dt;
- const pulse=.92+Math.sin(b.elapsed*18)*.08;
- b.outer.scale.set(pulse,1,pulse);b.middle.scale.set(1.02-pulse*.12,1,1.02-pulse*.12);b.core.scale.set(1+.12*Math.sin(b.elapsed*22),1,1);
- b.mouth.rotation.z+=dt*2.4;
- b.tongues.forEach((p,i)=>{p.rotation.z+=dt*(i%2?1.8:-1.8);p.scale.y=.8+.3*Math.sin(b.elapsed*17+i)});
+ const wave=Math.sin(b.elapsed*19),pulse=1+wave*.045;
+ b.shell.scale.set(pulse,1,pulse);
+ b.mid.scale.set(1+Math.sin(b.elapsed*23)*.07,1,1);
+ b.heart.scale.set(1+Math.sin(b.elapsed*29)*.1,1,1);
+ b.throat.rotation.z+=dt*2.8;
+ b.rings.forEach((r,i)=>{r.rotation.z+=dt*(i%2?2.8:-2.2);r.scale.setScalar(.86+.18*Math.sin(b.elapsed*16+i));});
+ b.tongues.forEach((p,i)=>{p.rotation.z+=dt*(i%2?2.5:-2.1);p.rotation.x+=dt*(i%2?1.1:-1.1);p.scale.y=.72+.48*Math.sin(b.elapsed*21+i*.8);p.material.opacity=.58+.28*(.5+.5*Math.sin(b.elapsed*24+i));});
  if(b.elapsed>=b.nextTick){
-  b.nextTick=b.elapsed+.35;
+  b.nextTick=b.elapsed+.25;
   for(const t of targets){
    if(!t.userData.alive)continue;
    const center=t.position.clone().add(new THREE.Vector3(0,1.1,0));
    const rel=center.sub(b.origin),along=rel.dot(b.dir);
-   if(along<.2||along>8.1)continue;
+   if(along<.25||along>b.length)continue;
    const side=rel.addScaledVector(b.dir,-along).length();
-   const radius=.55+along*.34;
-   if(side<radius&&Math.abs(t.position.y-.9)<2.4){
-    hitBot(t,8,b.origin.clone().addScaledVector(b.dir,along),.18,.12,.08);
-    spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.15,0)),0x36dfff,5,1.5);addUlt(1.5);
+   const radius=.72+along*.205;
+   if(side<radius&&Math.abs(t.position.y-.9)<2.5){
+    hitBot(t,11,b.origin.clone().addScaledVector(b.dir,along),.2,.16,.1);
+    spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.15,0)),0x48dcff,7,1.9);addUlt(1.8);
    }
   }
  }
@@ -1957,7 +1966,6 @@ function updateDrakeBreath(dt){
   scene.remove(b.g);b.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});drakeBreath=null;
  }
 }
-
 function skill2(){if(!running)return;if(chosen==='novar'){if(skillCd[1]>0)return;sendNetEvent('skill2');skillCd[1]=10;novarOrbitalBombardment();return}if(chosen==='frog'){if(skillCd[1]>0)return;sendNetEvent('skill2');skillCd[1]=9;frogTongueGrab();return}if(chosen==='drake'){if(skillCd[1]>0)return;sendNetEvent('skill2');skillCd[1]=10;startDrakeBreath();return}if(shieldTime>0&&chosen!=='volt'){shieldTime=0;sendNetEvent("skill2",{cancelDefense:true});toast('방어 해제!');return}if(skillCd[1]>0)return;sendNetEvent("skill2");skillCd[1]=chosen==='genji'?8.5:chosen==='volt'?9:8;castT=.6;castK='g';
  if(chosen==='volt'){voltChargeActive=true;voltChargeT=1.15;castT=1.15;castK='voltCharge';toast('극성 관통포 충전...');sfx(180,.35,'sawtooth',.12,.7);return}
  if(chosen==='genji'){shieldTime=1.2;genjiDrawT=.22;genjiDeflectPulse=.45;genjiDeflectHitAt=0;iframe=.18;genjiDeflectFx(false);flash('#baffd5');shake=Math.max(shake,.28);fovP=Math.max(fovP,2.5);toast('튕겨내기!');sfx(190,.24,'sawtooth',.15,.38);sfx(920,.2,'triangle',.09,1.8);return}ring(player.position.clone().setY(.05),chosen==='frost'?0x6fe0ff:0xffa13a,.4,6,.5);shieldTime=chosen==='frost'?1.5:2;spawnBurst(player.position.clone().add(new THREE.Vector3(0,1.4,0)),chosen==='frost'?0x6fe0ff:0xffa13a,30,3);toast(chosen==='frost'?'서리 방벽!':'철벽 방어!');}
