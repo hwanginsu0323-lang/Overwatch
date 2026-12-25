@@ -436,7 +436,25 @@ function updateViewModel(dt){
   if(castT>0){const c=castT;if(castK==='dash'){if(fr){B.rx+=c*.6;Dg.rx+=c*.6}else Hm.rx+=c*.7}if(castK==='u'){if(fr){B.rx-=c*1.1;Dg.rx-=c*1.1}else Hm.rx+=c*.9}if(castK==='titanUlt'){const phase=1-THREE.MathUtils.clamp(c/1.05,0,1),prep=1-smooth01(0,.34,phase),hold=smooth01(.27,.4,phase)*(1-smooth01(.58,.8,phase)),slam=smooth01(.68,.98,phase);/* 낮게 웅크리며 해머를 어깨 뒤로 당긴 뒤, 잠깐 버티고 전신으로 내리친다. */Hm.rx+=-1.62*prep+.12*hold+2.95*slam;Hm.ry+=-.12*prep+.08*slam;Hm.rz+=.42*prep-.18*slam;Hm.px-=.28*prep;Hm.py-=.34*prep-.1*hold;Hm.pz-=.42*prep+.18*hold;rx+=.24*prep-.3*slam;ry-=.08*prep;rz+=.035*prep;vz-=.1*prep;fovP=Math.max(fovP,4.2*prep)}if(castK==='throw'){Hm.rx-=c*1.1;Hm.pz-=c*.25}}
  if(shieldTime>0){if(fr){B.rx=-.3;B.rz=.95;B.px=.3;Dg.rx=-.3;Dg.rz=-.95;Dg.px=-.28}else if(!gj){Hm.rx=-.2;Hm.rz=-1.25;Hm.px=.2;Hm.py=-.15;Hm.pz=-.9}}
  const k=p<1?26:14;
- if(bladeG){if(gj){bladeG.visible=ultTime>0||shieldTime>0;if(shurikenG)shurikenG.visible=ultTime<=0&&shieldTime<=0;const draw=ease(1-Math.min(1,genjiDrawT/.82));const G={rx:0,ry:Math.sin(t*1.8)*.035,rz:Math.sin(t*1.8)*.018,px:.47,py:-.12,pz:-.76};if(castK==='genjiFlurry'&&castT>0){const q=1-THREE.MathUtils.clamp(castT/1.08,0,1),prep=1-smooth01(0,.42,q),release=smooth01(.52,.96,q);G.rx+=-.62*prep+1.18*release;G.rz+=.72*prep-.88*release;G.ry-=.28*prep;G.px+=-.22*prep+.32*release;G.py-=.12*prep;G.pz+=.18*prep-.24*release;rx+=.08*prep-.12*release;ry-=.06*prep;}G.rx+=(-.72)*(1-draw);G.ry+=(-.42)*(1-draw);G.rz+=(1.35)*(1-draw);G.py+=(-.34)*(1-draw);G.pz+=(.2)*(1-draw);if(p<1&&ultTime>0){
+ if(bladeG){if(gj){bladeG.visible=ultTime>0||shieldTime>0;if(shurikenG)shurikenG.visible=ultTime<=0&&shieldTime<=0;const draw=ease(1-Math.min(1,genjiDrawT/.82));const G={rx:0,ry:Math.sin(t*1.8)*.035,rz:Math.sin(t*1.8)*.018,px:.47,py:-.12,pz:-.76};if(castK==='genjiFlurry'&&castT>0){
+ const q=1-THREE.MathUtils.clamp(castT/1.08,0,1);
+ const wind=1-smooth01(.24,.49,q),cut=smooth01(.48,.7,q)*(1-smooth01(.82,.98,q)),follow=smooth01(.76,.94,q);
+ // 마지막 일섬: 검을 오른쪽 어깨 뒤로 깊게 당겼다가 왼쪽 아래로 전신을 실어 크게 베고 회수한다.
+ G.rx+=-.92*wind-.42*cut+.28*follow;
+ G.ry+=-.48*wind+.62*cut-.12*follow;
+ G.rz+=-1.18*wind+2.62*cut-.34*follow;
+ G.px+=.48*wind-1.12*cut+.38*follow;
+ G.py+=.2*wind-.32*cut+.08*follow;
+ G.pz+=.26*wind-.72*cut+.3*follow;
+ // 반대 팔은 균형을 잡고 함께 안쪽으로 당겨, 손목만 움직이는 느낌을 없앤다.
+ Dg.rx+=-.22*wind+.5*cut-.12*follow;
+ Dg.ry+=.32*wind-.48*cut+.1*follow;
+ Dg.rz+=.72*wind-1.28*cut+.2*follow;
+ Dg.px+=-.18*wind+.42*cut-.12*follow;
+ Dg.py+=.12*wind-.16*cut;
+ Dg.pz+=.08*wind-.28*cut;
+ rx+=-.16*wind+.32*cut-.1*follow;ry+=.18*wind-.28*cut+.08*follow;rz+=-.08*wind+.16*cut;
+}G.rx+=(-.72)*(1-draw);G.ry+=(-.42)*(1-draw);G.rz+=(1.35)*(1-draw);G.py+=(-.34)*(1-draw);G.pz+=(.2)*(1-draw);if(p<1&&ultTime>0){
  const phase=genjiComboPhase,sign=phase===2?-1:1;
  // 검을 손목으로 휘두르듯 비트는 대신 어깨와 상체가 함께 회전하는 3단 동작
  const wind=1-smooth01(0,.27,p);
