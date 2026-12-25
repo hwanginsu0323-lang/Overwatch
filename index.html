@@ -1186,60 +1186,63 @@ function frogTongueWhip(){
  }});
 }
 function frogTongueGrab(){
- // 물감옥: 조준한 적 한 명을 투명한 물방울에 가두어 잠시 행동을 봉쇄한다.
+ // 물감옥을 큰 물 구체 투사체로 발사하고, 적중하면 감옥을 생성한다.
  const dir=camera.getWorldDirection(new THREE.Vector3()).normalize();
- const from=camera.position.clone().addScaledVector(dir,.75);
+ const from=camera.position.clone().addScaledVector(dir,.9);
  let target=null,near=99;
  for(const t of targets){
   if(!t.userData.alive)continue;
   const p=t.position.clone().add(new THREE.Vector3(0,1.1,0));
   const d=p.clone().sub(from).dot(dir);
-  if(d>1&&d<15&&p.distanceTo(from.clone().addScaledVector(dir,d))<1.35&&d<near){target=t;near=d}
+  if(d>1&&d<18&&p.distanceTo(from.clone().addScaledVector(dir,d))<1.55&&d<near){target=t;near=d}
  }
- if(!target){
-  const miss=from.clone().addScaledVector(dir,15);
-  const splash=new THREE.Mesh(new THREE.SphereGeometry(.42,16,12),new THREE.MeshBasicMaterial({color:0x72eaff,transparent:true,opacity:.65,wireframe:true,depthWrite:false}));
-  splash.position.copy(miss);scene.add(splash);
-  fx.push({mesh:splash,life:.32,max:.32,update:f=>{const k=1-f.life/f.max;splash.scale.setScalar(.5+k*2);splash.material.opacity=f.life/f.max}});
-  spawnBurst(miss,0x72dfff,12,2.4);
-  return;
- }
- hitBot(target,18,player.position,0,1.65,.25);
- addUlt(5);
- const cage=new THREE.Group();scene.add(cage);
- const shellMat=new THREE.MeshBasicMaterial({color:0x65ddff,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false});
- const shell=new THREE.Mesh(new THREE.SphereGeometry(1.3,32,24),shellMat);shell.scale.set(1.02,1.48,1.02);cage.add(shell);
- const wireMat=new THREE.MeshBasicMaterial({color:0xc8f8ff,wireframe:true,transparent:true,opacity:.24,depthWrite:false});
- const wire=new THREE.Mesh(new THREE.IcosahedronGeometry(1.33,2),wireMat);wire.scale.copy(shell.scale);cage.add(wire);
- const ringMat=new THREE.MeshBasicMaterial({color:0x9af0ff,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false});
- for(let i=0;i<2;i++){
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.02,.045,8,40),ringMat);
-  ring.rotation.x=Math.PI/2+(i*.55);ring.scale.set(1.02,1.12,1.02);ring.position.y=(i?-.38:.38);cage.add(ring);
- }
- const bubbles=[];
- for(let i=0;i<7;i++){
-  const b=new THREE.Mesh(new THREE.SphereGeometry(.07+(i%3)*.025,10,8),new THREE.MeshBasicMaterial({color:0xd7fbff,transparent:true,opacity:.8,depthWrite:false}));
-  b.userData.phase=i*1.7;bubbles.push(b);cage.add(b);
- }
- fx.push({mesh:cage,life:1.65,max:1.65,update:f=>{
-  if(!target.userData.alive){f.life=0;return}
-  const age=f.max-f.life;
-  cage.position.copy(target.position).add(new THREE.Vector3(0,1.15,0));
-  cage.rotation.y=age*1.25;
-  const pulse=1+Math.sin(age*12)*.035;
-  cage.scale.set(1.12*pulse,1.12*pulse,1.12*pulse);
-  shellMat.opacity=.16+Math.sin(age*9)*.055;
-  wireMat.opacity=.2+Math.sin(age*11)*.06;
-  bubbles.forEach((b,i)=>{
-   const a=age*2.4+b.userData.phase;
-   b.position.set(Math.cos(a)*(.68+(i%3)*.16),- .72+((age*1.5+i*.23)%1.45),Math.sin(a)*(.48+(i%3)*.12));
-  });
+ const destination=target?target.position.clone().add(new THREE.Vector3(0,1.1,0)):from.clone().addScaledVector(dir,18);
+ const shot=new THREE.Group();scene.add(shot);
+ const orbMat=new THREE.MeshBasicMaterial({color:0x69e5ff,transparent:true,opacity:.58,side:THREE.DoubleSide,depthWrite:false});
+ const orb=new THREE.Mesh(new THREE.SphereGeometry(.62,22,16),orbMat);shot.add(orb);
+ const inner=new THREE.Mesh(new THREE.SphereGeometry(.39,18,14),new THREE.MeshBasicMaterial({color:0xc9faff,transparent:true,opacity:.8,depthWrite:false}));
+ shot.add(inner);
+ const shell=new THREE.Mesh(new THREE.IcosahedronGeometry(.78,1),new THREE.MeshBasicMaterial({color:0x9bf1ff,wireframe:true,transparent:true,opacity:.8,depthWrite:false}));shot.add(shell);
+ const halo=new THREE.Mesh(new THREE.TorusGeometry(.72,.055,8,28),new THREE.MeshBasicMaterial({color:0xd6fbff,transparent:true,opacity:.9,depthWrite:false}));
+ halo.rotation.x=Math.PI/2;shot.add(halo);
+ shot.position.copy(from);shot.scale.setScalar(1.22);
+ const trailMat=new THREE.MeshBasicMaterial({color:0x73eaff,transparent:true,opacity:.35,depthWrite:false});
+ const trail=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),trailMat);shot.add(trail);trail.position.z=.48;
+ const speed=24,life=Math.max(.12,from.distanceTo(destination)/speed);
+ fx.push({mesh:shot,life:life,max:life,update:f=>{
+  const progress=1-f.life/f.max;
+  const point=target&&target.userData.alive?target.position.clone().add(new THREE.Vector3(0,1.1,0)):destination;
+  shot.position.lerpVectors(from,point,Math.min(1,progress));
+  shot.rotation.x+=.12;shot.rotation.y+=.16;
+  const pulse=1+Math.sin(progress*24)*.1;shot.scale.setScalar(1.22*pulse);
+  if(f.life<=0){
+   if(target&&target.userData.alive){
+    hitBot(target,18,player.position,0,1.65,.25);addUlt(5);
+    const cage=new THREE.Group();scene.add(cage);
+    const shellMat=new THREE.MeshBasicMaterial({color:0x65ddff,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false});
+    const cageShell=new THREE.Mesh(new THREE.SphereGeometry(1.3,32,24),shellMat);cageShell.scale.set(1.02,1.48,1.02);cage.add(cageShell);
+    const wireMat=new THREE.MeshBasicMaterial({color:0xc8f8ff,wireframe:true,transparent:true,opacity:.24,depthWrite:false});
+    const wire=new THREE.Mesh(new THREE.IcosahedronGeometry(1.33,2),wireMat);wire.scale.copy(cageShell.scale);cage.add(wire);
+    const ringMat=new THREE.MeshBasicMaterial({color:0x9af0ff,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false});
+    for(let n=0;n<2;n++){const r=new THREE.Mesh(new THREE.TorusGeometry(1.02,.045,8,40),ringMat);r.rotation.x=Math.PI/2+n*.55;r.scale.set(1.02,1.12,1.02);r.position.y=n?-.38:.38;cage.add(r)}
+    const bubbles=[];
+    for(let n=0;n<7;n++){const b=new THREE.Mesh(new THREE.SphereGeometry(.07+(n%3)*.025,10,8),new THREE.MeshBasicMaterial({color:0xd7fbff,transparent:true,opacity:.8,depthWrite:false}));b.userData.phase=n*1.7;bubbles.push(b);cage.add(b)}
+    fx.push({mesh:cage,life:1.65,max:1.65,update:g=>{
+     if(!target.userData.alive){g.life=0;return}
+     const age=g.max-g.life;cage.position.copy(target.position).add(new THREE.Vector3(0,1.15,0));cage.rotation.y=age*1.25;
+     const pulse=1+Math.sin(age*12)*.035;cage.scale.set(1.12*pulse,1.12*pulse,1.12*pulse);
+     shellMat.opacity=.16+Math.sin(age*9)*.055;wireMat.opacity=.2+Math.sin(age*11)*.06;
+     bubbles.forEach((b,n)=>{const a=age*2.4+b.userData.phase;b.position.set(Math.cos(a)*(.68+(n%3)*.16),-.72+((age*1.5+n*.23)%1.45),Math.sin(a)*(.48+(n%3)*.12))});
+    }});
+    const impact=target.position.clone().add(new THREE.Vector3(0,1.15,0));
+    spawnBurst(impact,0x8ceeff,22,3.2);ring(target.position.clone().setY(.08),0x75e5ff,.5,2.6,.45);
+    sfx(620,.22,'sine',.12,.45);
+   }else{spawnBurst(destination,0x72dfff,16,3);ring(destination,0x9af0ff,.35,2.4,.32)}
+   scene.remove(shot);f.life=0;
+  }
  }});
- spawnBurst(target.position.clone().add(new THREE.Vector3(0,1.15,0)),0x8ceeff,18,2.8);
- ring(target.position.clone().setY(.08),0x75e5ff,.5,2.2,.45);
- sfx(620,.22,'sine',.12,.45);
+ sfx(480,.16,'sine',.1,.65);
 }
-
 function frogGuard(){
  shieldTime=2.3;iframe=.2;
  const shieldFx=new THREE.Group();
