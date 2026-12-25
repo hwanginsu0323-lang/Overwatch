@@ -309,27 +309,27 @@ function updateViewModel(dt){
   const wind=1-smooth01(0,.25,p),cut=smooth01(.14,.48,p)*(1-smooth01(.58,.9,p)),follow=smooth01(.48,.68,p)*(1-smooth01(.76,1,p));
   if(fr){
    const sign=combo===2?-1:1;
-   if(combo===1){
-    // 오른손 검: 몸 뒤에서 준비한 뒤 검날을 적 방향(카메라 앞쪽)으로 깊게 밀며 내려베기
-    B.pz+=.13*wind-.46*cut+.1*follow;B.py+=.1*wind-.12*cut+.035*follow;
-    B.rx+=.12*wind-1.02*cut+.2*follow;B.ry+=-.12*wind+.18*cut-.04*follow;
-    B.px-=.07*cut;
-    Dg.pz-=.09*cut;Dg.rx-=.18*cut;Dg.ry+=.08*cut;
-   }else if(combo===2){
-    // 왼손 검도 반대 박자로 앞으로 뻗어 전방을 향해 베기
-    Dg.pz+=.13*wind-.46*cut+.1*follow;Dg.py+=.1*wind-.12*cut+.035*follow;
-    Dg.rx+=.12*wind-1.02*cut+.2*follow;Dg.ry+=.12*wind-.18*cut+.04*follow;
-    Dg.px+=.07*cut;
-    B.pz-=.09*cut;B.rx-=.18*cut;B.ry-=.08*cut;
+   // 양손 검이 바깥에서 안쪽으로 모이며 화면 앞에서 X자를 만드는 교차 베기
+   if(combo===1||combo===2){
+    const cross=sign*(.16*wind+1.12*cut-.2*follow);
+    B.rz+=cross;Dg.rz-=cross;
+    B.rx+=.12*wind-.38*cut-.06*follow;Dg.rx+=.12*wind-.38*cut-.06*follow;
+    B.ry-=sign*.12*wind;Dg.ry+=sign*.12*wind;
+    // 준비할 때는 양손을 벌리고, 베는 순간 양손과 검을 중앙으로 모은다
+    B.px+=.1*wind-.34*cut+.08*follow;Dg.px-=.1*wind-.34*cut+.08*follow;
+    B.py+=.055*wind-.045*cut;Dg.py+=.055*wind-.045*cut;
+    B.pz+=.08*wind-.38*cut+.1*follow;Dg.pz+=.08*wind-.38*cut+.1*follow;
    }else{
-    // 마무리: 두 검을 뒤로 당겼다가 동시에 전방 아래로 강하게 내리베기
-    B.pz+=.16*wind-.5*cut+.12*follow;Dg.pz+=.16*wind-.5*cut+.12*follow;
-    B.py+=.18*wind-.18*cut;Dg.py+=.18*wind-.18*cut;
-    B.rx+=.18*wind-1.18*cut+.24*follow;Dg.rx+=.18*wind-1.18*cut+.24*follow;
-    B.ry+=-.14*wind+.12*cut;Dg.ry+=.14*wind-.12*cut;
-    B.px-=.05*cut;Dg.px+=.05*cut;
+    // 마무리도 두 검을 크게 교차시켜 전방으로 강하게 X자 내려베기
+    const cross=.2*wind+1.28*cut-.24*follow;
+    B.rz+=cross;Dg.rz-=cross;
+    B.rx+=.22*wind-.72*cut-.1*follow;Dg.rx+=.22*wind-.72*cut-.1*follow;
+    B.ry-=.16*wind;Dg.ry+=.16*wind;
+    B.px+=.13*wind-.38*cut+.08*follow;Dg.px-=.13*wind-.38*cut+.08*follow;
+    B.py+=.16*wind-.14*cut;Dg.py+=.16*wind-.14*cut;
+    B.pz+=.12*wind-.48*cut+.12*follow;Dg.pz+=.12*wind-.48*cut+.12*follow;
    }
-   rx-=.08*cut;ry+=sign*.025*cut;vz-=.12*cut;
+   rx-=.1*cut;ry+=sign*.035*cut;vz-=.14*cut;
   }else if(combo<3){
    const sign=combo===1?1:-1;
    Hm.rz+=sign*(.42*wind-1.82*cut+.3*follow);
