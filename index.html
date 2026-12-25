@@ -784,14 +784,14 @@ function titanGroundSlam(origin,dir){
  fx.push({mesh:charge,vel:new THREE.Vector3(),life:.72,max:.72,expand:false,noGravity:true,update:(f,dt)=>{f.mesh.rotation.y+=dt*2.8;f.mesh.children.forEach((o,i)=>{if(i<3){o.scale.setScalar(1+Math.sin((.72-f.life)*12+i)*.12);o.material.opacity=.9*f.life/f.max}});f.mesh.position.y=.1+Math.sin((.72-f.life)*9)*.18}});
  // 궁의 충격파가 전진하는 속도에 맞춰, 진행 방향을 따라 암반이 하나씩 솟는다.
  const ridge=new THREE.Group();scene.add(ridge);
- ridge.position.copy(c);ridge.rotation.y=Math.atan2(-d.x,-d.z);
+ ridge.position.copy(c);ridge.rotation.y=0;
  const rockMat=new THREE.MeshStandardMaterial({color:0x51443b,roughness:.96});
  const edgeMat=new THREE.MeshStandardMaterial({color:0x80604a,roughness:.9});
  const glowMat=new THREE.MeshBasicMaterial({color:0xff642e,transparent:true,opacity:.9});
  const segments=[];
  const shattered=new Set();
  for(let i=0;i<11;i++){
-  const piece=new THREE.Group();piece.position.set(0,0,-2.6-i*1.42);ridge.add(piece);
+  const piece=new THREE.Group();const along=2.6+i*1.42;piece.position.set(d.x*along,0,d.z*along);ridge.add(piece);
   const w=5.65-(i%3)*.12,dep=1.72;
   const base=new THREE.Mesh(new THREE.BoxGeometry(w,.82,dep),rockMat);
   base.position.y=-.22;base.castShadow=true;base.receiveShadow=true;piece.add(base);
