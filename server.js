@@ -45,7 +45,7 @@ function makeMatches() {
       const room = { id: Math.random().toString(36).slice(2, 9).toUpperCase(), size, players: [] };
       group.forEach((p, i) => {
         const team=Math.floor(i/size),slot=i%size,x=(slot-(size-1)/2)*3.2;
-        const player = { ws:p.ws,id:p.id,team,hero:p.hero||'frost',position:{x,z:team===0?7:-7},yaw:team===0?0:Math.PI,hp:maxHpFor(p.hero),ult:0,kills:0,deaths:0,alive:true,lastAction:{},lastState:Date.now(),respawnAt:0 };
+        const player = { ws:p.ws,id:p.id,team,hero:p.hero||'frost',position:{x,z:team===0?7:-7},yaw:team===0?0:Math.PI,hp:maxHpFor(p.hero),ult:0,kills:0,deaths:0,alive:true,lastAction:{},lastState:performance.now(),respawnAt:0 };
         room.players.push(player); p.ws.roomId = room.id; p.ws.playerId = p.id; p.ws.team = player.team;
       });
       rooms.set(room.id, room);
@@ -71,7 +71,7 @@ wss.on('connection', ws => {
       const p=room.players.find(x=>x.ws===ws);if(!p)return;
       const x=Number(m.position?.x),z=Number(m.position?.z),yaw=Number(m.yaw);
       if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(yaw))return;
-      const now=Date.now(),dt=Math.max(.02,(now-p.lastState)/1000),maxStep=14*dt+1.2;
+      const now=performance.now(),dt=Math.max(.02,(now-p.lastState)/1000),maxStep=14*dt+1.2;
       const dx=clamp(x,-38,38)-p.position.x,dz=clamp(z,-38,38)-p.position.z,dist=Math.hypot(dx,dz);
       if(dist>maxStep&&dist>0){p.position.x+=dx/dist*maxStep;p.position.z+=dz/dist*maxStep;}else p.position={x:clamp(x,-38,38),z:clamp(z,-38,38)};
       p.yaw=yaw;p.hero=String(m.hero||p.hero).slice(0,16);p.lastState=now;
@@ -95,7 +95,7 @@ wss.on('connection', ws => {
         ult:{damage:hero==='frost'?45:hero==='titan'?40:hero==='volt'?145:0,cd:{frost:18000,titan:20000,genji:18000,volt:18000}[hero]||18000}
       }[m.action];
       if(!c)return;
-      const now=Date.now();if(now-(p.lastAction[m.action]||0)<c.cd)return;
+      const now=performance.now();if(now-(p.lastAction[m.action]||0)<c.cd)return;
       if(m.action==='ult'&&p.ult<100)return;
       p.lastAction[m.action]=now;if(m.action==='ult')p.ult=0;
       if(m.action==='skill1'&&hero==='titan'){
@@ -164,7 +164,7 @@ wss.on('connection', ws => {
   ws.on('error', () => leave(ws));
 });
 setInterval(()=>{
- const now=Date.now();
+ const now=performance.now();
  for(const [id,b] of projectiles){
   const room=rooms.get(b.roomId),owner=room?.players.find(p=>p.id===b.ownerId);
   if(!room||!owner||!owner.alive||now>b.expires||b.traveled>70){projectiles.delete(id);continue;}
@@ -183,7 +183,7 @@ setInterval(()=>{
  }
 },30);
 setInterval(()=>{
- const now=Date.now();
+ const now=performance.now();
  for(const [id,h] of hooks){
   const room=rooms.get(h.roomId),owner=room?.players.find(p=>p.id===h.ownerId);
   if(!room||!owner||!owner.alive||now>h.expires){if(room)broadcast(room,{type:'hookDone',id});hooks.delete(id);continue;}
@@ -216,5 +216,5 @@ setInterval(()=>{
   broadcast(room,{type:'hookMove',id,position:{x:h.x,z:h.z},ownerPosition:owner.position,phase:h.phase});
  }
 },30);
-setInterval(()=>{const now=Date.now();for(const room of rooms.values())for(const p of room.players)if(!p.alive&&p.respawnAt<=now){p.hp=maxHpFor(p.hero);p.alive=true;p.position={x:0,z:p.team===0?7:-7};p.yaw=p.team===0?0:Math.PI;p.ult=0;broadcast(room,{type:'respawn',playerId:p.id,team:p.team,position:p.position,hp:p.hp,maxHp:maxHpFor(p.hero)});broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});}},250);
+setInterval(()=>{const now=performance.now();for(const room of rooms.values())for(const p of room.players)if(!p.alive&&p.respawnAt<=now){p.hp=maxHpFor(p.hero);p.alive=true;p.respawnAt=0;p.lastAction={};p.position={x:0,z:p.team===0?7:-7};p.yaw=p.team===0?0:Math.PI;p.ult=0;broadcast(room,{type:'respawn',playerId:p.id,team:p.team,position:p.position,hp:p.hp,maxHp:maxHpFor(p.hero)});broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});}},250);
 console.log(`HERO STRIKE 3D authoritative 3v3 server listening on ${PORT}`);
