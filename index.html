@@ -486,7 +486,7 @@ if(bladeG)bladeG.rotation.set(.025*Math.sin(p*Math.PI),.018*Math.sin(p*Math.PI*2
 }
 function updateFx(dt){
  for(let i=fx.length-1;i>=0;i--){
-  const f=fx[i];f.life-=dt;
+  const f=fx[i];if(f.update){f.life-=dt;f.update(f,dt);if(f.life<=0){f.mesh.parent?.remove(f.mesh);fx.splice(i,1)}continue}f.life-=dt;
   if(f.expand){f.mesh.scale.multiplyScalar(1+dt*(f.grow||13));f.mesh.material.opacity=Math.max(0,f.life/f.max)*.7;}
   else{f.mesh.position.addScaledVector(f.vel,dt);if(!f.noGravity)f.vel.y-=dt*5;f.mesh.material.opacity=Math.max(0,f.life/f.max);}
   if(f.life<=0){f.mesh.parent?.remove(f.mesh);fx.splice(i,1);}
@@ -773,61 +773,27 @@ function titanUltCharge(origin){
  sfx(82,.42,'sawtooth',.22,.55);setTimeout(()=>sfx(145,.22,'triangle',.13,.7),230);
 }
 function titanGroundSlam(origin,dir){
- const c=origin.clone().setY(0),d=(dir||forward()).clone().setY(0).normalize();
- const side=new THREE.Vector3(-d.z,0,d.x),length=19,width=5.2;
+ const c=origin.clone().setY(0),d=(dir||forward()).clone().setY(0).normalize(),side=new THREE.Vector3(-d.z,0,d.x);
  let hitCount=0;
- // 정면 직선 경로에만 피해와 제압 판정 적용
- targets.forEach(t=>{
-  if(!t.userData.alive)return;
-  const rel=t.position.clone().sub(c).setY(0),along=rel.dot(d),across=Math.abs(rel.dot(side));
-  if(along>=0&&along<=length&&across<=width*.5+1){
-   hitCount++;hitBot(t,105,c,2.2,1.35,.55);
-   t.userData.stun=Math.max(t.userData.stun||0,1.35);
-   t.userData.vy=Math.max(t.userData.vy||0,1.2);
-   spawnBurst(t.position.clone().setY(.35),0xffd18a,24,4.5);
-  }
- });
- // 땅이 앞쪽부터 차례로 융기: 각 구간에서 바위 기둥이 솟구침
- for(let row=0;row<5;row++){
-  const delay=row*105,dist=2.8+row*3.0;
-  setTimeout(()=>{
-   if(!running||chosen!=='titan'||!scene)return;
-   const center=c.clone().add(d.clone().multiplyScalar(dist));
-   // 중앙의 큰 암석과 양옆의 비스듬한 파편 기둥
-   spikes(center,7,2.15,0x765039,4.2+row*.35);
-   const left=center.clone().addScaledVector(side,-1.45);
-   const right=center.clone().addScaledVector(side,1.45);
-   spikes(left,4,1.0,0x9a6940,3.0);
-   spikes(right,4,1.0,0x9a6940,3.0);
-   spawnBurst(center.clone().setY(.35),0xffb45c,25,4.8);
-   debris(center,12,0x9a6940,4.5);
-   ring(center.clone().setY(.08),0xffc06a,.22,3.2,.34,true);
-   shake=Math.max(shake,.65);
-  },delay);
- }
- // 마지막 구간: 화면을 압도하는 거대한 바위 기둥의 대분출
- const finalCenter=c.clone().addScaledVector(d,17.1);
- setTimeout(()=>{
-  if(!running||chosen!=='titan'||!scene)return;
-  spikes(finalCenter,30,4.1,0x765039,11.5);
-  spikes(finalCenter.clone().addScaledVector(side,-2.1),10,2.0,0xa8794d,7.2);
-  spikes(finalCenter.clone().addScaledVector(side,2.1),10,2.0,0xa8794d,7.2);
-  spawnBurst(finalCenter.clone().setY(.55),0xffd18a,100,11);
-  debris(finalCenter,48,0xffa13a,9);
-  cracks(finalCenter,8.5,0xffd08a);
-  [0,100,210].forEach((delay,i)=>setTimeout(()=>{
-   ring(finalCenter.clone().setY(.08),i===1?0xffe4ad:0xffa13a,.5,10+i*2,.62,true);
-  },delay));
-  flash('#fff0cf');shake=Math.max(shake,2.8);fovP=Math.max(fovP,17);
-  sfx(48,.75,'sawtooth',.38,.26);setTimeout(()=>sfx(180,.28,'triangle',.2,.6),110);
- },590);
- // 최초 강타: 시동 균열과 흙먼지
- cracks(c.clone().addScaledVector(d,1.2),5.2,0xffc36b);
- debris(c,38,0xffa13a,7.5);
- spawnBurst(c.clone().setY(.35),0xffd18a,72,9);
- flash('#fff0cf');fovP=Math.max(fovP,20);shake=Math.max(shake,hitCount?3.0:2.3);hitstop=Math.max(hitstop,.18);slowT=Math.max(slowT,.28);
- banner('지각 융기');toast(hitCount?'지각 융기! '+hitCount+'명 제압':'지각 융기!');
- sfx(42,.9,'sawtooth',.42,.28);setTimeout(()=>sfx(125,.34,'triangle',.2,.7),100);setTimeout(()=>sfx(760,.18,'square',.09,1.2),220);
+ targets.forEach(t=>{if(!t.userData.alive)return;const rel=t.position.clone().sub(c).setY(0),along=rel.dot(d),across=Math.abs(rel.dot(side));if(along>=0&&along<=19&&across<=3.6){hitCount++;hitBot(t,105,c,2.2,1.35,.55);t.userData.stun=Math.max(t.userData.stun||0,1.35);t.userData.vy=Math.max(t.userData.vy||0,1.2);spawnBurst(t.position.clone().setY(.35),0xffd18a,30,5.2)}});
+ // 발밑에서 붉은 마그마 균열이 켜지고 충격 에너지가 모인다.
+ cracks(c.clone().addScaledVector(d,1.1),5.8,0xff542b);
+ const charge=new THREE.Group();charge.position.copy(c).addScaledVector(d,2.1);scene.add(charge);
+ for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.RingGeometry(1.1+i*.48,1.22+i*.48,64),new THREE.MeshBasicMaterial({color:i===1?0xff4b20:0xffbd61,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.12+i*.035;charge.add(m)}
+ const core=new THREE.Mesh(new THREE.SphereGeometry(.42,16,12),new THREE.MeshBasicMaterial({color:0xff7a32,transparent:true,opacity:.8}));core.position.set(0,.65,0);charge.add(core);
+ fx.push({mesh:charge,vel:new THREE.Vector3(),life:.72,max:.72,expand:false,noGravity:true,update:(f,dt)=>{f.mesh.rotation.y+=dt*2.8;f.mesh.children.forEach((o,i)=>{if(i<3){o.scale.setScalar(1+Math.sin((.72-f.life)*12+i)*.12);o.material.opacity=.9*f.life/f.max}});f.mesh.position.y=.1+Math.sin((.72-f.life)*9)*.18}});
+ // 정면 지면 한 덩어리가 거대한 암반 판처럼 통째로 융기한다.
+ const slab=new THREE.Group();slab.position.copy(c).addScaledVector(d,9.1);slab.rotation.y=Math.atan2(d.x,d.z);scene.add(slab);
+ const rockMat=new THREE.MeshStandardMaterial({color:0x51443b,roughness:.94}),edgeMat=new THREE.MeshStandardMaterial({color:0x80604a,roughness:.88}),glowMat=new THREE.MeshBasicMaterial({color:0xff5a24,transparent:true,opacity:.95});
+ const plate=new THREE.Mesh(new THREE.BoxGeometry(5.8,1.25,14.8),rockMat);plate.position.set(0,0,-.2);plate.castShadow=true;plate.receiveShadow=true;slab.add(plate);
+ const cap=new THREE.Mesh(new THREE.BoxGeometry(5.45,.16,14.35),new THREE.MeshStandardMaterial({color:0x77604c,roughness:1}));cap.position.set(0,.7,-.2);cap.receiveShadow=true;slab.add(cap);
+ for(let j=-2;j<=2;j++){const line=new THREE.Mesh(new THREE.BoxGeometry(.055,.025,12.9-Math.abs(j)*1.2),glowMat);line.position.set(j*.92,.795,-.2+(j%2)*.35);line.rotation.y=j%2?-.12:.1;slab.add(line);for(let k=0;k<4;k++){const branch=new THREE.Mesh(new THREE.BoxGeometry(.045,.026,1.8),glowMat);branch.position.set(j*.92+(k%2?-.35:.35),.8,-5.2+k*3.1);branch.rotation.y=k%2?-.65:.65;slab.add(branch)}}
+ for(let i=0;i<18;i++){const chunk=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+Math.random()*.55,0),i%2?edgeMat:rockMat);chunk.position.set((Math.random()-.5)*6.4,.25+Math.random()*.45,(Math.random()-.5)*14.2);chunk.rotation.set(Math.random()*2,Math.random()*2,Math.random()*2);chunk.castShadow=true;slab.add(chunk)}
+ fx.push({mesh:slab,vel:new THREE.Vector3(),life:2.35,max:2.35,expand:false,noGravity:true,burstDone:false,update:(f,dt)=>{const age=2.35-f.life,rise=Math.min(1,age/.48),fall=age<.82?1:Math.max(0,1-(age-.82)/.48);f.mesh.position.y=3.15*rise*fall;f.mesh.rotation.x=age>1.05?Math.min(.16,(age-1.05)*.34):0;f.mesh.children.forEach(o=>{if(o.material===glowMat)o.material.opacity=Math.max(0,1-Math.max(0,age-1.05)/.65)});if(age>=.82&&!f.burstDone){f.burstDone=true;const p=c.clone().addScaledVector(d,9.1);spawnBurst(p.clone().setY(1.2),0xffa34c,90,10);debris(p,48,0xffa13a,9);ring(p.clone().setY(.08),0xffe0a0,.5,12,.65,true);ring(p.clone().setY(.1),0xff5528,1.1,17,.8,true);flash('#fff0cf');shake=Math.max(shake,2.9);fovP=Math.max(fovP,18);hitstop=Math.max(hitstop,.12);sfx(48,.8,'sawtooth',.42,.28);setTimeout(()=>sfx(170,.3,'triangle',.22,.6),90)}}});
+ // 암반 판이 솟기 전, 마그마 균열과 파편이 정면으로 빠르게 번진다.
+ for(let i=0;i<11;i++){const dist=1.5+i*1.45;setTimeout(()=>{if(!running||chosen!=='titan'||!scene)return;const p=c.clone().addScaledVector(d,dist);cracks(p,2.2,0xff642e);spawnBurst(p.clone().setY(.2),0xff8a3c,15,4.2);for(let k=-1;k<=1;k+=2){const q=p.clone().addScaledVector(side,k*2.2);spikes(q,2,.65,0x80604a,1.8)}if(i%2===0)ring(p.clone().setY(.06),0xffa04a,.15,2.8,.35,true)},i*42)}
+ debris(c,34,0xffa13a,7.5);spawnBurst(c.clone().setY(.35),0xffd18a,70,8.5);flash('#fff0cf');fovP=Math.max(fovP,20);shake=Math.max(shake,hitCount?3:2.3);hitstop=Math.max(hitstop,.18);slowT=Math.max(slowT,.28);
+ banner('지각 융기');toast(hitCount?'지각 융기! '+hitCount+'명 제압':'지각 융기!');sfx(42,.9,'sawtooth',.42,.28);setTimeout(()=>sfx(125,.34,'triangle',.2,.7),100);
 }
 function updZone(dt){if(!zone)return;const z=zone,now=performance.now()*.001;z.t-=dt;z.tick-=dt;z.bt-=dt;const k=Math.min(1,(3.5-z.t)*4);
  z.dome.scale.setScalar(7*k);z.dome.rotation.y+=dt;z.dome.material.opacity=.16+(z.t<1.5?.22*Math.abs(Math.sin(z.t*18)):0);z.core.scale.setScalar(1+Math.sin(now*10)*.15+(z.t<1.5?.5:0));
