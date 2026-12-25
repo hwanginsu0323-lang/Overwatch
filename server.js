@@ -136,6 +136,7 @@ wss.on('connection', ws => {
       if(now-(p.lastAction[m.action]||0)<c.cd)return;
       if(m.action==='ult'&&p.ult<100)return;
       p.lastAction[m.action]=now;if(m.action==='ult')p.ult=0;
+      if(m.action==='ult'&&hero==='frog'){p.frogRegenUntil=now+3200;p.frogRegenNextTick=now+250;}
       if(m.action==='skill2'){const defenseMs=hero==='genji'?1200:hero==='frost'?1500:hero==='titan'?2000:0;if(defenseMs)p.defensiveUntil=p.defensiveUntil>now?0:now+defenseMs;}
       if(m.action==='ult'&&hero==='volt'&&p.voltNodes.length){p.voltUltUntil=now+2050;p.voltUltNextTick=now+350;}
       if(m.action==='skill1'&&hero==='volt'){
@@ -303,6 +304,11 @@ setInterval(()=>{
  const now=performance.now();
  for(const room of rooms.values())for(const owner of room.players){
   if(!owner.alive)continue;
+  if(owner.hero==='frog'&&owner.frogRegenUntil>now&&now>=owner.frogRegenNextTick){
+   owner.frogRegenNextTick=now+250;
+   const before=owner.hp;owner.hp=Math.min(maxHpFor(owner.hero),owner.hp+2);
+   if(owner.hp>before)send(owner.ws,{type:'heal',playerId:owner.id,hp:owner.hp,amount:owner.hp-before});
+  }else if(owner.frogRegenUntil&&owner.frogRegenUntil<=now){owner.frogRegenUntil=0;owner.frogRegenNextTick=0;}
   owner.voltNodes=(owner.voltNodes||[]).filter(n=>n.expires>now);
   const enemies=room.players.filter(q=>q.id!==owner.id&&q.alive);
   if(owner.voltFieldUntil>now&&owner.voltNodes.length===2&&now>=owner.voltFieldNextTick){
