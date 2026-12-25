@@ -193,6 +193,7 @@ wss.on('connection', ws => {
         else if(hero==='titan')addSegment(18,1.7,c.damage);
       }else if(m.action==='skill3'){
         if(hero==='genji')addSegment(10,3.4,c.damage);
+        else if(hero==='frost')addSegment(32,1.45,c.damage);
         else if(hero==='titan')addSegment(17,2.25,c.damage);
         else if(hero==='volt'&&p.voltNodes.length){
           const nodes=p.voltNodes.slice(0,2).map(n=>({x:n.x,z:n.z}));
