@@ -18,6 +18,18 @@ const hooks = new Map();
 const waterCages = new Map();
 const titanCharges = new Map();
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+function novarBarrierBlocks(room,ox,oz,nx,nz,team,now){
+ for(const owner of room.players){
+  const b=owner.novarBarrier;if(!b||b.expires<=now||owner.team===team||!owner.alive)continue;
+  const d0=(ox-b.x)*b.dx+(oz-b.z)*b.dz,d1=(nx-b.x)*b.dx+(nz-b.z)*b.dz;
+  if(d0*d1>0||Math.abs(d0-d1)<.0001)continue;
+  const t=clamp(d0/(d0-d1),0,1),ix=ox+(nx-ox)*t,iz=oz+(nz-oz)*t;
+  const lateral=Math.abs((ix-b.x)*(-b.dz)+(iz-b.z)*b.dx);
+  if(lateral<=3.85)return owner;
+ }
+ return null;
+}
+
 function recordPosition(p, time = performance.now()) {
   if (!p.positionHistory) p.positionHistory = [];
   p.positionHistory.push({ time, x: p.position.x, z: p.position.z });
@@ -184,6 +196,11 @@ wss.on('connection', ws => {
         broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
         send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
       }
+      if(m.action==='skill3'&&hero==='novar'){
+        p.novarBarrier={x:pos.x+dir.x*4.3,z:pos.z+dir.z*4.3,dx:dir.x,dz:dir.z,expires:now+5000};
+        broadcast(room,{type:'combat',playerId:p.id,action:'skill3',hero:p.hero,position:pos,yaw,direction:dir});
+        send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
+      }
       if(m.action==='skill3'&&hero==='titan'){
         const id=Math.random().toString(36).slice(2,10);
         titanCharges.set(id,{id,roomId:room.id,ownerId:p.id,x:pos.x,z:pos.z,dx:dir.x,dz:dir.z,lastAt:now,expires:now+900,traveled:0});
@@ -328,6 +345,7 @@ setInterval(()=>{
   if(b.startAt&&now<b.startAt)continue;if(b.startAt&&!b.active){b.active=true;broadcast(room,{type:'projectile',id,ownerId:b.ownerId,team:b.team,hero:'novarRock',position:{x:b.x,z:b.z},direction:{x:b.dx,z:b.dz},damage:b.damage});}
   const dt=Math.min(.08,Math.max(.005,(now-b.lastAt)/1000));b.lastAt=now;
   const ox=b.x,oz=b.z;b.x+=b.dx*22*dt;b.z+=b.dz*22*dt;b.traveled+=Math.hypot(b.x-ox,b.z-oz);
+  const wall=novarBarrierBlocks(room,ox,oz,b.x,b.z,b.team,now);if(wall){broadcast(room,{type:'projectileHit',id,blocked:true,position:{x:b.x,z:b.z}});waterCages.delete(id);continue;}
   const vx=b.x-ox,vz=b.z-oz,l2=vx*vx+vz*vz||.001;let hit=null,best=Infinity;
   const queryAt=now-clamp((owner.ws.rttMs||120)*.5+65,65,220);
   for(const q of room.players){if(q.id===owner.id||!q.alive||q.pulledBy)continue;const qp=positionAt(q,queryAt),t=clamp(((qp.x-ox)*vx+(qp.z-oz)*vz)/l2,0,1),d=Math.hypot(qp.x-(ox+vx*t),qp.z-(oz+vz*t));if(d<1.12&&t<best){hit=q;best=t;}}
@@ -350,6 +368,7 @@ setInterval(()=>{
   if(!room||!owner||!owner.alive||now>b.expires){projectiles.delete(id);continue;}
   const dt=Math.min(.08,Math.max(.005,(now-b.lastAt)/1000));b.lastAt=now;
   const ox=b.x,oz=b.z;b.x+=b.dx*(b.speed||52)*dt;b.z+=b.dz*(b.speed||52)*dt;b.traveled+=Math.hypot(b.x-ox,b.z-oz);
+  const wall=novarBarrierBlocks(room,ox,oz,b.x,b.z,b.team,now);if(wall){broadcast(room,{type:'projectileHit',id,blocked:true,position:{x:b.x,z:b.z}});projectiles.delete(id);continue;}
   const vx=b.x-ox,vz=b.z-oz,l2=vx*vx+vz*vz||.001;
   let hit=null,best=Infinity;
   const queryAt=now-clamp((owner.ws.rttMs||120)*.5+65,65,220);
