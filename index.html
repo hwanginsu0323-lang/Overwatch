@@ -764,7 +764,7 @@ function earthJudgment(origin,aim){
   const rel=t.position.clone().sub(start).setY(0),len=aim.x*rel.x+aim.z*rel.z;
   const lateral=Math.abs(side.x*rel.x+side.z*rel.z);
   if(len>=0&&len<=15.5&&lateral<=3.5){
-   hitCount++;hitBot(t,78,origin,2.6,.8,0);spawnBurst(t.position.clone().setY(1.1),0xffc36b,24,5);
+   hitCount++;hitBot(t,95,origin,2.6,.8,0);spawnBurst(t.position.clone().setY(1.1),0xffc36b,24,5);
   }
  });
  const mid=start.clone().add(end).multiplyScalar(.5);
@@ -881,7 +881,7 @@ function updateFrostDragon(dt){
   const along=tp.clone().sub(d.center).dot(d.dir);
   const nearest=d.center.clone().addScaledVector(d.dir,THREE.MathUtils.clamp(along,-3.8,3.8));
   if(tp.distanceTo(nearest)<2.35){
-   d.hit.add(t);hitBot(t,60,d.center.clone().addScaledVector(d.dir,-1),2.5,.55,.8);
+   d.hit.add(t);hitBot(t,75,d.center.clone().addScaledVector(d.dir,-1),2.5,.55,.8);
    spawnBurst(t.position.clone().setY(1.25),0xcaf7ff,42,8);
    ring(t.position.clone().setY(.08),0x6fe0ff,.25,4.2,.34,true);
    spikes(t.position.clone(),7,2.2,0x9fefff,1.1);
@@ -890,7 +890,7 @@ function updateFrostDragon(dt){
  });
  if(d.life<=0||Math.abs(d.center.x)>43||Math.abs(d.center.z)>43){
   const impact=d.center.clone();
-  targets.forEach(t=>{if(t.userData.alive&&!d.hit.has(t)&&t.position.distanceTo(impact)<4.2){d.hit.add(t);hitBot(t,25,impact,1.5,.2,.5)}});
+  targets.forEach(t=>{if(t.userData.alive&&!d.hit.has(t)&&t.position.distanceTo(impact)<4.2){d.hit.add(t);hitBot(t,35,impact,1.5,.2,.5)}});
   spawnBurst(impact,0xcaf7ff,95,13);spikes(impact,20,5.2,0x6fe0ff,2.2);
   ring(impact.clone().setY(.06),0xdafaff,.25,9,.72,true);
   ring(impact.clone().setY(.06),0x65dfff,.45,6,.55,true);
@@ -1006,7 +1006,7 @@ function resolveVoltStrike(v){
  spawnBurst(p.clone().setY(.8),0xeaffff,220,19);spawnBurst(p.clone().setY(1.2),0x25cfff,170,17);spawnBurst(p.clone().setY(2),0x8af0ff,95,12);
  ring(p.clone().setY(.08),0xffffff,.2,19,.82,true);ring(p.clone().setY(.1),0x25cfff,.16,27,1.02,true);ring(p.clone().setY(.14),0x8af0ff,.12,12,.62,true);ring(p.clone().setY(.18),0xffffff,.08,7,.48,true);
  for(let i=0;i<18;i++){const a=i*Math.PI/9,end=p.clone().add(new THREE.Vector3(Math.cos(a)*(8+Math.random()*3),.25,Math.sin(a)*(8+Math.random()*3)));createVoltArc(p.clone().add(new THREE.Vector3(0,.6,0)),end,1)}
- targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(p)<8.5){hitBot(t,95,p,2.8,.7,0);spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.2,0)),0x8af0ff,22,5)}});
+ targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(p)<8.5){hitBot(t,115,p,2.8,.7,0);spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.2,0)),0x8af0ff,22,5)}});
  if(voltNodes.length){voltNodes.forEach(n=>{spawnBurst(n.pos.clone().setY(.8),0x65e6ff,18,4);n.life=Math.max(n.life,8)})}
  sfx(48,.85,'sawtooth',.42,.25);setTimeout(()=>{if(running&&chosen==='volt')sfx(1200,.16,'square',.08,.25)},100);
 }
@@ -1040,7 +1040,7 @@ function genjiShuriken(){
   const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(starShape,{depth:.035,bevelEnabled:true,bevelSegments:1,bevelSize:.012,bevelThickness:.008}),mat);mesh.castShadow=true;g.add(mesh);sphere(g,.055,new THREE.MeshBasicMaterial({color:0x58f29a}),0,0,.045);
   g.position.copy(origin);scene.add(g);bolts.push({g,dir,l:2.2,hit:new Set(),kind:'genji',visualOnly:false,damage:ultTime>0?45:26});});
 }
-function genjiMelee(){const f=forward(),P=player.position,phase=genjiComboPhase,fin=phase===3;let n=0;targets.forEach(t=>{if(!t.userData.alive)return;const v=t.position.clone().sub(P).setY(0),d=v.length(),dot=d<.01?1:v.clone().normalize().dot(f);if(d<(fin?5.8:5.1)&&(d<1||dot>(fin?.12:.38))){n++;const side=new THREE.Vector3(f.z,0,-f.x).multiplyScalar((phase===2?-1:1)*1.55);hitBot(t,fin?60:44,P.clone().add(side),fin?1.8:1.25,fin?.42:.2,fin?.75:.15);addUlt(7);spawnBurst(t.position.clone().setY(1.25),fin?0xbaffd5:0x58f29a,fin?30:18,fin?6:4.5)}});if(!n)spawnBurst(P.clone().addScaledVector(f,fin?4:3).setY(1.2),fin?0xbaffd5:0x58f29a,fin?18:9,fin?3.8:2);if(fin){ring(P.clone().addScaledVector(f,2.5).setY(1.1),0x9cffbd,.35,5.2,.28,true);shake=n?.62:.28;hitstop=n?.075:.02}else{shake=n?.3:.1;hitstop=n?.045:.015}}
+function genjiMelee(){const f=forward(),P=player.position,phase=genjiComboPhase,fin=phase===3;let n=0;targets.forEach(t=>{if(!t.userData.alive)return;const v=t.position.clone().sub(P).setY(0),d=v.length(),dot=d<.01?1:v.clone().normalize().dot(f);if(d<(fin?5.8:5.1)&&(d<1||dot>(fin?.12:.38))){n++;const side=new THREE.Vector3(f.z,0,-f.x).multiplyScalar((phase===2?-1:1)*1.55);hitBot(t,fin?72:52,P.clone().add(side),fin?1.8:1.25,fin?.42:.2,fin?.75:.15);addUlt(7);spawnBurst(t.position.clone().setY(1.25),fin?0xbaffd5:0x58f29a,fin?30:18,fin?6:4.5)}});if(!n)spawnBurst(P.clone().addScaledVector(f,fin?4:3).setY(1.2),fin?0xbaffd5:0x58f29a,fin?18:9,fin?3.8:2);if(fin){ring(P.clone().addScaledVector(f,2.5).setY(1.1),0x9cffbd,.35,5.2,.28,true);shake=n?.62:.28;hitstop=n?.075:.02}else{shake=n?.3:.1;hitstop=n?.045:.015}}
 function hitMark(){const h=$("hm");h.classList.remove("on");void h.offsetWidth;h.classList.add("on");clearTimeout(h._hitTimer);h._hitTimer=setTimeout(()=>h.classList.remove("on"),150)}
 function hurtFlash(){const v=$("vig");v.style.transition="none";v.style.opacity=.9;setTimeout(()=>{v.style.transition="opacity .5s";v.style.opacity=0},30)}
 function damage(t,n){spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.1,0)),chosen==='frost'?0x6fe0ff:chosen==='genji'?0x58f29a:0xffa13a,12,3);t.userData.hp-=n;t.userData.bar.scale.x=Math.max(.001,t.userData.hp/100);hitMark();t.scale.set(1.08,1.08,1.08);setTimeout(()=>{if(t)t.scale.set(1,1,1)},90);if(t.userData.hp<=0){t.userData.alive=false;t.userData.respawnAt=performance.now()+4000;t.visible=false;kills++;addUlt(12);if(chosen==='genji'){skillCd[0]=0;toast('처치 성공 · 질풍참 초기화!')}else toast('훈련 로봇 격파!');setTimeout(()=>{if(!t||!t.userData||t.userData.alive)return;t.position.copy(t.userData.home);t.userData.hp=100;t.userData.bar.scale.x=1;t.userData.alive=true;t.userData.respawnAt=0;t.visible=true;t.scale.set(1,1,1)},4000)}}
