@@ -1253,6 +1253,38 @@ function frogTongueGrab(){
  spawnBurst(from,0x8ceeff,10,1.8);
  sfx(480,.16,'sine',.1,.65);
 }
+function frogLandFx(){
+ const p=player.position.clone().setY(0);
+ const g=new THREE.Group();scene.add(g);
+ const puddleMat=new THREE.MeshBasicMaterial({color:0x6fbd3e,transparent:true,opacity:.48,side:THREE.DoubleSide,depthWrite:false});
+ const puddle=new THREE.Mesh(new THREE.CircleGeometry(1,48),puddleMat);puddle.rotation.x=-Math.PI/2;puddle.position.y=.035;g.add(puddle);
+ const ringMats=[0xbaff62,0x78d94c,0xd8ff9a].map(color=>new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));
+ const ripples=[];
+ for(let i=0;i<3;i++){
+  const m=new THREE.Mesh(new THREE.TorusGeometry(1,.055-i*.009,8,48),ringMats[i]);
+  m.rotation.x=Math.PI/2;m.position.y=.075+i*.018;m.scale.setScalar(.35+i*.12);g.add(m);ripples.push(m);
+ }
+ const droplets=[];
+ for(let i=0;i<14;i++){
+  const a=i/14*Math.PI*2+(Math.random()-.5)*.18;
+  const speed=2.2+Math.random()*3.8,up=2.1+Math.random()*3.4;
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(.07+Math.random()*.09,8,7),new THREE.MeshBasicMaterial({color:i%3===0?0xcaff79:0x76dfff,transparent:true,opacity:.95,depthWrite:false}));
+  mesh.position.set(Math.cos(a)*.45,.12,Math.sin(a)*.45);g.add(mesh);
+  droplets.push({mesh,vx:Math.cos(a)*speed,vy:up,vz:Math.sin(a)*speed});
+ }
+ g.position.copy(p);
+ fx.push({mesh:g,life:.72,max:.72,update:f=>{
+  const age=f.max-f.life,k=Math.max(0,f.life/f.max);
+  puddle.scale.set(1.2+age*5,1.2+age*5,1);
+  puddleMat.opacity=.42*k;
+  ripples.forEach((r,i)=>{const t=THREE.MathUtils.clamp(age/.58-i*.09,0,1);r.scale.setScalar(.35+t*(3.4+i*.55));ringMats[i].opacity=(1-t)*.9*k});
+  droplets.forEach(d=>{d.mesh.position.x+=d.vx*.016;d.mesh.position.y=Math.max(.06,d.mesh.position.y+d.vy*.016);d.mesh.position.z+=d.vz*.016;d.vy-=.22;d.mesh.material.opacity=k});
+ }});
+ spawnBurst(p.clone().add(new THREE.Vector3(0,.32,0)),0xbaff62,30,5.5);
+ spawnBurst(p.clone().add(new THREE.Vector3(0,.22,0)),0x70dfff,18,4);
+ ring(p.clone().setY(.055),0xbaff62,.35,5.8,.48,true);
+ shake=Math.max(shake,.62);fovP=Math.max(fovP,4);sfx(105,.24,'sawtooth',.16,.55);
+}
 function frogGuard(){
  shieldTime=2.3;iframe=.2;
  const shieldFx=new THREE.Group();
@@ -1739,7 +1771,7 @@ function animateOriginal(){
  if(dash.kind==='genji'){targets.forEach(t=>{if(t.userData.alive&&!dash.hit.has(t)&&t.position.distanceTo(player.position)<2.5){dash.hit.add(t);hitBot(t,65,player.position.clone().addScaledVector(dash.dir,-1),1.8,.4,0);spawnBurst(t.position.clone().setY(1.2),0x58f29a,28,6);addUlt(12)}});if(Math.random()<.8)spawnBurst(player.position.clone().setY(1),0x58f29a,3,1.5)}
    if(dash.kind==='genjiLeap'){targets.forEach(t=>{if(t.userData.alive&&!dash.hit.has(t)&&Math.hypot(t.position.x-player.position.x,t.position.z-player.position.z)<3.4){dash.hit.add(t);hitBot(t,40,player.position.clone().addScaledVector(dash.dir,-1),1.3,.25,.2);spawnBurst(t.position.clone().setY(1.2),0xbaffd5,24,5);addUlt(6)}});if(Math.random()<.9)spawnBurst(player.position.clone().setY(1.2),0x58f29a,4,2)}
    if(dash.kind==='frost'){targets.forEach(t=>{if(t.userData.alive&&!dash.hit.has(t)&&t.position.distanceTo(player.position)<2.6){dash.hit.add(t);hitBot(t,40,player.position.clone().addScaledVector(dash.dir,-1),1.1,0,1.5);spawnBurst(t.position.clone().setY(1.2),0x6fe0ff,20,5)}});if(Math.random()<.7)spawnBurst(player.position.clone().setY(1),0x6fe0ff,3,1.5)}
-   if(dash.t<=0){if(dash.kind==='genjiLeap'){const land=player.position.clone().setY(.12);ring(land,0x58f29a,.45,7,.42,true);spawnBurst(land.clone().setY(.6),0xbaffd5,28,5);shake=.55;flash('#baffd5');}else if(!['frost','genji','volt','voltBlink','frog'].includes(dash.kind))landFx(dash.kind);locomotionVelocity.set(0,0,0);dash=null}}
+   if(dash.t<=0){if(dash.kind==='genjiLeap'){const land=player.position.clone().setY(.12);ring(land,0x58f29a,.45,7,.42,true);spawnBurst(land.clone().setY(.6),0xbaffd5,28,5);shake=.55;flash('#baffd5');}else if(dash.kind==='frog'){frogLandFx();}else if(!['frost','genji','volt','voltBlink'].includes(dash.kind))landFx(dash.kind);locomotionVelocity.set(0,0,0);dash=null}}
   else{const hasMove=move.lengthSq()>.001;if(hasMove)move.normalize().multiplyScalar((chosen==='frost'?8:chosen==='genji'?8.5:chosen==='volt'?7.5:6)*gm);locomotionVelocity.lerp(move,1-Math.exp(-dt*(hasMove?13:9)));player.position.addScaledVector(locomotionVelocity,dt);localMoveBlend+=((hasMove?1:0)-localMoveBlend)*(1-Math.exp(-dt*(hasMove?9:11)));localMovePhase+=dt*(6.5+locomotionVelocity.length()*.48);}
   if(lunge>0){player.position.addScaledVector(forward(),lunge*dt);lunge=Math.max(0,lunge-dt*28)}
   if(pend){pend.t-=dt;if(pend.t<=0){const f=pend.f;pend=null;f()}}iframe=Math.max(0,iframe-dt);
