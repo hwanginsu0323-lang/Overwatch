@@ -1537,13 +1537,10 @@ function animateOriginal(){
 
 function animate(){
  if(window.__fatalLoopError)return;
- try{
-  animateOriginal();
- }catch(e){
+ try{animateOriginal();}
+ catch(e){
   running=false;window.__fatalLoopError=true;
-  let box=document.getElementById('fatalGameError');
-  if(!box){box=document.createElement('div');box.id='fatalGameError';box.style.cssText='position:fixed;z-index:100001;inset:0;background:#160d0d;color:#fff;padding:18px;font:13px/1.55 monospace;overflow:auto;white-space:pre-wrap';document.body.appendChild(box)}
-  box.textContent='GAME ERROR\\n영웅: '+chosen+'\\n단계: '+(window.__heroStage||'알 수 없음')+'\\n오류: '+(e&&e.message||e)+'\\n상세: '+(e&&e.stack||'스택 정보 없음')+'\\n\\n이 화면은 깜박이지 않도록 멈춰 있습니다.';
+  showStableRuntimeError('GAME LOOP ERROR','오류: '+(e&&e.message||e)+'\\n상세: '+(e&&e.stack||'스택 정보 없음')+'\\n\\n오류 지점에서 게임을 멈췄어.');
   console.error('GAME LOOP ERROR',chosen,e);
  }
 }
@@ -1551,17 +1548,22 @@ $('changeHeroBtn').onclick=showMenu;$('pickFrost').onclick=()=>choose('frost');$
 $('onlineBtn').onclick=()=>{$('onlinePanel').style.display=$('onlinePanel').style.display==='block'?'none':'block'};$('queueBtn').onclick=connectOnline;$('cancelQueue').onclick=cancelOnline;
 $('how').onclick=()=>{$('instructions').style.display=$('instructions').style.display==='none'?'block':'none'};
 const mobileActionHandlers={mobileAttack:attack,mobileSkill1:skill1,mobileSkill2:skill2,mobileSkill3:skill3,mobileUlt:ultimate};Object.entries(mobileActionHandlers).forEach(([id,fn])=>{const b=$(id);if(!b)return;b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn()});});
+window.__lastInput='아직 입력 없음';
+document.addEventListener('pointerdown',e=>{const t=e.target&&e.target.closest?e.target.closest('button,[id]'):e.target;window.__lastInput=(t&&(t.id||t.textContent||t.tagName)||'화면')+' / pointerdown';},true);
+document.addEventListener('click',e=>{const t=e.target&&e.target.closest?e.target.closest('button,[id]'):e.target;window.__lastInput=(t&&(t.id||t.textContent||t.tagName)||'화면')+' / click';},true);
+function showStableRuntimeError(title,detail){
+ let box=document.getElementById('fatalGameError');
+ if(!box){box=document.createElement('div');box.id='fatalGameError';box.style.cssText='position:fixed;z-index:100001;inset:0;background:#160d0d;color:#fff;padding:16px;font:13px/1.5 monospace;overflow:auto;white-space:pre-wrap';document.body.appendChild(box)}
+ const msg=title+'\\n영웅: '+chosen+'\\n단계: '+(window.__heroStage||'알 수 없음')+'\\n마지막 입력: '+(window.__lastInput||'없음')+'\\n'+detail;
+ box.textContent=msg;
+ if(!box.querySelector('button')){const btn=document.createElement('button');btn.textContent='오류 내용 복사';btn.style.cssText='position:sticky;bottom:0;margin-top:14px;padding:12px 18px;font-size:16px';btn.onclick=()=>{navigator.clipboard?.writeText(msg).then(()=>{btn.textContent='복사 완료'}).catch(()=>{btn.textContent='복사 실패 — 화면 캡처를 보내줘'})};box.appendChild(btn)}
+}
 window.addEventListener('error',e=>{
- const box=document.createElement('div');
- box.style.cssText='position:fixed;z-index:99999;inset:0;background:#160d0d;color:white;padding:20px;font:15px/1.6 monospace;overflow:auto;white-space:pre-wrap';
- box.textContent='JAVASCRIPT ERROR\n'+(e.message||'알 수 없는 오류')+'\n파일: '+(e.filename||'')+'\n줄 번호: '+e.lineno+'\n상세: '+(e.error&&e.error.stack?e.error.stack:'브라우저가 오류 상세를 숨겼습니다.');
- document.body.appendChild(box);
+ showStableRuntimeError('JAVASCRIPT ERROR','오류: '+(e.message||'알 수 없는 오류')+'\\n파일: '+(e.filename||'')+'\\n줄 번호: '+e.lineno+'\\n상세: '+(e.error&&e.error.stack?e.error.stack:'브라우저가 오류 상세를 숨겼습니다.'));
 });
 window.addEventListener('unhandledrejection',e=>{
- const box=document.createElement('div');
- box.style.cssText='position:fixed;z-index:99999;inset:0;background:#160d0d;color:white;padding:20px;font:15px/1.6 monospace;overflow:auto';
- box.textContent='PROMISE ERROR\n'+e.reason;
- document.body.appendChild(box);
+ const reason=e.reason,detail=reason&&(reason.stack||reason.message)||String(reason);
+ showStableRuntimeError('PROMISE ERROR','오류: '+detail);
 });
 try{
  init();
