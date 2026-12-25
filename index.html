@@ -782,7 +782,7 @@ function titanGroundSlam(origin,dir){
  for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.RingGeometry(1.1+i*.48,1.22+i*.48,64),new THREE.MeshBasicMaterial({color:i===1?0xff4b20:0xffbd61,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.12+i*.035;charge.add(m)}
  const core=new THREE.Mesh(new THREE.SphereGeometry(.42,16,12),new THREE.MeshBasicMaterial({color:0xff7a32,transparent:true,opacity:.8}));core.position.set(0,.65,0);charge.add(core);
  fx.push({mesh:charge,vel:new THREE.Vector3(),life:.72,max:.72,expand:false,noGravity:true,update:(f,dt)=>{f.mesh.rotation.y+=dt*2.8;f.mesh.children.forEach((o,i)=>{if(i<3){o.scale.setScalar(1+Math.sin((.72-f.life)*12+i)*.12);o.material.opacity=.9*f.life/f.max}});f.mesh.position.y=.1+Math.sin((.72-f.life)*9)*.18}});
- // 정면 지면이 한 덩어리로 튀지 않고, 암반 마루가 앞쪽부터 순서대로 부드럽게 솟는다.
+ // 궁의 충격파가 전진하는 속도에 맞춰, 진행 방향을 따라 암반이 하나씩 솟는다.
  const ridge=new THREE.Group();scene.add(ridge);
  ridge.position.copy(c);ridge.rotation.y=Math.atan2(d.x,d.z);
  const rockMat=new THREE.MeshStandardMaterial({color:0x51443b,roughness:.96});
@@ -803,20 +803,20 @@ function titanGroundSlam(origin,dir){
   }
   const seam=new THREE.Mesh(new THREE.BoxGeometry(.045,.025,dep*.72),glowMat);
   seam.position.set((i%2?-.42:.42),.34,0);seam.rotation.y=(i%2?.18:-.18);piece.add(seam);
-  // 각 암반은 순번에 맞춰 상승하고, 잠시 버틴 뒤 다음 암반을 따라 내려간다.
-  segments.push({piece,index:i,delay:i*.085});
+  // 충격파가 도달할 때만 솟고, 뒤쪽 암반도 같은 순서로 잠시 후 내려간다.
+  segments.push({piece,index:i,delay:i*.14});
  }
- fx.push({mesh:ridge,vel:new THREE.Vector3(),life:2.85,max:2.85,expand:false,noGravity:true,burstDone:false,update:(f,dt)=>{
-  const age=2.85-f.life;
+ fx.push({mesh:ridge,vel:new THREE.Vector3(),life:3.15,max:3.15,expand:false,noGravity:true,burstDone:false,update:(f,dt)=>{
+  const age=3.15-f.life;
   const ease=t=>{t=THREE.MathUtils.clamp(t,0,1);return t*t*(3-2*t)};
   segments.forEach(({piece,index,delay})=>{
    const local=age-delay;
-   const up=ease(local/.48);
-   const down=1-ease((local-1.02)/.48);
+   const up=ease(local/.42);
+   const down=1-ease((local-1.12)/.5);
    piece.position.y=1.72*up*down;
    piece.rotation.x=Math.sin(Math.max(0,local)*2.4)*.012*up;
   });
-  if(age>1.72&&!f.burstDone){
+  if(age>2.55&&!f.burstDone){
    f.burstDone=true;
    const p=c.clone().addScaledVector(d,10);
    spawnBurst(p.clone().setY(1),0xffa34c,90,10);
@@ -836,7 +836,7 @@ function titanGroundSlam(origin,dir){
    cracks(p,2.0,0xff642e);
    spawnBurst(p.clone().setY(.18),0xff8a3c,9,2.8);
    if(i%2===0)ring(p.clone().setY(.06),0xffa04a,.15,2.2,.32,true);
-  },i*85);
+  },i*140);
  }
  debris(c,34,0xffa13a,7.5);spawnBurst(c.clone().setY(.35),0xffd18a,70,8.5);flash('#fff0cf');fovP=Math.max(fovP,20);shake=Math.max(shake,hitCount?3:2.3);hitstop=Math.max(hitstop,.18);slowT=Math.max(slowT,.28);
  banner('지각 융기');toast(hitCount?'지각 융기! '+hitCount+'명 제압':'지각 융기!');sfx(42,.9,'sawtooth',.42,.28);setTimeout(()=>sfx(125,.34,'triangle',.2,.7),100);
