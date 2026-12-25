@@ -1939,6 +1939,13 @@ function startDrakeBreath(){
 }
 function updateDrakeBreath(dt){
  const b=drakeBreath;if(!b)return;
+ // Keep the breath attached to the camera aim for its entire duration.
+ camera.updateMatrixWorld(true);
+ const liveDir=camera.getWorldDirection(new THREE.Vector3()).normalize();
+ const liveOrigin=camera.getWorldPosition(new THREE.Vector3()).addScaledVector(liveDir,1.0).add(new THREE.Vector3(0,-.08,0));
+ b.dir.copy(liveDir);b.origin.copy(liveOrigin);
+ b.g.position.copy(liveOrigin).addScaledVector(liveDir,b.length*.5);
+ b.g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),liveDir);
  b.life-=dt;b.elapsed+=dt;
  const wave=Math.sin(b.elapsed*19),pulse=1+wave*.045;
  b.shell.scale.set(pulse,1,pulse);
