@@ -1390,7 +1390,7 @@ function fireNovarOrb(){
  spawnBurst(origin,0xa66bff,18,3.2);castT=.3;castK='novarShot';toast('중력 구체 발사!');sfx(420,.12,'sine',.12,1.25);
 }
 function attack(){if(!running||attackCd>0||dash)return;if(shieldTime>0){const now=performance.now();if(now>defenseBlockToastAt){defenseBlockToastAt=now+1100;toast('방어 중에는 기본 공격을 사용할 수 없어!')}return;}const fr=chosen==='frost',now=performance.now();
- if(chosen==='novar'){sendNetEvent('attack');attackCd=.28;attackDur=.2;attackAnim=1;castT=.18;castK='novarShot';fireNovarOrb();return}
+ if(chosen==='novar'){sendNetEvent('attack');attackCd=.18;attackDur=.14;attackAnim=1;castT=.18;castK='novarShot';fireNovarOrb();return}
  if(chosen==='frog'){sendNetEvent('attack');attackCd=.48;attackDur=.34;attackAnim=1;frogTongueWhip();return}
  if(chosen==='volt'){sendNetEvent('attack');attackCd=.22;attackDur=.22;attackAnim=1;combo=combo%2+1;castT=.16;castK='zap';voltAttack();return}
  if(chosen==='genji'){combo=combo%3+1;sendNetEvent('attack',{comboPhase:combo});attackCd=ultTime>0?.4:.42;attackDur=ultTime>0?.38:.38;attackAnim=1;genjiComboPhase=combo;frostComboPhase=0;castT=ultTime>0?.28:.22;castK=ultTime>0?'slash':'throw';if(ultTime>0){lunge=combo===3?6:4.5;hitstop=.045;genjiMelee()}else genjiShuriken();sfx(ultTime>0?220:620,ultTime>0?.16:.09,ultTime>0?'sawtooth':'triangle',.09,ultTime>0?1.8:.55);swingFx();return}combo=now-lastAtk<1100?combo%3+1:1;lastAtk=now;sendNetEvent('attack',{comboPhase:combo});sfx(300,.12,'sawtooth',.06,.4);
