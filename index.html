@@ -823,12 +823,13 @@ function titanGroundSlam(origin,dir){
     const wp=new THREE.Vector3();piece.getWorldPosition(wp);
     piece.visible=false;
     for(let n=0;n<14;n++){
-     const shard=new THREE.Mesh(new THREE.DodecahedronGeometry(.16+Math.random()*.24,0),n%3===0?edgeMat:rockMat);
+     const shardMat=(n%3===0?edgeMat:rockMat).clone();shardMat.transparent=true;shardMat.opacity=1;shardMat.depthWrite=false;
+     const shard=new THREE.Mesh(new THREE.DodecahedronGeometry(.16+Math.random()*.24,0),shardMat);
      shard.scale.set(.75+Math.random()*.9,.5+Math.random()*.7,.65+Math.random()*.8);
      shard.position.copy(wp).add(new THREE.Vector3((Math.random()-.5)*4,.35+Math.random()*.9,(Math.random()-.5)*1.8));
      shard.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);shard.castShadow=true;scene.add(shard);
      const velocity=new THREE.Vector3((Math.random()-.5)*9,4+Math.random()*6,(Math.random()-.5)*7);
-     fx.push({mesh:shard,vel:velocity,life:.95+Math.random()*.25,max:1.2});
+     fx.push({mesh:shard,vel:velocity,life:.58,max:.58});
     }
     spawnBurst(wp.clone().setY(.35),0xb7a08c,22,4.2);
     spawnBurst(wp.clone().setY(.55),0xff642e,10,2.6);
