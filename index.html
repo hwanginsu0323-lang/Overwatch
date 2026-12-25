@@ -128,20 +128,6 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 (()=> {
  // Mobile WebView may invalidate a pointer between pointerdown and capture.
  // Guard every caller (including browser/WebView-specific handlers) against InvalidStateError.
- if(Element.prototype.setPointerCapture&&!Element.prototype.__safePointerCapture){
-  const nativeSetPointerCapture=Element.prototype.setPointerCapture;
-  Object.defineProperty(Element.prototype,'__safePointerCapture',{value:true});
-  Element.prototype.setPointerCapture=function(pointerId){
-   try{
-    if(!this.isConnected||typeof pointerId!=='number')return;
-    if(this.hasPointerCapture&&this.hasPointerCapture(pointerId))return;
-    return nativeSetPointerCapture.call(this,pointerId);
-   }catch(err){
-    if(err&&err.name==='InvalidStateError')return;
-    throw err;
-   }
-  };
- }
 const $=id=>document.getElementById(id);
 function addUlt(n){if(ultTime>0)return;ult=Math.min(100,ult+n);}
 let shake=0,jump=0,equip=0,castT=0,castK='',genjiDrawT=0,genjiDashRoll=0,genjiComboPhase=0,genjiDeflectPulse=0,genjiDeflectHitAt=0,bladeG,dagG,hamG,bladeArmG=null,dagArmG=null,barrier,shurikenG,swingDir=1,dash=null,lunge=0,pend=null,iframe=0,hitstop=0,combo=0,frostComboPhase=0,lastAtk=0,ultTick=0,swayX=0,swayY=0,attackDur=.36,waves=[],anim=[],aura=null,ac=null,slideT=0,slowT=0,bolts=[],chain=null,zone=null,fovP=0,jumpH=2.2,jumpRate=2,kills=0,chosen='frost',running=false,scene,camera,renderer,clock,player,weapon,viewModel,targets=[],keys={},yaw=0,pitch=0,hp=200,ult=0,attackCd=0,skillCd=[0,0,0],ultTime=0,shieldTime=0,moveVec={x:0,z:0},lastToast=0,attackAnim=0,fx=[];
@@ -1537,18 +1523,16 @@ try{
 }catch(e){
  document.body.innerHTML='<pre style="color:white;background:#160d0d;padding:20px;white-space:pre-wrap">INIT ERROR\n'+e.stack+'</pre>';
 }
-let pad=$('pad'),stick=$('stick'),active=false,cx=0,cy=0,padPointer=null,lookTouch=null,lx=0,ly=0;
- renderer.domElement.addEventListener('pointerdown',e=>{if(!running||!matchMedia('(max-width:700px), (pointer:coarse)').matches||e.clientX<innerWidth*.38||e.target.closest('#mobile'))return;lookTouch=e.pointerId;lx=e.clientX;ly=e.clientY;});
- window.addEventListener('pointermove',e=>{if(lookTouch!==e.pointerId)return;let dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;const sens=innerWidth<390?.0085:.0072;yaw-=dx*sens;swayX+=dx*.5;swayY+=dy*.5;pitch=THREE.MathUtils.clamp(pitch-dy*sens*.82,-.95,.95);});
- function endLook(e){if(lookTouch===e.pointerId)lookTouch=null;}
- window.addEventListener('pointerup',endLook);window.addEventListener('pointercancel',endLook);
- window.addEventListener('blur',()=>{lookTouch=null;stopPad();});
-
+let pad=$('pad'),stick=$('stick'),active=false,cx=0,cy=0,padTouch=null,lookTouch=null,lx=0,ly=0;
+function touchPoint(list,id){for(let i=0;i<list.length;i++)if(list[i].identifier===id)return list[i];return null}
+renderer.domElement.addEventListener('touchstart',e=>{if(!running||!matchMedia('(max-width:700px), (pointer:coarse)').matches)return;for(const t of e.changedTouches){if(t.clientX>=innerWidth*.38&&!e.target.closest('#mobile')&&lookTouch===null){lookTouch=t.identifier;lx=t.clientX;ly=t.clientY;}}},{passive:true});
+window.addEventListener('touchmove',e=>{if(lookTouch!==null){const t=touchPoint(e.touches,lookTouch);if(t){let dx=t.clientX-lx,dy=t.clientY-ly;lx=t.clientX;ly=t.clientY;const sens=innerWidth<390?.0085:.0072;yaw-=dx*sens;swayX+=dx*.5;swayY+=dy*.5;pitch=THREE.MathUtils.clamp(pitch-dy*sens*.82,-.95,.95);}}if(active&&padTouch!==null){const t=touchPoint(e.touches,padTouch);if(t)movePad(t)}},{passive:true});
+function endTouch(e){for(const t of e.changedTouches){if(lookTouch===t.identifier)lookTouch=null;if(padTouch===t.identifier)stopPad()}}
+window.addEventListener('touchend',endTouch,{passive:true});window.addEventListener('touchcancel',endTouch,{passive:true});
+window.addEventListener('blur',()=>{lookTouch=null;stopPad()});
 function movePad(e){let dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=43;if(len>max){dx=dx/len*max;dy=dy/len*max}stick.style.transform=`translate(${dx}px,${dy}px)`;keys.KeyA=dx< -9;keys.KeyD=dx>9;keys.KeyW=dy< -9;keys.KeyS=dy>9}
-pad.addEventListener('pointerdown',e=>{e.preventDefault();if(padPointer!==null)return;padPointer=e.pointerId;active=true;const r=pad.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;movePad(e)});
-window.addEventListener('pointermove',e=>{if(active&&padPointer===e.pointerId)movePad(e)});
-function stopPad(e){if(e&&padPointer!==e.pointerId)return;padPointer=null;active=false;stick.style.transform='translate(0,0)';keys.KeyA=keys.KeyD=keys.KeyW=keys.KeyS=false}
-window.addEventListener('pointerup',stopPad);window.addEventListener('pointercancel',stopPad);
+pad.addEventListener('touchstart',e=>{e.preventDefault();if(padTouch!==null)return;const t=e.changedTouches[0];if(!t)return;padTouch=t.identifier;active=true;const r=pad.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;movePad(t)},{passive:false});
+function stopPad(){padTouch=null;active=false;stick.style.transform='translate(0,0)';keys.KeyA=keys.KeyD=keys.KeyW=keys.KeyS=false}
 })();
 </script>
 </body></html>
