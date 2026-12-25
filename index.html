@@ -341,7 +341,7 @@ function connectOnline(){
   if(m.type==='hit'){applyNetHit(m)}
   if(m.type==='kill'){showKillFeed(m)}
   if(m.type==='combatResult'){if(Number.isFinite(m.ult))ult=m.ult;if(m.hit)toast('명중! '+m.damage+' 피해');}
-  if(m.type==='scoreboard'){updateTeamHud(m.players||[])}
+  if(m.type==='scoreboard'){updateTeamHud(m.players||[]);(m.players||[]).forEach(p=>{if(p.playerId!==netPlayerId)updateRemotePlayer(p)})}
   if(m.type==='respawn'){applyNetRespawn(m)}
   if(m.type==='leave'){removeRemotePlayer(m.playerId)}
   if(m.type==='error')netStatus(m.message||'온라인 오류');
@@ -375,7 +375,7 @@ function showRemoteEvent(m){
 }
 function sendNetEvent(action){if(netMode&&player&&performance.now()>=netDeadUntil)netSend({type:'event',action,hero:chosen,ultActive:ultTime>0});}
 function applyNetHit(m){if(m.targetId===netPlayerId){hp=Math.max(0,m.hp);toast(m.killed?'전투 불능!':'피격! -'+m.damage+' HP');if(m.killed){netDeadUntil=performance.now()+3500;$('respawnOverlay').style.display='flex';$('respawnTimer').textContent='부활 중... 3.5';keys={};dash=null;pend=null;}}const r=remotePlayers.get(m.targetId);if(r){r.data.hp=m.hp;r.group.userData.hp=m.hp;if(m.killed){r.group.visible=false;}}if(m.attackerId===netPlayerId&&Number.isFinite(m.attackerUlt))ult=m.attackerUlt;}
-function applyNetRespawn(m){if(m.playerId===netPlayerId){hp=m.hp||200;netDeadUntil=0;$('respawnOverlay').style.display='none';player.position.set(m.position?.x||0,0,m.position?.z||(netTeam===0?7:-7));toast('전투 복귀!');}else{const r=remotePlayers.get(m.playerId);if(r){r.group.visible=true;r.group.position.set(m.position?.x||0,0,m.position?.z||0);r.data.hp=m.hp;}}}
+function applyNetRespawn(m){if(m.playerId===netPlayerId){hp=m.hp||200;netDeadUntil=0;$('respawnOverlay').style.display='none';player.position.set(m.position?.x||0,0,m.position?.z||(netTeam===0?7:-7));toast('전투 복귀!');}else{let r=remotePlayers.get(m.playerId);if(!r){const snap={playerId:m.playerId,team:m.team,hero:'frost',position:m.position||{x:0,z:0},yaw:m.team===0?0:Math.PI,hp:m.hp,alive:true};addRemotePlayer(snap);r=remotePlayers.get(m.playerId)}if(r){r.data={...r.data,...m,position:m.position||r.data.position,alive:true};r.group.visible=true;r.group.position.set(m.position?.x||0,0,m.position?.z||0);}}}
 function cancelOnline(){onlineQueued=false;netSend({type:'cancel'});if(net){net.close();net=null}netStatus('매칭이 취소됐습니다.');}
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x91a7b9);scene.fog=new THREE.Fog(0x91a7b9,35,95);
