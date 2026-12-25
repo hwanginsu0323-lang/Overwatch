@@ -1211,7 +1211,7 @@ try{
  document.body.innerHTML='<pre style="color:white;background:#160d0d;padding:20px;white-space:pre-wrap">INIT ERROR\n'+e.stack+'</pre>';
 }
 let pad=$('pad'),stick=$('stick'),active=false,cx=0,cy=0,lookTouch=null,lx=0,ly=0;
- renderer.domElement.addEventListener('pointerdown',e=>{if(!running||innerWidth>700||e.clientX<innerWidth*.38||e.target.closest('#mobile'))return;lookTouch=e.pointerId;lx=e.clientX;ly=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
+ renderer.domElement.addEventListener('pointerdown',e=>{if(!running||!isMobile||e.clientX<innerWidth*.38||e.target.closest('#mobile'))return;lookTouch=e.pointerId;lx=e.clientX;ly=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
  renderer.domElement.addEventListener('pointermove',e=>{if(lookTouch!==e.pointerId)return;let dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;const sens=innerWidth<390?.0085:.0072;yaw-=dx*sens;swayX+=dx*.5;swayY+=dy*.5;pitch=THREE.MathUtils.clamp(pitch-dy*sens*.82,-.95,.95);});
  function endLook(e){if(lookTouch===e.pointerId)lookTouch=null;}
  renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
