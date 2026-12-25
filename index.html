@@ -216,6 +216,38 @@ function makeHero(type,addToScene=true){
   for(const side of [-1,1]){const fin=box(g,.1,.55,.2,plate,side*.34,1.5,.39);fin.rotation.z=side*.18;box(g,.045,.42,.045,violet,side*.34,1.5,.28)}
   return g;
  }
+
+ if(type==='drake'){
+  const armor=new THREE.MeshStandardMaterial({color:0x17212b,metalness:.78,roughness:.28});
+  const scale=new THREE.MeshStandardMaterial({color:0x263b4a,metalness:.72,roughness:.3});
+  const steel=new THREE.MeshStandardMaterial({color:0x8299a6,metalness:.88,roughness:.2});
+  const flame=new THREE.MeshStandardMaterial({color:0x19dfff,emissive:0x00a9df,emissiveIntensity:2.8,metalness:.25,roughness:.2});
+  const dark=new THREE.MeshStandardMaterial({color:0x080f18,metalness:.5,roughness:.38});
+  box(g,.82,.88,.48,armor,0,1.32,0);box(g,.72,.34,.52,scale,0,1.72,-.015);
+  const core=sphere(g,.22,flame,0,1.52,-.275);core.scale.set(1,.9,.42);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.29,.045,9,32),steel);ring.position.set(0,1.52,-.29);g.add(ring);
+  box(g,.48,.16,.52,dark,0,.88,.015);
+  sphere(g,.34,armor,0,2.08,-.015);
+  box(g,.48,.19,.18,scale,0,2.02,-.285);box(g,.34,.075,.035,flame,0,2.09,-.385);
+  const snout=new THREE.Mesh(new THREE.ConeGeometry(.19,.32,5),steel);snout.rotation.x=-Math.PI/2;snout.position.set(0,1.98,-.43);g.add(snout);
+  for(const side of [-1,1]){
+   const horn=new THREE.Mesh(new THREE.ConeGeometry(.105,.48,7),steel);horn.position.set(side*.22,2.42,.015);horn.rotation.z=side*-.42;g.add(horn);
+   const ear=new THREE.Mesh(new THREE.ConeGeometry(.12,.34,5),scale);ear.position.set(side*.36,2.18,.04);ear.rotation.z=side*-.8;g.add(ear);
+   const shoulder=new THREE.Mesh(new THREE.DodecahedronGeometry(.29,1),scale);shoulder.scale.set(1.38,.88,1.2);shoulder.position.set(side*.59,1.79,0);g.add(shoulder);
+   const glow=new THREE.Mesh(new THREE.TorusGeometry(.16,.026,7,24),flame);glow.position.set(side*.59,1.82,-.19);g.add(glow);
+   const upper=box(g,.24,.43,.29,armor,side*.54,1.42,0);upper.rotation.z=side*-.12;
+   const fore=box(g,.27,.4,.31,scale,side*.59,1.1,-.06);fore.rotation.z=side*-.08;
+   box(g,.3,.18,.32,dark,side*.6,.88,-.1);
+   box(g,.31,.72,.34,armor,side*.22,.53,.02);box(g,.34,.18,.37,steel,side*.22,.22,-.02);
+   const knee=sphere(g,.15,flame,side*.22,.42,-.18);knee.scale.set(1,.8,.45);
+   const wing=new THREE.Shape();wing.moveTo(0,0);wing.lineTo(side*.34,.28);wing.lineTo(side*.48,.72);wing.lineTo(side*.18,.55);wing.lineTo(0,.82);wing.lineTo(side*.08,.3);wing.closePath();
+   const wingMesh=new THREE.Mesh(new THREE.ShapeGeometry(wing),dark);wingMesh.position.set(side*.28,1.35,.28);g.add(wingMesh);
+   const wingLine=new THREE.Mesh(new THREE.TorusGeometry(.28,.018,5,18,Math.PI),flame);wingLine.position.set(side*.43,1.76,.3);wingLine.rotation.y=Math.PI/2;g.add(wingLine);
+  }
+  const tail=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.62,5,9),scale);tail.position.set(0,.76,.42);tail.rotation.x=-.9;g.add(tail);
+  const tailTip=new THREE.Mesh(new THREE.ConeGeometry(.15,.3,5),flame);tailTip.position.set(0,.47,.69);tailTip.rotation.x=-.9;g.add(tailTip);
+  return g;
+ }
  if(type==='volt'){({color:0x17283b,metalness:.82,roughness:.24}),white=new THREE.MeshStandardMaterial({color:0xd8e8f4,metalness:.78,roughness:.22}),cyan=new THREE.MeshStandardMaterial({color:0x25cfff,emissive:0x087eae,emissiveIntensity:2.2}),dark=new THREE.MeshStandardMaterial({color:0x091522,metalness:.55,roughness:.3});
   box(g,.76,.92,.42,armor,0,1.32,0);box(g,.78,.22,.46,white,0,1.82,0);sphere(g,.32,armor,0,2.05,0);box(g,.48,.09,.08,cyan,0,2.07,-.29);box(g,.3,.07,.04,dark,0,1.97,-.32);box(g,.18,.58,.2,white,-.48,1.42,0);box(g,.28,.28,.3,cyan,-.52,1.68,-.02);box(g,.32,.32,.34,armor,-.52,1.13,-.02);box(g,.2,.62,.25,armor,.49,1.42,0);box(g,.28,.22,.3,white,.5,1.72,0);box(g,.28,.78,.3,armor,-.2,.55,0);box(g,.28,.78,.3,armor,.2,.55,0);box(g,.34,.16,.38,dark,0,.82,.02);for(let side of [-1,1]){box(g,.08,.42,.08,cyan,side*.39,1.05,-.2);box(g,.34,.22,.48,white,side*.53,1.88,0)}
   // Signature chest reactor, layered shoulder shells and exposed power spine
@@ -328,6 +360,18 @@ function makeViewModel(type){
   frogShieldRing.position.y=-.08;barrier.add(frogShieldRing);
   barrier.position.set(0,0,-1.12);barrier.visible=false;V.add(barrier);
   weapon=rightHand;return;
+ }
+
+ if(type==='drake'){
+  const armor=M(0x17212b,.78,.28),scale=M(0x263b4a,.72,.3),steel=M(0x8299a6,.88,.2),flame=M(0x19dfff,.25,.2,0x00a9df,2.8);
+  const hand=(x,side)=>{const h=new THREE.Group();h.position.set(x,-.6,-.92);V.add(h);
+   const fore=new THREE.Mesh(new THREE.CapsuleGeometry(.145,.43,6,12),armor);fore.rotation.z=side*-.1;fore.position.y=-.02;h.add(fore);
+   const cuff=new THREE.Mesh(new THREE.TorusGeometry(.15,.027,8,22),flame);cuff.position.y=-.22;h.add(cuff);
+   const palm=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),scale);palm.scale.set(1,.8,.78);palm.position.set(0,-.3,-.07);h.add(palm);
+   for(let k=-1;k<=1;k++){const claw=new THREE.Mesh(new THREE.ConeGeometry(.045,.16,6),steel);claw.position.set(k*.09,-.4,-.17);claw.rotation.x=-Math.PI/2;h.add(claw)}
+   const glow=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),flame);glow.position.set(0,-.16,-.2);h.add(glow);
+  };
+  hand(.48,1);hand(-.48,-1);bladeG=dagG=hamG=shurikenG=null;weapon=null;barrier=new THREE.Group();barrier.visible=false;V.add(barrier);return;
  }
  if(type==='volt'){
   const armor=M(0x14283b,.9,.2),white=M(0xdcebf4,.82,.18),cyan=M(0x25cfff,.35,.18,0x087eae,3.2),dark=M(0x071321,.7,.28),gold=M(0xffc85a,.72,.22,0x9a5b12,.8);
