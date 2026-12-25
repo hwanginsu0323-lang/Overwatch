@@ -44,8 +44,8 @@ function makeMatches() {
       if(group.length!==size*2)break;
       const room = { id: Math.random().toString(36).slice(2, 9).toUpperCase(), size, players: [] };
       group.forEach((p, i) => {
-        const team=Math.floor(i/size),slot=i%size,x=(slot-(size-1)/2)*3.2;
-        const player = { ws:p.ws,id:p.id,team,hero:p.hero||'frost',position:{x,z:team===0?7:-7},yaw:team===0?0:Math.PI,hp:maxHpFor(p.hero),ult:0,kills:0,deaths:0,alive:true,lastAction:{},lastState:performance.now(),respawnAt:0 };
+        const count=size*2,angle=Math.PI*2*i/count,x=Math.sin(angle)*14,z=Math.cos(angle)*14,yaw=Math.atan2(x,z),spawn={x,z};
+        const player = { ws:p.ws,id:p.id,team:i,hero:p.hero||'frost',position:{...spawn},spawn,spawnYaw:yaw,yaw,hp:maxHpFor(p.hero),ult:0,kills:0,deaths:0,alive:true,lastAction:{},lastState:performance.now(),respawnAt:0 };
         room.players.push(player); p.ws.roomId = room.id; p.ws.playerId = p.id; p.ws.team = player.team;
       });
       rooms.set(room.id, room);
@@ -117,7 +117,7 @@ wss.on('connection', ws => {
         return;
       }
       const a={x:pos.x,z:pos.z},b={x:pos.x+dir.x,z:pos.z+dir.z};
-      const enemies=room.players.filter(q=>q.team!==p.team&&q.alive);
+      const enemies=room.players.filter(q=>q.id!==p.id&&q.alive);
       let candidates=[];
       const addSegment=(length,width,damage)=>{const end={x:pos.x+dir.x*length,z:pos.z+dir.z*length};candidates=enemies.filter(q=>distanceToSegment(q.position,a,end)<=width).map(q=>({q,damage,score:distanceToSegment(q.position,a,end)}));};
       const addCone=(range,angle,damage)=>{candidates=enemies.filter(q=>{const dx=q.position.x-pos.x,dz=q.position.z-pos.z,d=Math.hypot(dx,dz),along=dx*dir.x+dz*dir.z;return d<=range&&along>=-.8&&along>0&&(along/d)>=Math.cos(angle)}).map(q=>({q,damage,score:Math.hypot(q.position.x-pos.x,q.position.z-pos.z)}));};
@@ -172,7 +172,7 @@ setInterval(()=>{
   const ox=b.x,oz=b.z;b.x+=b.dx*42*dt;b.z+=b.dz*42*dt;b.traveled+=Math.hypot(b.x-ox,b.z-oz);
   const vx=b.x-ox,vz=b.z-oz,l2=vx*vx+vz*vz||.001;
   let hit=null,best=Infinity;
-  for(const q of room.players){if(q.team===b.team||!q.alive)continue;const t=clamp(((q.position.x-ox)*vx+(q.position.z-oz)*vz)/l2,0,1),d=Math.hypot(q.position.x-(ox+vx*t),q.position.z-(oz+vz*t));if(d<1.05&&t<best){hit=q;best=t;}}
+  for(const q of room.players){if(q.id===b.ownerId||!q.alive)continue;const t=clamp(((q.position.x-ox)*vx+(q.position.z-oz)*vz)/l2,0,1),d=Math.hypot(q.position.x-(ox+vx*t),q.position.z-(oz+vz*t));if(d<1.05&&t<best){hit=q;best=t;}}
   broadcast(room,{type:'projectileMove',id,position:{x:b.x,z:b.z}});
   if(hit){hit.hp=Math.max(0,hit.hp-b.damage);owner.ult=clamp(owner.ult+b.damage*.18,0,100);const killed=hit.hp<=0;if(killed){hit.alive=false;hit.deaths++;owner.kills++;owner.ult=clamp(owner.ult+18,0,100);hit.respawnAt=now+3500;}
    broadcast(room,{type:'projectileHit',id,position:{x:b.x,z:b.z},attackerId:owner.id,targetId:hit.id,damage:b.damage,hp:hit.hp,killed,attackerUlt:owner.ult});
@@ -192,7 +192,7 @@ setInterval(()=>{
    const ox=h.x,oz=h.z;h.x+=h.dx*36*dt;h.z+=h.dz*36*dt;
    const vx=h.x-ox,vz=h.z-oz,l2=vx*vx+vz*vz||.001;
    let hit=null,best=Infinity;
-   for(const q of room.players){if(q.team===h.team||!q.alive)continue;const t=clamp(((q.position.x-ox)*vx+(q.position.z-oz)*vz)/l2,0,1),d=Math.hypot(q.position.x-(ox+vx*t),q.position.z-(oz+vz*t));if(d<1.35&&t<best){hit=q;best=t;}}
+   for(const q of room.players){if(q.id===h.ownerId||!q.alive)continue;const t=clamp(((q.position.x-ox)*vx+(q.position.z-oz)*vz)/l2,0,1),d=Math.hypot(q.position.x-(ox+vx*t),q.position.z-(oz+vz*t));if(d<1.35&&t<best){hit=q;best=t;}}
    if(hit){
     h.targetId=hit.id;h.phase='pull';hit.hp=Math.max(0,hit.hp-45);owner.ult=clamp(owner.ult+45*.18,0,100);
     const killed=hit.hp<=0;if(killed){hit.alive=false;hit.deaths++;owner.kills++;owner.ult=clamp(owner.ult+18,0,100);hit.respawnAt=now+3500;}
@@ -216,5 +216,5 @@ setInterval(()=>{
   broadcast(room,{type:'hookMove',id,position:{x:h.x,z:h.z},ownerPosition:owner.position,phase:h.phase});
  }
 },30);
-setInterval(()=>{const now=performance.now();for(const room of rooms.values())for(const p of room.players)if(!p.alive&&p.respawnAt<=now){p.hp=maxHpFor(p.hero);p.alive=true;p.respawnAt=0;p.lastAction={};p.position={x:0,z:p.team===0?7:-7};p.yaw=p.team===0?0:Math.PI;p.ult=0;broadcast(room,{type:'respawn',playerId:p.id,team:p.team,position:p.position,hp:p.hp,maxHp:maxHpFor(p.hero)});broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});}},250);
+setInterval(()=>{const now=performance.now();for(const room of rooms.values())for(const p of room.players)if(!p.alive&&p.respawnAt<=now){p.hp=maxHpFor(p.hero);p.alive=true;p.respawnAt=0;p.lastAction={};p.position={...(p.spawn||{x:0,z:0})};p.yaw=Number.isFinite(p.spawnYaw)?p.spawnYaw:0;p.ult=0;broadcast(room,{type:'respawn',playerId:p.id,team:p.team,position:p.position,yaw:p.yaw,hp:p.hp,maxHp:maxHpFor(p.hero)});broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});}},250);
 console.log(`HERO STRIKE 3D authoritative 3v3 server listening on ${PORT}`);
