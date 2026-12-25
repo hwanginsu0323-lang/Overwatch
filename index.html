@@ -100,7 +100,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 (()=> {
 const $=id=>document.getElementById(id);
 function addUlt(n){if(ultTime>0)return;ult=Math.min(100,ult+n);}
-let shake=0,jump=0,equip=0,castT=0,castK='',genjiDrawT=0,genjiDashRoll=0,genjiComboPhase=0,genjiDeflectPulse=0,bladeG,dagG,hamG,bladeArmG=null,dagArmG=null,barrier,shurikenG,swingDir=1,dash=null,lunge=0,pend=null,iframe=0,hitstop=0,combo=0,frostComboPhase=0,lastAtk=0,ultTick=0,swayX=0,swayY=0,attackDur=.36,waves=[],anim=[],aura=null,ac=null,slideT=0,slowT=0,bolts=[],chain=null,zone=null,fovP=0,jumpH=2.2,jumpRate=2,kills=0,chosen='frost',running=false,scene,camera,renderer,clock,player,weapon,viewModel,targets=[],keys={},yaw=0,pitch=0,hp=200,ult=0,attackCd=0,skillCd=[0,0,0],ultTime=0,shieldTime=0,moveVec={x:0,z:0},lastToast=0,attackAnim=0,fx=[];
+let shake=0,jump=0,equip=0,castT=0,castK='',genjiDrawT=0,genjiDashRoll=0,genjiComboPhase=0,genjiDeflectPulse=0,genjiDeflectHitAt=0,bladeG,dagG,hamG,bladeArmG=null,dagArmG=null,barrier,shurikenG,swingDir=1,dash=null,lunge=0,pend=null,iframe=0,hitstop=0,combo=0,frostComboPhase=0,lastAtk=0,ultTick=0,swayX=0,swayY=0,attackDur=.36,waves=[],anim=[],aura=null,ac=null,slideT=0,slowT=0,bolts=[],chain=null,zone=null,fovP=0,jumpH=2.2,jumpRate=2,kills=0,chosen='frost',running=false,scene,camera,renderer,clock,player,weapon,viewModel,targets=[],keys={},yaw=0,pitch=0,hp=200,ult=0,attackCd=0,skillCd=[0,0,0],ultTime=0,shieldTime=0,moveVec={x:0,z:0},lastToast=0,attackAnim=0,fx=[];
 let net=null,netMode=false,netPlayerId=null,netRoom=null,netTeam=null,netSize=3,remotePlayers=new Map(),netSendAt=0,onlineQueued=false,netDeadUntil=0,netPullLockUntil=0,remoteAttackFx=[];
 let locomotionVelocity=new THREE.Vector3(),localMoveBlend=0,localMovePhase=0,defenseBlockToastAt=0;
 const netProjectiles=new Map(),netHooks=new Map();
@@ -307,6 +307,42 @@ function swingFx(){
  if(chosen!=='frost')return;const fin=combo===3;
  for(let i=0;i<(fin?2:1);i++){const m=new THREE.Mesh(new THREE.RingGeometry(.55,.68,28,1,0,Math.PI*.75),new THREE.MeshBasicMaterial({color:0x9fefff,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));
   const side=fin?(i?-1:1):(combo===1?1:-1);m.position.set(side*.1,0,-1.1);m.rotation.z=side>0?.5:2.4;if(fin)m.scale.setScalar(1.35);camera.add(m);fx.push({mesh:m,vel:new THREE.Vector3(),life:.22,max:.22,expand:true,grow:2.5})}}
+
+function genjiDeflectFx(impact=false){
+ if(!camera||!player)return;
+ const col=impact?0xeafff4:0x72ffb0,life=impact?.42:.58;
+ const addCam=(mesh,duration,grow)=>{camera.add(mesh);fx.push({mesh,vel:new THREE.Vector3(),life:duration,max:duration,expand:true,grow})};
+ // 전방에 펼쳐지는 투명 방어막과 겹겹의 에너지 고리
+ const disc=new THREE.Mesh(new THREE.CircleGeometry(impact?.62:.72,48),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:impact?.22:.15,side:THREE.DoubleSide,depthWrite:false}));
+ disc.position.set(.02,-.03,-1.42);addCam(disc,life,impact?1.25:.9);
+ const halo=new THREE.Mesh(new THREE.TorusGeometry(impact?.72:.82,.042,10,64),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.98,emissive:col,emissiveIntensity:2.4,side:THREE.DoubleSide,depthWrite:false}));
+ halo.position.set(.02,-.03,-1.38);halo.scale.set(1,1,1);addCam(halo,life,impact?2.5:1.8);
+ const inner=new THREE.Mesh(new THREE.TorusGeometry(.52,.018,8,56),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,emissive:0xdffff0,emissiveIntensity:2,side:THREE.DoubleSide,depthWrite:false}));
+ inner.position.set(.02,-.03,-1.35);inner.rotation.z=.35;addCam(inner,life*.72,2.8);
+ // 검의 궤적을 닮은 X자 섬광선
+ for(const angle of [-.78,.78]){
+  const line=new THREE.Mesh(new THREE.PlaneGeometry(impact?1.75:1.45,.045),new THREE.MeshBasicMaterial({color:0xf5fff8,transparent:true,opacity:.98,emissive:0xcaffdf,emissiveIntensity:1.8,side:THREE.DoubleSide,depthWrite:false}));
+  line.position.set(.02,-.03,-1.31);line.rotation.z=angle;addCam(line,impact?.2:.26,1.8);
+ }
+ // 방어막 테두리에서 튀어나오는 짧은 에너지 파편
+ const count=impact?22:15;
+ for(let i=0;i<count;i++){
+  const a=i/count*Math.PI*2+(Math.random()-.5)*.16,radius=.7+Math.random()*.18;
+  const m=new THREE.Mesh(new THREE.SphereGeometry(.018+Math.random()*.025,6,5),new THREE.MeshBasicMaterial({color:i%3===0?0xffffff:col,transparent:true,opacity:.98}));
+  m.position.set(.02+Math.cos(a)*radius,-.03+Math.sin(a)*radius,-1.34);
+  camera.add(m);
+  const speed=(impact?3.4:2.2)*(0.65+Math.random()*.6);
+  fx.push({mesh:m,vel:new THREE.Vector3(Math.cos(a)*speed,Math.sin(a)*speed,-.3),life:.22+Math.random()*.16,max:.38});
+ }
+ // 플레이어 앞쪽에도 충격파가 번져 1인칭 화면 밖으로 연결되도록 한다.
+ const center=player.position.clone().addScaledVector(forward(),.85).setY(1.35);
+ spawnBurst(center,col,impact?24:16,impact?6.2:4.4);
+ ring(center,col,impact?.42:.32,impact?7.2:5.4,impact?.36:.42,true);
+ const face=fx[fx.length-1];if(face&&face.mesh)face.mesh.rotation.y=yaw+Math.PI;
+ ring(player.position.clone().setY(.06),col,.42,impact?9:6.5,impact?.38:.48);
+ if(impact){flash('#eafff4');fovP=Math.max(fovP,5);shake=Math.max(shake,.58);hitstop=Math.max(hitstop,.075)}
+}
+
 const VM={},ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,eo=x=>1-Math.pow(1-x,3),ei=x=>x*x*x;
 function sm(k,v,sp,dt){const o=VM[k]===undefined?v:VM[k];return VM[k]=o+(v-o)*Math.min(1,dt*sp)}
 function swAmt(p){return p<.25?-.3*ease(p/.25):p<.5?-.3+1.3*eo((p-.25)/.25):1-ease((p-.5)/.5)}
@@ -368,7 +404,7 @@ function updateViewModel(dt){
   }
  }
  if(castT>0){const c=castT;if(castK==='dash'){if(fr){B.rx+=c*.6;Dg.rx+=c*.6}else Hm.rx+=c*.7}if(castK==='u'){if(fr){B.rx-=c*1.1;Dg.rx-=c*1.1}else Hm.rx+=c*.9}if(castK==='throw'){Hm.rx-=c*1.1;Hm.pz-=c*.25}}
- if(shieldTime>0){if(fr){B.rx=-.3;B.rz=.95;B.px=.3;Dg.rx=-.3;Dg.rz=-.95;Dg.px=-.28}else{Hm.rx=-.2;Hm.rz=-1.25;Hm.px=.2;Hm.py=-.15;Hm.pz=-.9}}
+ if(shieldTime>0){if(fr){B.rx=-.3;B.rz=.95;B.px=.3;Dg.rx=-.3;Dg.rz=-.95;Dg.px=-.28}else if(!gj){Hm.rx=-.2;Hm.rz=-1.25;Hm.px=.2;Hm.py=-.15;Hm.pz=-.9}}
  const k=p<1?26:14;
  if(bladeG){if(gj){bladeG.visible=ultTime>0;if(shurikenG)shurikenG.visible=ultTime<=0;const draw=ease(1-Math.min(1,genjiDrawT/.82));const G={rx:0,ry:Math.sin(t*1.8)*.035,rz:Math.sin(t*1.8)*.018,px:.47,py:-.12,pz:-.76};G.rx+=(-.72)*(1-draw);G.ry+=(-.42)*(1-draw);G.rz+=(1.35)*(1-draw);G.py+=(-.34)*(1-draw);G.pz+=(.2)*(1-draw);if(p<1&&ultTime>0){
  const phase=genjiComboPhase,sign=phase===2?-1:1;
@@ -406,7 +442,7 @@ function updateViewModel(dt){
  Dg.ry+=sign*.34*cut-sign*.1*follow;Dg.rx+=.18*cut-.07*follow;Dg.px-=sign*.1*cut;
  ry+=sign*.16*cut;
 }else if(p<1&&!ultTime){const wind=1-smooth01(0,.24,p),release=smooth01(.1,.4,p)*(1-smooth01(.55,.9,p));G.rz+=.16*wind-.22*release;G.rx+=.08*wind-.18*release;G.pz-=.05*release}
-if(shieldTime>0){G.rx=-.18;G.ry=-.18;G.rz=-1.05;G.px=.34;G.py=-.19;G.pz=-.92}
+const guardBlend=sm('genjiGuardBlend',gj&&shieldTime>0?1:0,17,dt);if(gj&&guardBlend>.001){const pulse=THREE.MathUtils.clamp(genjiDeflectPulse/.45,0,1);G.rx+=guardBlend*(-.28-pulse*.22);G.ry+=guardBlend*(-.22+pulse*.13);G.rz+=guardBlend*(-1.18-pulse*.38);G.px+=guardBlend*(-.17+pulse*.08);G.py+=guardBlend*(-.1);G.pz+=guardBlend*(-.24);Dg.rx+=guardBlend*(-.27-pulse*.1);Dg.ry-=guardBlend*.08;Dg.rz+=guardBlend*.52;Dg.px+=guardBlend*.18;Dg.py-=guardBlend*.04;rx+=guardBlend*(-.1+pulse*.2);ry+=guardBlend*pulse*.1}
 if(castT>0&&castK==='u'&&genjiDrawT<=0)G.rz-=.12;
 if(bladeArmG)ap(bladeArmG,G,'B',k,dt);else ap(bladeG,G,'B',k,dt);
 if(bladeG)bladeG.rotation.set(.025*Math.sin(p*Math.PI),.018*Math.sin(p*Math.PI*2),.02*Math.sin(p*Math.PI));if(dagArmG)ap(dagArmG,Dg,'D',k,dt);if(shurikenG){shurikenG.rotation.z=t*1.2;shurikenG.position.y=.02+Math.sin(t*3)*.012}}else{
@@ -797,7 +833,7 @@ function updateFrostDragon(dt){
  }
 }
 function hitBot(t,n,from,kb,stun,slow){sfx(160,.12,'square',.14,.4);damage(t,n);if(!t.userData.alive)return;const u=t.userData,dv=t.position.clone().sub(from).setY(0).normalize();u.kb=(u.kb||new THREE.Vector3()).copy(dv).multiplyScalar(kb||0);u.stun=Math.max(u.stun||0,stun||0);u.slow=Math.max(u.slow||0,slow||0);hitstop=Math.max(hitstop,.05)}
-function hurtPlayer(n,src){if(iframe>0)return;if(shieldTime>0){const fr=chosen==='frost',gj=chosen==='genji';hitBot(src,fr?25:gj?35:15,player.position,fr?2:3,fr?0:.8,fr?1.5:0);if(!fr)addUlt(gj?8:5);ring(player.position.clone().setY(1.2),fr?0x6fe0ff:gj?0x58f29a:0xffa13a,.4,7,.3,true);toast(gj?'튕겨내기!':fr?'반격!':'막아냈다!');return}hp=Math.max(0,hp-n);hurtFlash();shake=Math.max(shake,.5)}
+function hurtPlayer(n,src){if(iframe>0)return;if(shieldTime>0){const fr=chosen==='frost',gj=chosen==='genji';hitBot(src,fr?25:gj?35:15,player.position,fr?2:3,fr?0:.8,fr?1.5:0);if(!fr)addUlt(gj?8:5);if(gj){const now=performance.now();if(now>genjiDeflectHitAt){genjiDeflectHitAt=now+150;genjiDeflectPulse=Math.max(genjiDeflectPulse,.45);genjiDeflectFx(true);sfx(190,.16,'sawtooth',.16,.32);sfx(880,.11,'triangle',.08,1.4)}}else ring(player.position.clone().setY(1.2),fr?0x6fe0ff:0xffa13a,.4,7,.3,true);toast(gj?'튕겨내기!':fr?'반격!':'막아냈다!');return}hp=Math.max(0,hp-n);hurtFlash();shake=Math.max(shake,.5)}
 function frostHit(fin){if(ultTime>0){shootWave(fin?0xffffff:0x9fefff,22,22,false);sfx(420,.2,'sawtooth',.1,2.5)}const f=forward(),P=player.position,rng=fin?5:4.2,ang=fin?.95:.75;let n=0;targets.forEach(t=>{if(!t.userData.alive)return;const v=t.position.clone().sub(P).setY(0),d=v.length();if(d<rng&&(d<1||v.normalize().dot(f)>Math.cos(ang))){n++;hitBot(t,fin?50:30,P,fin?2:.8,fin?.4:0,1.2);addUlt(fin?9:5);spawnBurst(t.position.clone().setY(1.3),0x6fe0ff,fin?30:16,5)}});if(n){shake=fin?.6:.25;hitstop=fin?.09:.05}else spawnBurst(P.clone().addScaledVector(f,3).setY(1.2),0x9fefff,6,2);if(fin)ring(P.clone().addScaledVector(f,2).setY(1.2),0x9fefff,.5,7,.3,true)}
 function titanHit(cc){const f=forward(),P=player.position;
  if(cc<3){let n=0;targets.forEach(t=>{if(!t.userData.alive)return;const v=t.position.clone().sub(P).setY(0),d=v.length();if(d<4.4&&(d<1||v.normalize().dot(f)>Math.cos(1.1))){n++;hitBot(t,35,P,1.4,.15,0);addUlt(6);spawnBurst(t.position.clone().setY(1.2),0xffa13a,16,5)}});spawnBurst(P.clone().addScaledVector(f,2.5).setY(1),0xffa13a,8,3);ring(P.clone().addScaledVector(f,2).setY(1.2),0xffd08a,.5,7,.25,true);shake=n?.5:.2;hitstop=n?.07:.02;sfx(120,.15,'sawtooth',.12,.5);return}
@@ -954,7 +990,7 @@ function skill3(){if(!running||skillCd[2]>0||dash)return;sendNetEvent("skill3",{
  else{castT=1;castK='dash';startDash('leap',forward(),9,.5);iframe=.2;toast('반동 도약!');sfx(150,.3,'sawtooth',.2,.4);ring(player.position.clone().setY(.05),0xffa13a,.3,6,.4)}}
 function skill2(){if(!running||skillCd[1]>0)return;sendNetEvent("skill2");skillCd[1]=chosen==='genji'?8:chosen==='volt'?9:8;castT=.6;castK='g';
  if(chosen==='volt'){activateVoltField();return}
- if(chosen==='genji'){shieldTime=1.45;genjiDeflectPulse=.32;iframe=.12;spawnBurst(player.position.clone().add(new THREE.Vector3(0,1.4,0)),0x58f29a,30,4);ring(player.position.clone().setY(1.2),0x58f29a,.5,6.8,.42,true);ring(player.position.clone().add(forward().multiplyScalar(1.1)).setY(1.35),0xbaffd5,.28,3.2,.3,true);toast('튕겨내기!');sfx(760,.12,'triangle',.1,.8);return}ring(player.position.clone().setY(.05),chosen==='frost'?0x6fe0ff:0xffa13a,.4,6,.5);shieldTime=chosen==='frost'?1.5:2;spawnBurst(player.position.clone().add(new THREE.Vector3(0,1.4,0)),chosen==='frost'?0x6fe0ff:0xffa13a,30,3);toast(chosen==='frost'?'서리 방벽!':'철벽 방어!');}
+ if(chosen==='genji'){shieldTime=1.45;genjiDeflectPulse=.45;genjiDeflectHitAt=0;iframe=.18;genjiDeflectFx(false);flash('#baffd5');shake=Math.max(shake,.28);fovP=Math.max(fovP,2.5);toast('튕겨내기!');sfx(190,.24,'sawtooth',.15,.38);sfx(920,.2,'triangle',.09,1.8);return}ring(player.position.clone().setY(.05),chosen==='frost'?0x6fe0ff:0xffa13a,.4,6,.5);shieldTime=chosen==='frost'?1.5:2;spawnBurst(player.position.clone().add(new THREE.Vector3(0,1.4,0)),chosen==='frost'?0x6fe0ff:0xffa13a,30,3);toast(chosen==='frost'?'서리 방벽!':'철벽 방어!');}
 function ultimate(){if(!running||ult<100)return;sendNetEvent("ult",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});ult=0;ultTime=chosen==='frost'?1.65:chosen==='genji'?7:chosen==='volt'?6:5;castT=1;castK='u';shake=1.4;{const c=chosen==='frost'?0x6fe0ff:chosen==='genji'?0x58f29a:chosen==='volt'?0x25cfff:0xff762b;[0,150,300].forEach((d,i)=>setTimeout(()=>ring(player.position.clone().setY(.05),c,.5,10-i*2,.7),d))}toast(chosen==='frost'?'서리 용의 강림!':chosen==='genji'?'용검!':chosen==='volt'?'전류 폭풍!':'중력 붕괴!');
  if(chosen==='volt'){startVoltUltimate();return}
  if(chosen==='genji'){genjiDrawT=.82;weapon.material=new THREE.MeshStandardMaterial({color:0x58f29a,emissive:0x13a85a,emissiveIntensity:2.8,metalness:.8,roughness:.12});iframe=.65;attackCd=0;ring(player.position.clone().setY(1.1),0x58f29a,.5,9,.6,true);spawnBurst(player.position.clone().setY(1.3),0x58f29a,55,7);flash('#baffd5');fovP=12;sfx(180,.42,'sawtooth',.2,3.2);return}
