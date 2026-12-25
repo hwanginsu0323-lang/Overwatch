@@ -136,7 +136,7 @@ wss.on('connection', ws => {
       if(now-(p.lastAction[m.action]||0)<c.cd)return;
       if(m.action==='ult'&&p.ult<100)return;
       p.lastAction[m.action]=now;if(m.action==='ult')p.ult=0;
-      if(m.action==='skill2'){const defenseMs=hero==='genji'?1200:hero==='frost'?1500:hero==='titan'?2000:0;if(defenseMs)p.defensiveUntil=now+defenseMs;}
+      if(m.action==='skill2'){const defenseMs=hero==='genji'?1200:hero==='frost'?1500:hero==='titan'?2000:0;if(defenseMs)p.defensiveUntil=p.defensiveUntil>now?0:now+defenseMs;}
       if(m.action==='ult'&&hero==='volt'&&p.voltNodes.length){p.voltUltUntil=now+2050;p.voltUltNextTick=now+350;}
       if(m.action==='skill1'&&hero==='volt'){
         const node={x:clamp(pos.x+dir.x*5.5,-36,36),z:clamp(pos.z+dir.z*5.5,-36,36),expires:now+24000};
