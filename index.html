@@ -791,7 +791,8 @@ function showRemoteEvent(m){
   else if(hero==='volt'){beam(-5,10,.06,.9,0x65e6ff,1);ring(2.2,.07,.12,.9,0x25cfff);for(let i=0;i<5;i++)slash(-2-i*.45,.8+i*.2,.8,0xeaffff)}
   else{const wall=new THREE.Mesh(new THREE.BoxGeometry(4.2,2.7,.35),mat(hero==='frost'?0x8cecff:0xffb35c,.42));wall.position.set(0,1.35,-2.2);g.add(wall);for(let i=0;i<5;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.28,.9,5),mat(color,.85));spike.position.set(-1.7+i*.85,2.5,-2.2);g.add(spike)}ring(2.4,.1,.08,.8)}
  }else if(action==='skill3'){
-  if(hero==='volt'){ring(1.4,.13,.12,1);ring(3.3,.07,.14,.95,0xeaffff);for(let i=0;i<8;i++){const a=i*Math.PI/4;const arc=beam(-2.5,5,.045,.95,0x65e6ff,1.4);arc.position.x=Math.cos(a)*2;arc.position.z=-2.5+Math.sin(a)*2}}
+  if(hero==='novar'){const dir=new THREE.Vector3(-Math.sin(g.rotation.y),0,-Math.cos(g.rotation.y));g.position.set(m.position.x,0,m.position.z);const wall=new THREE.Mesh(new THREE.BoxGeometry(7.4,3.35,.24),mat(0x7138c9,.3));wall.position.set(0,1.68,-4.3);g.add(wall);const inner=new THREE.Mesh(new THREE.BoxGeometry(6.8,2.95,.08),mat(0xc7a5ff,.22));inner.position.set(0,1.68,-4.12);g.add(inner);for(const x of [-3.65,3.65]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,3.8,8),mat(0xe4d4ff,.95));post.position.set(x,1.85,-4.3);g.add(post)}for(let y=0;y<4;y++){const line=new THREE.Mesh(new THREE.BoxGeometry(7.15,.025,.035),mat(0xdccaff,.8));line.position.set(0,.45+y*.82,-4.12);g.add(line)}}
+  else if(hero==='volt'){ring(1.4,.13,.12,1);ring(3.3,.07,.14,.95,0xeaffff);for(let i=0;i<8;i++){const a=i*Math.PI/4;const arc=beam(-2.5,5,.045,.95,0x65e6ff,1.4);arc.position.x=Math.cos(a)*2;arc.position.z=-2.5+Math.sin(a)*2}}
   else if(hero==='genji'){rangeFx(10,0x58f29a,.16);ring(1.2,.1,.08,1);ring(3.4,.055,.1,.9,0xbaffd5);for(let i=0;i<16;i++)burst((Math.random()-.5)*3,.2+Math.random()*2,-Math.random()*10,.11,.95,0x58f29a)}
   else if(hero==='frost'){ring(1.3,.1,.08,.9);for(let i=0;i<7;i++){const ice=new THREE.Mesh(new THREE.ConeGeometry(.35,1.5,5),mat(0x9fefff,.9));ice.position.set((i-3)*.65,.7,-1.2-Math.random()*2);ice.rotation.z=(Math.random()-.5)*.4;g.add(ice)}}
   else{rangeFx(9,0xffa34d,.2);ring(1.5,.12,.08,1);ring(4,.08,.1,.9);const shock=new THREE.Mesh(new THREE.CylinderGeometry(3.8,3.8,.16,32,1,true),mat(0xffa34d,.4));shock.position.y=.15;g.add(shock)}
@@ -815,7 +816,7 @@ function showRemoteEvent(m){
    const front=new THREE.Mesh(new THREE.TorusGeometry(3.4,.12,8,32),mat(0xffc36b,.9));front.rotation.x=Math.PI/2;front.position.set(0,.16,-15);g.add(front);
   }
  }
- const life=action==='ult'?2.25:action==='skill2'?1.45:action==='skill1'?1.05:.55;
+ const life=action==='ult'?2.25:action==='skill3'&&hero==='novar'?5:action==='skill2'?1.45:action==='skill1'?1.05:.55;
  remoteAttackFx.push({group:g,life,max:life});
  r.group.scale.set(1.08,1.04,1.08);setTimeout(()=>{if(r.group)r.group.scale.set(1,1,1)},120);
 }
@@ -1699,7 +1700,21 @@ function genjiPhantomFlurry(){
   sfx(92,.48,'sawtooth',.28,.42);setTimeout(()=>sfx(260,.16,'triangle',.12,1.8),65);
  },850);
 }
-function skill3(){if(!running||skillCd[2]>0||dash)return;sendNetEvent("skill3",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)},nodes:chosen==="volt"?voltNodes.map(n=>({x:n.pos.x,z:n.pos.z})):[]});skillCd[2]=chosen==='genji'?7.5:chosen==='volt'?8:chosen==='frog'?9:7;
+function createNovarBarrierFx(position,dir,life=5){
+ const g=new THREE.Group(),yawAngle=Math.atan2(-dir.x,-dir.z);
+ g.position.set(position.x+dir.x*4.3,0,position.z+dir.z*4.3);g.rotation.y=yawAngle;
+ const material=(color,opacity)=>{const m=new THREE.MeshBasicMaterial({color,transparent:true,opacity,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});m.userData.baseOpacity=opacity;return m};
+ const panel=new THREE.Mesh(new THREE.BoxGeometry(7.4,3.35,.24),material(0x7138c9,.28));panel.position.y=1.68;g.add(panel);
+ const core=new THREE.Mesh(new THREE.BoxGeometry(6.8,2.95,.08),material(0xc7a5ff,.22));core.position.set(0,1.68,.16);g.add(core);
+ for(const x of [-3.65,3.65]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,3.8,8),material(0xe4d4ff,.95));post.position.set(x,1.85,0);g.add(post);const orb=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),material(0xa66bff,1));orb.position.set(x,3.78,0);g.add(orb)}
+ for(let y=0;y<4;y++){const line=new THREE.Mesh(new THREE.BoxGeometry(7.15,.025,.035),material(0xdccaff,.8));line.position.set(0,.45+y*.82,.18);g.add(line)}
+ const edge=new THREE.Mesh(new THREE.BoxGeometry(7.6,.09,.34),material(0x9e65ff,.95));edge.position.y=3.4;g.add(edge);
+ scene.add(g);remoteAttackFx.push({group:g,life,max:life});
+ ring(new THREE.Vector3(g.position.x,.08,g.position.z),0x9c5cff,.22,4.3,.5);
+ return g;
+}
+function skill3(){if(!running||skillCd[2]>0||dash)return;sendNetEvent("skill3",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)},nodes:chosen==="volt"?voltNodes.map(n=>({x:n.pos.x,z:n.pos.z})):[]});skillCd[2]=chosen==='novar'?12:chosen==='genji'?7.5:chosen==='volt'?8:chosen==='frog'?9:7;
+ if(chosen==='novar'){const dir=forward().setY(0).normalize(),pos=player.position.clone();createNovarBarrierFx(pos,dir,5);castT=.45;castK='novarBarrier';shake=.18;flash('#d5b8ff');toast('중력 장벽 전개!');sfx(155,.28,'sawtooth',.13,.65);return;}
  if(chosen==='frog'){
   camera.updateMatrixWorld(true);const dir=camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(),from=player.position.clone();
   startDash('frogBurrow',dir,9.5,.62);jump=0;jumpH=0;jumpRate=1;iframe=.62;
