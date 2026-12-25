@@ -1052,27 +1052,31 @@ function distanceToSegment(p,a,b){let ab=b.clone().sub(a),t=THREE.MathUtils.clam
 function skill3(){if(!running||skillCd[2]>0||dash)return;sendNetEvent("skill3",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)},nodes:chosen==="volt"?voltNodes.map(n=>({x:n.pos.x,z:n.pos.z})):[]});skillCd[2]=chosen==='genji'?7.5:chosen==='volt'?8:7;
  if(chosen==='volt'){detonateVoltNodes();return}
  if(chosen==='genji'){const from=player.position.clone();startDash('genjiLeap',forward(),10,.55);jumpH=4.4;jumpRate=1.7;iframe=.38;castT=.65;castK='dash';speedFx();trail(from,from.clone().addScaledVector(forward(),7),0x58f29a);ring(from.clone().setY(.08),0x58f29a,.4,5,.3,true);spawnBurst(from.clone().setY(1),0xbaffd5,24,4);toast('환영 강습!');shake=.3;fovP=7;sfx(360,.28,'triangle',.13,2.6);return}
- if(chosen==='frost'){const dir=forward().setY(0).normalize(),origin=player.position.clone().add(new THREE.Vector3(0,1.15,0)),end=origin.clone().addScaledVector(dir,32);castT=.48;castK='throw';
- // 확실히 보이는 1인칭 빙결 창 발사 연출
- const iceOverlay=document.createElement('div');iceOverlay.style.cssText='position:fixed;z-index:9998;left:50%;top:50%;width:min(42vw,300px);height:min(64vh,390px);transform:translate(-50%,-43%) scale(.28);opacity:0;pointer-events:none;filter:drop-shadow(0 0 18px #6deaff);';
- iceOverlay.innerHTML='<div style="position:absolute;inset:0;background:linear-gradient(180deg,#efffff 0%,#8beaff 28%,#2aa9ed 72%,transparent 100%);clip-path:polygon(50% 0,66% 27%,58% 27%,83% 74%,62% 65%,50% 100%,38% 65%,17% 74%,42% 27%,34% 27%)"></div><div style="position:absolute;inset:12% 35%;background:#fff;opacity:.9;filter:blur(9px);clip-path:polygon(50% 0,100% 100%,50% 82%,0 100%)"></div><div style="position:absolute;inset:22% 0;background:linear-gradient(90deg,transparent,#a9f4ff,transparent);height:3px;transform:rotate(-18deg);box-shadow:0 0 20px #fff"></div>';
- document.body.appendChild(iceOverlay);iceOverlay.animate([{opacity:0,transform:'translate(-50%,-43%) scale(.25) rotate(-8deg)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.08) rotate(0deg)',offset:.32},{opacity:.8,transform:'translate(-50%,-62%) scale(.82) rotate(5deg)',offset:.68},{opacity:0,transform:'translate(-50%,-76%) scale(.48) rotate(10deg)'}],{duration:560,easing:'cubic-bezier(.15,.8,.2,1)'}).onfinish=()=>iceOverlay.remove();
- // 빛나는 얼음 창: 중앙 광선과 양옆 서리 궤적
- trail(origin,end,0x6fe0ff);const side=new THREE.Vector3(-dir.z,0,dir.x);
- // 화면에서 확실히 보이는 전진형 수정 결정체 3개
- for(let n=-1;n<=1;n++){
-  const shard=new THREE.Mesh(new THREE.OctahedronGeometry(.24,0),new THREE.MeshBasicMaterial({color:n===0?0xeaffff:0x69ddff,transparent:true,opacity:1}));
-  shard.position.copy(origin).addScaledVector(side,n*.24);shard.scale.set(.72,2.7,.72);
-  shard.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().normalize());scene.add(shard);
-  fx.push({mesh:shard,vel:dir.clone().multiplyScalar(n===0?58:52),life:.62,max:.62});
+ if(chosen==='frost'){
+  const dir=forward().setY(0).normalize(),origin=player.position.clone().add(new THREE.Vector3(0,1.15,0)),end=origin.clone().addScaledVector(dir,32);
+  castT=.48;castK='throw';
+  // 카메라에 부착한 대형 얼음 창: 1인칭 화면 중앙에서 직접 발사
+  const viewShard=new THREE.Mesh(new THREE.OctahedronGeometry(.24,0),new THREE.MeshBasicMaterial({color:0xbaf6ff,transparent:true,opacity:1,depthTest:false,depthWrite:false}));
+  viewShard.scale.set(.82,.82,4.8);viewShard.position.set(0,-.08,-1.25);camera.add(viewShard);
+  fx.push({mesh:viewShard,vel:new THREE.Vector3(0,.05,-34),life:.92,max:.92});
+  const viewCore=new THREE.Mesh(new THREE.OctahedronGeometry(.105,0),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,depthTest:false,depthWrite:false}));
+  viewCore.scale.set(.7,.7,5.2);viewCore.position.set(0,-.08,-1.28);camera.add(viewCore);
+  fx.push({mesh:viewCore,vel:new THREE.Vector3(0,.05,-37),life:.72,max:.72});
+  for(const sideSign of [-1,1]){
+   const wing=new THREE.Mesh(new THREE.OctahedronGeometry(.13,0),new THREE.MeshBasicMaterial({color:0x48cfff,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));
+   wing.scale.set(.62,.62,3.2);wing.position.set(sideSign*.2,-.16,-1.18);camera.add(wing);
+   fx.push({mesh:wing,vel:new THREE.Vector3(sideSign*2,.12,-30),life:.78,max:.78});
+  }
+  // 월드 공간에도 발사 궤적과 적중 폭발 표시
+  trail(origin,end,0x8cecff);spawnBurst(origin,0xbdf8ff,24,3.8);
+  for(let n=0;n<18;n++){const p=origin.clone().lerp(end,(n+1)/19);p.y+=.25+Math.random()*.4;part(p,new THREE.Vector3((Math.random()-.5)*1.2,.35+Math.random(),(Math.random()-.5)*1.2),n%2?0x6fe0ff:0xeaffff,.52,.065)}
+  for(const t of targets){
+   if(!t.userData.alive)continue;
+   const d=distanceToSegment(t.position.clone().add(new THREE.Vector3(0,1,0)),origin,end);
+   if(d<1.45){const impact=t.position.clone().add(new THREE.Vector3(0,1,0));hitBot(t,48,origin,1.2,.2,.5);spawnBurst(impact,0xb9f5ff,42,7);ring(impact.clone().setY(.08),0xb9f5ff,.3,4.2,.6);for(let k=0;k<12;k++){const a=k/12*Math.PI*2,v=new THREE.Vector3(Math.cos(a),.5+Math.random(),Math.sin(a)).multiplyScalar(3+Math.random()*3);part(impact,v,k%2?0x6fe0ff:0xffffff,.72,.1)}break}
+  }
+  ring(end.clone().setY(.08),0xb9f5ff,.18,3.5,.55);spawnBurst(end,0x8cecff,38,6.5);flash('#b9f5ff');toast('빙결 파편!');shake=Math.max(shake,.22);fovP=Math.max(fovP,3);sfx(720,.22,'triangle',.14,1.5);return
  }
- const core=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),new THREE.MeshBasicMaterial({color:0xbdf8ff,transparent:true,opacity:.72}));
- core.position.copy(origin);scene.add(core);fx.push({mesh:core,vel:dir.clone().multiplyScalar(58),life:.48,max:.48,expand:true,grow:.35});
- for(const s of [-1,1]){const a=origin.clone().addScaledVector(side,s*.22),b=end.clone().addScaledVector(side,s*.22);trail(a,b,0x9ff4ff)}
- // 발사 지점의 냉기 폭발과 경로를 따라 흩어지는 얼음 조각
- spawnBurst(origin,0x9ff4ff,18,3.2);for(let n=0;n<13;n++){const p=origin.clone().lerp(end,(n+1)/14);p.y+=.25+Math.random()*.3;part(p,new THREE.Vector3((Math.random()-.5)*.7,.4+Math.random()*1.1,(Math.random()-.5)*.7),0x9fefff,.38,.045)}
- for(const t of targets){if(!t.userData.alive)continue;const d=distanceToSegment(t.position.clone().add(new THREE.Vector3(0,1,0)),origin,end);if(d<1.45){const impact=t.position.clone().add(new THREE.Vector3(0,1,0));hitBot(t,48,origin,1.2,.2,.5);spawnBurst(impact,0xb9f5ff,38,6);ring(impact.clone().setY(.08),0xb9f5ff,.3,3.8,.55);for(let k=0;k<9;k++){const a=k/9*Math.PI*2,v=new THREE.Vector3(Math.cos(a),.55+Math.random()*.8,Math.sin(a)).multiplyScalar(3+Math.random()*2);part(impact,v, k%2?0x6fe0ff:0xe6fcff,.62,.09)}break}}
- ring(end.clone().setY(.08),0xb9f5ff,.18,3.2,.5);ring(end.clone().setY(.1),0x58cfff,.42,2.3,.38);spawnBurst(end,0x8cecff,34,6);flash('#b9f5ff');toast('빙결 파편!');sfx(720,.22,'triangle',.14,1.5);return}
  else{castT=1;castK='dash';startDash('titanCharge',forward().setY(0).normalize(),17,.82);dash.sp=20.7;iframe=.12;toast('철갑 돌진!');speedFx();sfx(105,.38,'sawtooth',.2,.55);ring(player.position.clone().setY(.05),0xffa13a,.3,6,.4)}}
 function skill2(){if(!running)return;if(shieldTime>0&&chosen!=='volt'){shieldTime=0;sendNetEvent("skill2",{cancelDefense:true});toast('방어 해제!');return}if(skillCd[1]>0)return;sendNetEvent("skill2");skillCd[1]=chosen==='genji'?8.5:chosen==='volt'?9:8;castT=.6;castK='g';
  if(chosen==='volt'){activateVoltField();return}
