@@ -193,7 +193,7 @@ wss.on('connection', ws => {
         else if(hero==='titan')addSegment(18,1.7,c.damage);
       }else if(m.action==='skill3'){
         if(hero==='genji')addSegment(10,3.4,c.damage);
-        else if(hero==='titan')addRadius({x:pos.x+dir.x*9,z:pos.z+dir.z*9},4,c.damage);
+        else if(hero==='titan')addSegment(17,2.25,c.damage);
         else if(hero==='volt'&&p.voltNodes.length){
           const nodes=p.voltNodes.slice(0,2).map(n=>({x:n.x,z:n.z}));
           candidates=enemies.filter(q=>nodes.some(n=>Math.hypot(q.position.x-n.x,q.position.z-n.z)<=5.2)).map(q=>({q,damage:c.damage,score:Math.min(...nodes.map(n=>Math.hypot(q.position.x-n.x,q.position.z-n.z)))}));
