@@ -68,6 +68,14 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
  .skills{right:max(8px,env(safe-area-inset-right));top:30px;bottom:auto;max-width:48vw;gap:3px;flex-wrap:nowrap}
  .skill{padding:4px 5px;min-width:0;font-size:8px;white-space:nowrap}
  .skill b{font-size:11px}
+ /* 가로 1인칭 HUD: 상단 좌/중앙/우 영역을 분리 */
+ #changeHeroBtn{top:5px;left:max(8px,env(safe-area-inset-left));padding:6px 9px;font-size:10px}
+ .stats{left:max(8px,env(safe-area-inset-left));top:42px;bottom:auto;width:23vw;max-width:180px;min-width:108px}
+ .skills{left:50%;right:auto;top:34px;bottom:auto;transform:translateX(-50%);width:max-content;max-width:48vw;justify-content:center;gap:3px}
+ .skill{padding:4px 5px;min-width:0;font-size:8px;white-space:nowrap}
+ #teamHud{top:88px;left:max(8px,env(safe-area-inset-left));max-width:28vw;padding:5px 7px;font-size:10px}
+ #killfeed{top:82px;right:max(8px,env(safe-area-inset-right));width:min(230px,28vw);gap:4px}
+ .killrow{padding:5px 7px;font-size:10px;gap:5px}
  .top{top:5px;font-size:9px;letter-spacing:.7px}
  .cross{font-size:19px}
  #menu{padding-top:3vh}.logo{font-size:38px;margin:5px 0}.sub{margin:6px 0 8px}
