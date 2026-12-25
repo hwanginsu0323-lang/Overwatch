@@ -1055,21 +1055,21 @@ function skill3(){if(!running||skillCd[2]>0||dash)return;sendNetEvent("skill3",{
  if(chosen==='frost'){
   const dir=forward().setY(0).normalize(),origin=player.position.clone().add(new THREE.Vector3(0,1.15,0)),end=origin.clone().addScaledVector(dir,32);
   castT=.48;castK='throw';
-  // 카메라에 부착한 대형 얼음 창: 1인칭 화면 중앙에서 직접 발사
-  const viewShard=new THREE.Mesh(new THREE.OctahedronGeometry(.24,0),new THREE.MeshBasicMaterial({color:0xbaf6ff,transparent:true,opacity:1,depthTest:false,depthWrite:false}));
-  viewShard.scale.set(.82,.82,4.8);viewShard.position.set(0,-.08,-1.25);camera.add(viewShard);
-  fx.push({mesh:viewShard,vel:new THREE.Vector3(0,.05,-34),life:.92,max:.92});
-  const viewCore=new THREE.Mesh(new THREE.OctahedronGeometry(.105,0),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,depthTest:false,depthWrite:false}));
-  viewCore.scale.set(.7,.7,5.2);viewCore.position.set(0,-.08,-1.28);camera.add(viewCore);
-  fx.push({mesh:viewCore,vel:new THREE.Vector3(0,.05,-37),life:.72,max:.72});
-  for(const sideSign of [-1,1]){
-   const wing=new THREE.Mesh(new THREE.OctahedronGeometry(.13,0),new THREE.MeshBasicMaterial({color:0x48cfff,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));
-   wing.scale.set(.62,.62,3.2);wing.position.set(sideSign*.2,-.16,-1.18);camera.add(wing);
-   fx.push({mesh:wing,vel:new THREE.Vector3(sideSign*2,.12,-30),life:.78,max:.78});
+  // 빔 대신 서로 분리된 얼음 결정 5개가 실제 월드 공간을 날아가게 한다.
+  const right=new THREE.Vector3(dir.z,0,-dir.x);
+  const shardMat=[0xbaf6ff,0x72dcff,0xeaffff,0x55c8f5,0x9beeff];
+  for(let i=0;i<5;i++){
+   const side=i-2,geo=new THREE.OctahedronGeometry(.22+(i===2?.12:0),0);
+   const shard=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:shardMat[i],transparent:true,opacity:1}));
+   shard.scale.set(.72,.72,i===2?2.7:1.9);
+   shard.position.copy(origin).addScaledVector(right,side*.24).add(new THREE.Vector3(0,(i%2?-.16:.16),0));
+   shard.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),dir);
+   shard.rotateZ(side*.13);scene.add(shard);
+   const velocity=dir.clone().multiplyScalar(48+Math.random()*8).addScaledVector(right,side*1.35);
+   fx.push({mesh:shard,vel:velocity,life:.62+Math.random()*.12,max:.74});
   }
-  // 월드 공간에도 발사 궤적과 적중 폭발 표시
-  trail(origin,end,0x8cecff);spawnBurst(origin,0xbdf8ff,24,3.8);
-  for(let n=0;n<18;n++){const p=origin.clone().lerp(end,(n+1)/19);p.y+=.25+Math.random()*.4;part(p,new THREE.Vector3((Math.random()-.5)*1.2,.35+Math.random(),(Math.random()-.5)*1.2),n%2?0x6fe0ff:0xeaffff,.52,.065)}
+  // 발사 지점의 서리 파편만 짧게 흩뿌리고, 길게 이어지는 빔 궤적은 제거
+  spawnBurst(origin,0xbdf8ff,16,2.8);
   for(const t of targets){
    if(!t.userData.alive)continue;
    const d=distanceToSegment(t.position.clone().add(new THREE.Vector3(0,1,0)),origin,end);
