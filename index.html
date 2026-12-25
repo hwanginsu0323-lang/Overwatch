@@ -1463,30 +1463,47 @@ function fireDrakeFlame(){
  const right=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
  const origin=camera.position.clone().addScaledVector(dir,1.05).addScaledVector(right,.32).add(new THREE.Vector3(0,-.12,0));
  const g=new THREE.Group();
- // 간결한 용염탄: 매끈한 화염 코어와 뒤로 길게 흐르는 단일 꼬리
- const glow=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),new THREE.MeshBasicMaterial({color:0x16cfff,transparent:true,opacity:.28,depthWrite:false}));
- glow.scale.set(.9,.9,1.55);g.add(glow);
- const core=new THREE.Mesh(new THREE.SphereGeometry(.17,18,14),new THREE.MeshBasicMaterial({color:0xeaffff}));
- core.scale.set(.88,.88,1.55);g.add(core);
- const inner=new THREE.Mesh(new THREE.SphereGeometry(.225,16,12),new THREE.MeshBasicMaterial({color:0x54eaff,transparent:true,opacity:.72,depthWrite:false}));
- inner.scale.set(.78,.78,1.48);g.add(inner);
- const tailMat=new THREE.MeshBasicMaterial({color:0x078bff,transparent:true,opacity:.78,side:THREE.DoubleSide,depthWrite:false});
- const tail=new THREE.Mesh(new THREE.ConeGeometry(.245,1.18,14),tailMat);
- tail.rotation.x=-Math.PI/2;tail.position.z=-.78;g.add(tail);
- const lickMat=new THREE.MeshBasicMaterial({color:0x30dfff,transparent:true,opacity:.88,side:THREE.DoubleSide,depthWrite:false});
- const paleMat=new THREE.MeshBasicMaterial({color:0xc8ffff,transparent:true,opacity:.92,side:THREE.DoubleSide,depthWrite:false});
- for(let i=0;i<3;i++){
-  const len=.48+(i===1?.18:0);
-  const lick=new THREE.Mesh(new THREE.ConeGeometry(i===1?.095:.075,len,10),i===1?paleMat:lickMat);
-  const side=i-1;
-  lick.position.set(side*.105,side===0?.015:side*.055,-.43-len*.34);
-  lick.rotation.z=side*.24;
-  lick.rotation.x=side*.18;
-  g.add(lick);
+ // 구형 탄환 대신 앞은 날카롭고 뒤로 갈라지는 푸른 용화염
+ const flameMat=new THREE.MeshBasicMaterial({color:0x079fff,transparent:true,opacity:.88,side:THREE.DoubleSide,depthWrite:false});
+ const cyanMat=new THREE.MeshBasicMaterial({color:0x42eaff,transparent:true,opacity:.92,side:THREE.DoubleSide,depthWrite:false});
+ const whiteMat=new THREE.MeshBasicMaterial({color:0xd9ffff,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false});
+ const makeFlame=(length,width,material,x,y,z,lean=0)=>{
+  const geo=new THREE.BufferGeometry();
+  const v=new Float32Array([
+   0,0,length*.58,
+   -width,-width*.42,-length*.25,
+   width,-width*.42,-length*.25,
+   0,width*.58,-length*.12,
+   0,0,-length*.5,
+   0,0,length*.58
+  ]);
+  geo.setAttribute('position',new THREE.BufferAttribute(v,3));
+  geo.setIndex([0,1,2,0,2,3,0,3,1,1,3,4,3,2,4,2,1,4]);
+  geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,material);
+  m.position.set(x,y,z);m.rotation.y=lean;g.add(m);return m;
+ };
+ // 중앙의 흰색 불꽃 혀와 좌우로 갈라지는 긴 화염
+ makeFlame(1.42,.19,whiteMat,0,0,-.12,0);
+ makeFlame(1.18,.24,cyanMat,-.13,.035,-.28,-.22);
+ makeFlame(1.12,.23,flameMat,.14,-.025,-.3,.24);
+ makeFlame(.88,.17,cyanMat,-.29,.10,-.46,-.42);
+ makeFlame(.92,.18,flameMat,.29,-.09,-.48,.4);
+ makeFlame(.72,.13,flameMat,-.08,.24,-.5,-.12);
+ makeFlame(.76,.14,cyanMat,.08,-.22,-.52,.12);
+ // 얇은 중심 불길: 둥근 코어 대신 길게 뻗는 불꽃의 중심선
+ const spine=new THREE.Mesh(new THREE.ConeGeometry(.105,.92,9),whiteMat);
+ spine.rotation.x=-Math.PI/2;spine.position.set(0,0,.02);g.add(spine);
+ // 작고 가벼운 불씨만 최소한으로 배치
+ const emberMat=new THREE.MeshBasicMaterial({color:0x9af8ff});
+ for(let i=0;i<4;i++){
+  const e=new THREE.Mesh(new THREE.TetrahedronGeometry(.045+(i%2)*.018),emberMat);
+  e.position.set((i%2?1:-1)*(.22+(i%3)*.08),(i-1.5)*.09,-.62-(i%2)*.22);
+  g.add(e);
  }
  g.position.copy(origin);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);scene.add(g);
- bolts.push({g,l:1.5,kind:'drakeFire',dir:dir.clone(),hit:new Set(),speed:29,damage:42,maxRange:25,traveled:0,blastRadius:1.65});
- spawnBurst(origin,0x19dfff,8,1.8);castT=.24;castK='drakeFire';sfx(520,.11,'sawtooth',.09,1.7);
+ bolts.push({g,l:1.5,kind:'drakeFire',dir:dir.clone(),hit:new Set(),speed:29,damage:42,maxRange:25,traveled:0,blastRadius:1.65,flameParts:g.children.map((o,i)=>({o,phase:i*1.7,base:o.scale.clone()}))});
+ spawnBurst(origin,0x19dfff,7,1.6);castT=.24;castK='drakeFire';sfx(520,.11,'sawtooth',.09,1.7);
 }
 function attack(){if(!running||attackCd>0||dash)return;if(shieldTime>0){const now=performance.now();if(now>defenseBlockToastAt){defenseBlockToastAt=now+1100;toast('방어 중에는 기본 공격을 사용할 수 없어!')}return;}const fr=chosen==='frost',now=performance.now();
  if(chosen==='drake'){sendNetEvent('attack');attackCd=.48;attackDur=.28;attackAnim=1;fireDrakeFlame();return}
@@ -2044,7 +2061,7 @@ function animateOriginal(){
  window.__heroStage='프레임:온라인 공격 효과';remoteAttackFx=remoteAttackFx.filter(fx=>{fx.life-=dt;const k=Math.max(0,fx.life/fx.max);fx.group.scale.setScalar(1+(1-k)*.22);fx.group.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=(o.material.userData?.baseOpacity??o.material.opacity)*k});if(fx.life<=0){scene.remove(fx.group);fx.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});return false}return true});
   window.__heroStage='프레임:볼트 네트워크';updChain(dt);updZone(dt);updateVoltNetwork(dt);bolts=bolts.filter(b=>{b.l-=dt;if(b.kind==='novarRock'){if(b.phase==='orbit'){const elapsed=performance.now()-b.orbitStart,delay=b.orbitIndex*220,angle=elapsed*.006+b.orbitIndex*2.094;b.g.position.copy(player.position).add(new THREE.Vector3(0,1.05+Math.sin(angle)*.48,0)).addScaledVector(b.right,Math.cos(angle)*1.05).addScaledVector(b.dir,.55);b.g.rotation.x+=dt*2.5;b.g.rotation.y+=dt*3.5;if(elapsed>=620+delay){b.phase='fly';b.g.position.copy(b.origin).addScaledVector(b.dir,1.15).addScaledVector(b.right,(b.orbitIndex-1)*.48);b.g.position.y=1.4;b.vy=0;spawnBurst(b.g.position,0xb78aff,13,2.4);sfx(260-b.orbitIndex*35,.12,'triangle',.1,1.3)}}else{const prev=b.g.position.clone(),step=b.speed*dt;b.g.position.addScaledVector(b.dir,step);b.vy=(b.vy??0)-2.4*dt;b.g.position.y=Math.max(0,b.g.position.y+b.vy*dt);b.traveled+=step;b.g.rotation.x+=dt*5;b.g.rotation.z+=dt*3;let impact=null;for(const t of targets){if(!t.userData.alive||b.hit.has(t))continue;const p=t.position.clone().add(new THREE.Vector3(0,1.15,0));if(distanceToSegment(p,prev,b.g.position)<1.05){impact=p;break}}if(impact||b.traveled>=b.maxRange){const p=impact||b.g.position.clone();spawnBurst(p,0xb78aff,28,4.2);ring(p.clone().setY(.06),0xc9aaff,.2,b.blastRadius*2,.28);for(const t of targets){if(!t.userData.alive)continue;const d=t.position.clone().add(new THREE.Vector3(0,1.15,0)).distanceTo(p);if(d<=b.blastRadius){hitBot(t,b.damage,p,.42,.2,.15);addUlt(3)}}shake=Math.max(shake,.18);b.l=0;}}}else if(b.kind==='novarOrb'){const prev=b.g.position.clone();const step=b.speed*dt;b.g.position.addScaledVector(b.dir,step);b.traveled=(b.traveled||0)+step;b.g.rotation.x+=dt*4;b.g.rotation.y+=dt*6;let impact=null;for(const t of targets){if(!t.userData.alive||b.hit.has(t))continue;const center=t.position.clone().add(new THREE.Vector3(0,1.15,0));if(distanceToSegment(center,prev,b.g.position)<1.25){impact=center;break}}if(!impact&&b.traveled>=(b.maxRange||24))impact=b.g.position.clone();if(impact){const radius=b.blastRadius||4.1;spawnBurst(impact,0xa66bff,46,7);spawnBurst(impact,0xe5d5ff,22,4);ring(impact.clone().setY(.06),0x9b55ff,.35,radius*2.1,.42);ring(impact,0xdcc4ff,.18,radius*1.45,.3,true);for(const t of targets){if(!t.userData.alive)continue;const center=t.position.clone().add(new THREE.Vector3(0,1.15,0)),d=center.distanceTo(impact);if(d<=radius){b.hit.add(t);const dmg=d<1.45?b.damage:Math.round(b.damage*.62*(1-d/(radius*2.2)));if(dmg>0){hitBot(t,dmg,impact,0,.25,.1);addUlt(4)}}}shake=Math.max(shake,.24);flash('#b98aff');sfx(125,.2,'sawtooth',.12,1.8);b.l=0;}}else if(b.kind==='drakeFire'){
  const prev=b.g.position.clone();const step=b.speed*dt;b.g.position.addScaledVector(b.dir,step);b.traveled+=step;
- b.g.rotation.z+=dt*5;
+ if(b.flameParts){const age=performance.now()*.001;for(const p of b.flameParts){const o=p.o;o.rotation.y+=dt*(2.2+Math.sin(age*9+p.phase)*1.3);o.scale.x=p.base.x*(.88+.18*Math.sin(age*13+p.phase));o.scale.y=p.base.y*(.88+.16*Math.sin(age*11+p.phase));}}
  let impact=null;
  for(const t of targets){if(!t.userData.alive||b.hit.has(t))continue;const center=t.position.clone().add(new THREE.Vector3(0,1.15,0));if(distanceToSegment(center,prev,b.g.position)<.92){impact=center;b.hit.add(t);break}}
  if(!impact&&b.traveled>=b.maxRange)impact=b.g.position.clone();
