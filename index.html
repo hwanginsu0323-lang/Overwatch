@@ -18,7 +18,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 .cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px;color:#fff;text-shadow:0 0 5px #000}
 #menu{position:fixed;z-index:5;inset:0;display:flex;align-items:center;background:linear-gradient(90deg,#07111df2 0%,#07111d99 48%,#07111d22 100%);padding:7vw}
 .panel{max-width:520px}.eyebrow{color:#f5a43b;letter-spacing:5px;font-weight:bold}.logo{font-size:clamp(44px,8vw,90px);font-weight:1000;line-height:.9;margin:15px 0;text-shadow:4px 5px 0 #25344a}.logo span{color:#f5a43b}.sub{color:#c4d0dc;line-height:1.7;margin:22px 0 28px}.btn{pointer-events:auto;border:0;padding:15px 30px;font-weight:900;letter-spacing:2px;background:#f5a43b;color:#111827;cursor:pointer;font-size:16px;clip-path:polygon(0 0,94% 0,100% 25%,100% 100%,6% 100%,0 75%)}.btn.secondary{background:#26364b;color:white;margin-left:8px}.heroPick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0;width:min(100%,520px);position:relative;z-index:6}.hero{display:block;width:100%;min-height:46px;pointer-events:auto;position:relative;z-index:6;border:1px solid #718198;background:#132238cc;color:white;padding:12px 18px;cursor:pointer}.hero.active{border:2px solid #f5a43b;background:#38445a}
-#help{z-index:3;position:fixed;right:18px;top:16px;color:#d6e0ec;font-size:12px;text-align:right;line-height:1.6;text-shadow:0 2px 5px #000}
+#fullscreenBtn{display:none;position:fixed;z-index:40;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));padding:10px 13px;border:1px solid #ffffff88;border-radius:10px;background:#101d30eF;color:#fff;font-size:12px;font-weight:900;letter-spacing:.3px;pointer-events:auto;touch-action:manipulation;box-shadow:0 3px 12px #0008}#fullscreenBtn:active{background:#315273}#help{z-index:3;position:fixed;right:18px;top:16px;color:#d6e0ec;font-size:12px;text-align:right;line-height:1.6;text-shadow:0 2px 5px #000}
 #mobile{z-index:4;display:none;position:fixed;inset:auto 0 calc(var(--browser-bottom, 0px) + max(10px,env(safe-area-inset-bottom))) 0;height:150px;pointer-events:none;touch-action:none}
 #mobileHint{position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:6px 10px;border:1px solid #ffffff55;border-radius:20px;background:#07111dcc;color:#e7f1ff;font-size:10px;letter-spacing:.5px;white-space:nowrap;opacity:.82;pointer-events:none}
 #mobile .actions button{touch-action:manipulation}
@@ -30,6 +30,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 #onlinePanel{margin-top:14px;padding:12px;background:#07111dcc;border:1px solid #718198;max-width:480px;display:none;pointer-events:auto}#onlinePanel input{width:100%;margin:6px 0;padding:11px;background:#101d30;color:#fff;border:1px solid #718198}#onlineStatus{font-size:12px;color:#ffd18a;line-height:1.5;margin-top:7px}#onlineBtn{margin-top:10px}#teamHud{position:absolute;top:48px;left:14px;padding:8px 12px;background:#07111dcc;border:1px solid #ffffff55;font-size:12px;line-height:1.5;display:none}
 #toast{z-index:6;position:fixed;top:22%;left:50%;transform:translateX(-50%);font-weight:900;color:#ffc46b;text-shadow:0 2px 8px #000;display:none}#killfeed{position:fixed;z-index:12;right:18px;top:86px;width:min(340px,45vw);display:flex;flex-direction:column;gap:7px;pointer-events:none}.killrow{display:flex;align-items:center;justify-content:flex-end;gap:9px;padding:9px 12px;background:linear-gradient(90deg,#101c2acc,#07111df2);border-right:3px solid #ffb347;color:#fff;font-size:13px;font-weight:900;text-shadow:0 1px 4px #000;box-shadow:0 5px 18px #0006;animation:killIn .22s ease-out}.killrow .killer{color:#83d5ff}.killrow .victim{color:#ff8585}.killrow .skull{font-size:18px;color:#ffd16a;text-shadow:0 0 12px #ff8a00}@keyframes killIn{from{opacity:0;transform:translateX(28px) scale(.94)}to{opacity:1;transform:translateX(0) scale(1)}}#respawnOverlay{display:none;position:fixed;z-index:20;inset:0;align-items:center;justify-content:center;flex-direction:column;background:rgba(4,9,18,.76);backdrop-filter:blur(5px);color:#fff;text-align:center;pointer-events:none}#respawnOverlay strong{font-size:clamp(34px,8vw,64px);letter-spacing:.12em;color:#ff6868;text-shadow:0 0 24px #ff2525}#respawnOverlay span{margin-top:12px;font-size:clamp(16px,3vw,23px);font-weight:800;color:#ffe0e0}
 @media(max-width:700px){
+ #fullscreenBtn{display:block}
  html,body{height:100%;height:100dvh;overscroll-behavior:none}
  #menu{padding:7vw;align-items:flex-start;padding-top:max(8vh,env(safe-area-inset-top));overflow-y:auto}
  .panel{max-width:100%;width:100%}.eyebrow{font-size:11px;letter-spacing:3px}
@@ -90,6 +91,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
   <div class="sub" id="instructions" style="display:none;font-size:13px">PC: 1인칭 시점 / WASD 이동 / 마우스 시점 / 클릭 공격 / Shift 스킬 / E 보조 스킬 / Q 궁극기 / F 이동기<br>모바일: 왼쪽 패드 이동, 화면 오른쪽 드래그로 시점 조절, 공격·스킬 버튼</div>
  </div>
 </div>
+<button id="fullscreenBtn" type="button" aria-label="전체화면 전환">⛶ 전체화면</button>
 <div id="help">1인칭 시점 · WASD 이동 · 마우스 시점<br>클릭 공격 · Shift / E 스킬 · Q 궁극기 · Esc 메뉴</div>
 <div id="hud">
  <div class="top">HERO STRIKE 3D　/　TRAINING ZONE</div><div id="teamHud"></div>
@@ -1067,6 +1069,34 @@ function updateVisibleViewport(){
 updateVisibleViewport();
 window.addEventListener('resize',updateVisibleViewport,{passive:true});
 if(window.visualViewport){window.visualViewport.addEventListener('resize',updateVisibleViewport,{passive:true});window.visualViewport.addEventListener('scroll',updateVisibleViewport,{passive:true});}
+function toggleGameFullscreen(){
+ const root=document.documentElement;
+ const isFull=!!(document.fullscreenElement||document.webkitFullscreenElement);
+ if(isFull){
+  const leave=document.exitFullscreen||document.webkitExitFullscreen;
+  if(leave){const result=leave.call(document);if(result&&result.catch)result.catch(()=>{});}
+  return;
+ }
+ const enter=root.requestFullscreen||root.webkitRequestFullscreen;
+ if(!enter){toast('이 브라우저는 전체화면을 지원하지 않습니다');return;}
+ try{
+  const result=enter.call(root);
+  if(result&&result.then)result.then(()=>{
+   updateVisibleViewport();
+   const lock=screen.orientation&&screen.orientation.lock;
+   if(lock)lock.call(screen.orientation,'landscape').catch(()=>{});
+  }).catch(()=>toast('전체화면을 시작할 수 없습니다. 브라우저 메뉴에서 실행해 주세요.'));
+ }catch(e){toast('전체화면을 시작할 수 없습니다');}
+}
+function syncFullscreenButton(){
+ const full=!!(document.fullscreenElement||document.webkitFullscreenElement);
+ const b=$('fullscreenBtn');if(b){b.textContent=full?'⛶ 전체화면 종료':'⛶ 전체화면';b.setAttribute('aria-pressed',String(full));}
+ updateVisibleViewport();
+}
+$('fullscreenBtn').addEventListener('click',toggleGameFullscreen);
+document.addEventListener('fullscreenchange',syncFullscreenButton);
+document.addEventListener('webkitfullscreenchange',syncFullscreenButton);
+
 function enterMobileFullscreen(){
  if(innerWidth<=700&&document.documentElement.requestFullscreen&&!document.fullscreenElement){
   document.documentElement.requestFullscreen().then(updateVisibleViewport).catch(()=>{});
