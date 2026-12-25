@@ -50,7 +50,7 @@ function leave(ws) {
   }
   ws.roomId = null; ws.playerId = null;
 }
-function maxHpFor(hero){return hero==='granite'||hero==='titan'?300:hero==='volt'?225:200;}
+function maxHpFor(hero){return hero==='granite'||hero==='titan'?300:hero==='volt'?225:hero==='frog'?250:200;}
 function publicPlayer(p){return {playerId:p.id,team:p.team,hero:p.hero,position:p.position,yaw:p.yaw,hp:p.hp,maxHp:maxHpFor(p.hero),kills:p.kills,deaths:p.deaths,ult:p.ult,alive:p.alive};}
 function applyPeriodicDamage(room,attacker,target,damage,now){
  if(!attacker?.alive||!target?.alive)return;
