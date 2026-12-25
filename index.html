@@ -1521,18 +1521,18 @@ try{
 }catch(e){
  document.body.innerHTML='<pre style="color:white;background:#160d0d;padding:20px;white-space:pre-wrap">INIT ERROR\n'+e.stack+'</pre>';
 }
-let pad=$('pad'),stick=$('stick'),active=false,cx=0,cy=0,lookTouch=null,lx=0,ly=0;
- renderer.domElement.addEventListener('pointerdown',e=>{if(!running||!matchMedia('(max-width:700px), (pointer:coarse)').matches||e.clientX<innerWidth*.38||e.target.closest('#mobile'))return;lookTouch=e.pointerId;lx=e.clientX;ly=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
+let pad=$('pad'),stick=$('stick'),active=false,cx=0,cy=0,padPointer=null,lookTouch=null,lx=0,ly=0;
+ renderer.domElement.addEventListener('pointerdown',e=>{if(!running||!matchMedia('(max-width:700px), (pointer:coarse)').matches||e.clientX<innerWidth*.38||e.target.closest('#mobile'))return;lookTouch=e.pointerId;lx=e.clientX;ly=e.clientY;try{if(renderer.domElement.setPointerCapture&&e.pointerId!=null)renderer.domElement.setPointerCapture(e.pointerId)}catch(err){lookTouch=null;}});
  renderer.domElement.addEventListener('pointermove',e=>{if(lookTouch!==e.pointerId)return;let dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;const sens=innerWidth<390?.0085:.0072;yaw-=dx*sens;swayX+=dx*.5;swayY+=dy*.5;pitch=THREE.MathUtils.clamp(pitch-dy*sens*.82,-.95,.95);});
  function endLook(e){if(lookTouch===e.pointerId)lookTouch=null;}
  renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
- window.addEventListener('blur',()=>{lookTouch=null;active=false;stick.style.transform='translate(0,0)';keys.KeyA=keys.KeyD=keys.KeyW=keys.KeyS=false;});
+ window.addEventListener('blur',()=>{lookTouch=null;stopPad();});
 
 function movePad(e){let dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=43;if(len>max){dx=dx/len*max;dy=dy/len*max}stick.style.transform=`translate(${dx}px,${dy}px)`;keys.KeyA=dx< -9;keys.KeyD=dx>9;keys.KeyW=dy< -9;keys.KeyS=dy>9}
-pad.addEventListener('pointerdown',e=>{e.preventDefault();active=true;const r=pad.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;pad.setPointerCapture(e.pointerId);movePad(e)});
-pad.addEventListener('pointermove',e=>{if(active)movePad(e)});
-function stopPad(){active=false;stick.style.transform='translate(0,0)';keys.KeyA=keys.KeyD=keys.KeyW=keys.KeyS=false}
-pad.addEventListener('pointerup',stopPad);pad.addEventListener('pointercancel',stopPad);
+pad.addEventListener('pointerdown',e=>{e.preventDefault();if(padPointer!==null)return;padPointer=e.pointerId;active=true;const r=pad.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;try{if(pad.setPointerCapture&&e.pointerId!=null)pad.setPointerCapture(e.pointerId)}catch(err){}movePad(e)});
+pad.addEventListener('pointermove',e=>{if(active&&padPointer===e.pointerId)movePad(e)});
+function stopPad(e){if(e&&padPointer!==e.pointerId)return;padPointer=null;active=false;stick.style.transform='translate(0,0)';keys.KeyA=keys.KeyD=keys.KeyW=keys.KeyS=false}
+pad.addEventListener('pointerup',stopPad);pad.addEventListener('pointercancel',stopPad);pad.addEventListener('lostpointercapture',stopPad);
 })();
 </script>
 </body></html>
