@@ -601,8 +601,16 @@ if(bladeG)bladeG.rotation.set(.025*Math.sin(p*Math.PI),.018*Math.sin(p*Math.PI*2
  if(dagArmG)ap(dagArmG,Dg,'D',k,dt);else if(dagG)ap(dagG,Dg,'D',k,dt);
 }}if(hamG){ap(hamG,Hm,'H',k,dt);hamG.visible=!chain}
  viewModel.position.set(sm('vx',vx,14,dt),sm('vy',vy,14,dt),sm('vz',vz,14,dt));viewModel.rotation.set(sm('vrx',rx,14,dt),sm('vry',ry,14,dt),sm('vrz',rz,14,dt));
- barrier.visible=shieldTime>0;
- if(barrier.visible){const mx=fr?1.5:2;barrier.scale.setScalar(Math.min(1,.6+(mx-shieldTime)*5)*(1+Math.sin(t*14)*.02));barrier.children[0].material.opacity=.18+Math.sin(t*10)*.06}
+ // 방어막 참조 누락 시에도 프레임 업데이트가 중단되지 않도록 안전 처리
+ if(barrier){
+  barrier.visible=shieldTime>0;
+  if(barrier.visible){
+   const mx=fr?1.5:2;
+   barrier.scale.setScalar(Math.min(1,.6+(mx-shieldTime)*5)*(1+Math.sin(t*14)*.02));
+   const shieldMesh=barrier.children&&barrier.children[0];
+   if(shieldMesh&&shieldMesh.material&&'opacity' in shieldMesh.material)shieldMesh.material.opacity=.18+Math.sin(t*10)*.06;
+  }
+ }
  if(fr&&weapon){weapon.material=ultTime>0?glowBladeMat:bladeMat;weapon.scale.y=ultTime>0?1.15:1}if(gj&&weapon){weapon.material=ultTime>0?new THREE.MeshStandardMaterial({color:0x58f29a,emissive:0x13a85a,emissiveIntensity:2.8,metalness:.8}):new THREE.MeshStandardMaterial({color:0xe4edf0,metalness:.95,roughness:.14})}
 }
 function updateFx(dt){
