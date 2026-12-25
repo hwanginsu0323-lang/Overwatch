@@ -1169,9 +1169,48 @@ function fireVoltOrb(){
  bolts.push({g,l:1.35,kind:'voltOrb',dir:dir.clone(),hit:new Set(),speed:25,damage:42});
  spawnBurst(origin,0x8af0ff,18,3.2);castT=.42;castK='throw';toast('뇌전 구체!');sfx(620,.16,'sawtooth',.12,1.4);
 }
+function genjiPhantomFlurry(){
+ const origin=player.position.clone(),dir=forward().setY(0).normalize(),right=new THREE.Vector3(dir.z,0,-dir.x);
+ const candidates=targets.filter(t=>t.userData.alive).map(t=>({t,d:t.position.distanceTo(origin),dot:t.position.clone().sub(origin).setY(0).normalize().dot(dir)})).filter(o=>o.d<11&&o.dot>.15).sort((a,b)=>a.d-b.d).slice(0,3);
+ const fallback=origin.clone().addScaledVector(dir,5);
+ const marks=candidates.length?candidates.map(o=>o.t.position.clone()):[fallback,fallback.clone(),fallback.clone()];
+ const start=origin.clone().addScaledVector(dir,1.1);
+ castT=.72;castK='dash';iframe=.48;speedFx();shake=.24;fovP=4.5;
+ ring(origin.clone().setY(.06),0x58f29a,.45,4.8,.42);spawnBurst(start.clone().add(new THREE.Vector3(0,1,0)),0x9dffcb,24,4);
+ for(let i=0;i<3;i++){
+  const g=new THREE.Group(),bodyMat=new THREE.MeshBasicMaterial({color:0x173c35,transparent:true,opacity:.72});
+  const glowMat=new THREE.MeshBasicMaterial({color:0x72ffb5,transparent:true,opacity:.9});
+  const torso=new THREE.Mesh(new THREE.BoxGeometry(.48,.72,.27),bodyMat);torso.position.y=1.18;g.add(torso);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.23,12,10),glowMat);head.position.set(0,1.72,0);g.add(head);
+  const visor=new THREE.Mesh(new THREE.BoxGeometry(.34,.07,.035),new THREE.MeshBasicMaterial({color:0xeafff4}));visor.position.set(0,1.75,-.205);g.add(visor);
+  for(const side of [-1,1]){
+   const arm=new THREE.Mesh(new THREE.BoxGeometry(.16,.62,.18),bodyMat);arm.position.set(side*.34,1.18,0);arm.rotation.z=side*.22;g.add(arm);
+   const leg=new THREE.Mesh(new THREE.BoxGeometry(.19,.62,.2),bodyMat);leg.position.set(side*.13,.48,0);g.add(leg);
+  }
+  const from=start.clone().addScaledVector(right,(i-1)*1.35).addScaledVector(dir,-.35);
+  const to=marks[i].clone().addScaledVector(right,(i-1)*.32);to.y=0;
+  g.position.copy(from);g.rotation.y=yaw;g.scale.setScalar(.9);scene.add(g);
+  const delay=i*.16,duration=.3;
+  fx.push({mesh:g,life:delay+duration+.12,max:delay+duration+.12,update:(f,dt)=>{
+   f.elapsed=(f.elapsed||0)+dt;const p=THREE.MathUtils.clamp((f.elapsed-delay)/duration,0,1);
+   if(f.elapsed<delay){g.visible=false;return}g.visible=true;
+   const eased=1-Math.pow(1-p,3);g.position.lerpVectors(from,to,eased);g.position.y=Math.sin(p*Math.PI)*.34;
+   g.rotation.y=yaw+(i-1)*.12;g.rotation.z=(i-1)*-.12*(1-p);
+   g.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=.72*(1-p)+.12});
+   if(!f.didHit&&p>.58){f.didHit=true;const target=candidates[i]?.t;if(target&&target.userData.alive){hitBot(target,24,origin,1.1,.18,.25);const impact=target.position.clone().add(new THREE.Vector3(0,1.1,0));spawnBurst(impact,0x78ffb6,15,3.8);trail(from.clone().add(new THREE.Vector3(0,1.35,0)),impact,0x72ffb5)}}
+  }});
+  const slash=new THREE.Mesh(new THREE.TorusGeometry(.72,.035,8,36,Math.PI*1.25),new THREE.MeshBasicMaterial({color:0x8dffc2,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false}));
+  slash.position.copy(to).add(new THREE.Vector3(0,1.35,0));slash.rotation.set(.25,0,(i-1)*.4);slash.scale.set(1.35,1,1);scene.add(slash);fx.push({mesh:slash,life:.28,max:.28,expand:true,grow:2});
+ }
+ setTimeout(()=>{if(!running)return;const P=player.position.clone(),f=forward();let hits=0;
+  for(const t of targets){if(!t.userData.alive)continue;const v=t.position.clone().sub(P).setY(0),d=v.length();if(d<3.8&&(d<.1||v.normalize().dot(f)>.55)){hitBot(t,34,P,1.7,.35,.35);hits++;spawnBurst(t.position.clone().add(new THREE.Vector3(0,1,0)),0xcaffdf,28,5);ring(t.position.clone().setY(.08),0x70ffb1,.35,3.2,.38)}}
+  const fin=player.position.clone().addScaledVector(f,1.8);trail(fin.clone().add(new THREE.Vector3(0,.7,0)),fin.clone().add(new THREE.Vector3(0,2.1,0)),0xbaffd5);spawnBurst(fin.clone().add(new THREE.Vector3(0,1.2,0)),0xbaffd5,30,5);
+  toast(hits?'잔영 난무 적중!':'잔영 난무!');shake=Math.max(shake,hits?.48:.22);hitstop=Math.max(hitstop,hits?.07:.025);sfx(520,.24,'sawtooth',.14,2.1);
+ },570);
+}
 function skill3(){if(!running||skillCd[2]>0||dash)return;sendNetEvent("skill3",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)},nodes:chosen==="volt"?voltNodes.map(n=>({x:n.pos.x,z:n.pos.z})):[]});skillCd[2]=chosen==='genji'?7.5:chosen==='volt'?8:7;
  if(chosen==='volt'){fireVoltOrb();return}
- if(chosen==='genji'){const from=player.position.clone();startDash('genjiLeap',forward(),10,.55);jumpH=4.4;jumpRate=1.7;iframe=.38;castT=.65;castK='dash';speedFx();trail(from,from.clone().addScaledVector(forward(),7),0x58f29a);ring(from.clone().setY(.08),0x58f29a,.4,5,.3,true);spawnBurst(from.clone().setY(1),0xbaffd5,24,4);toast('환영 강습!');shake=.3;fovP=7;sfx(360,.28,'triangle',.13,2.6);return}
+ if(chosen==='genji'){genjiPhantomFlurry();return}
  if(chosen==='frost'){
   const dir=forward().setY(0).normalize(),origin=player.position.clone().add(new THREE.Vector3(0,1.15,0)),end=origin.clone().addScaledVector(dir,32);
   castT=.48;castK='throw';
