@@ -1502,7 +1502,7 @@ function fireDrakeFlame(){
   g.add(e);
  }
  g.position.copy(origin);g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);scene.add(g);
- bolts.push({g,l:1.5,kind:'drakeFire',dir:dir.clone(),hit:new Set(),speed:29,damage:42,maxRange:25,traveled:0,blastRadius:1.65,flameParts:g.children.map((o,i)=>({o,phase:i*1.7,base:o.scale.clone()}))});
+ bolts.push({g,l:1.5,kind:'drakeFire',dir:dir.clone(),hit:new Set(),speed:39,damage:42,maxRange:25,traveled:0,blastRadius:1.65,flameParts:g.children.map((o,i)=>({o,phase:i*1.7,base:o.scale.clone()}))});
  spawnBurst(origin,0x19dfff,7,1.6);castT=.24;castK='drakeFire';sfx(520,.11,'sawtooth',.09,1.7);
 }
 function attack(){if(!running||attackCd>0||dash)return;if(shieldTime>0){const now=performance.now();if(now>defenseBlockToastAt){defenseBlockToastAt=now+1100;toast('방어 중에는 기본 공격을 사용할 수 없어!')}return;}const fr=chosen==='frost',now=performance.now();
