@@ -252,6 +252,20 @@ function makeViewModel(type){
  bladeArmG=dagArmG=null;
  viewModel=new THREE.Group();camera.add(viewModel);
  const V=viewModel,fr=type==='frost',M=(c,m,r,e,ei)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r,emissive:e||0,emissiveIntensity:ei||0});
+ if(type==='frog'){
+  const skin=M(0x287c49,.05,.72),dark=M(0x102f25,.02,.9),lip=M(0x3c9b58,.05,.58),tongueMat=new THREE.MeshStandardMaterial({color:0xe85d86,roughness:.38});
+  // First-person muzzle and open mouth sit at the bottom of the screen, making the tongue visibly originate from KROX.
+  const muzzle=sphere(V,.34,skin,0,-.48,-.68);muzzle.scale.set(1.28,.62,.48);
+  const mouth=sphere(V,.245,dark,0,-.51,-1.02);mouth.scale.set(1.18,.48,.22);
+  const upperLip=new THREE.Mesh(new THREE.TorusGeometry(.235,.055,8,28,Math.PI),lip);upperLip.position.set(0,-.49,-1.12);upperLip.rotation.z=Math.PI;V.add(upperLip);
+  const lowerLip=new THREE.Mesh(new THREE.TorusGeometry(.22,.045,8,28,Math.PI),skin);lowerLip.position.set(0,-.55,-1.11);V.add(lowerLip);
+  const resting=sphere(V,.105,tongueMat,0,-.55,-1.16);resting.scale.set(1.35,.34,.7);
+  for(const side of [-1,1]){
+   sphere(V,.055,lip,side*.28,-.43,-.91);
+   const nostril=sphere(V,.025,dark,side*.105,-.34,-1.02);nostril.scale.set(1,.65,.5);
+  }
+  weapon=resting;return;
+ }
  if(type==='volt'){
   const armor=M(0x14283b,.9,.2),white=M(0xdcebf4,.82,.18),cyan=M(0x25cfff,.35,.18,0x087eae,3.2),dark=M(0x071321,.7,.28),gold=M(0xffc85a,.72,.22,0x9a5b12,.8);
   // Armored forearm with layered plates and luminous circuit channels
@@ -1170,9 +1184,7 @@ function frogTongueWhip(){
 }
 function frogTongueGrab(){
  const dir=camera.getWorldDirection(new THREE.Vector3()).normalize();
- const right=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
- const up=new THREE.Vector3(0,1,0);
- const from=camera.position.clone().addScaledVector(dir,.42).addScaledVector(right,.22).addScaledVector(up,-.22);
+ const from=camera.position.clone().addScaledVector(dir,.75);
  let target=null,near=99;
  for(const t of targets){
   if(!t.userData.alive)continue;
@@ -1181,52 +1193,46 @@ function frogTongueGrab(){
   if(d>1&&d<15&&p.distanceTo(from.clone().addScaledVector(dir,d))<1.35&&d<near){target=t;near=d}
  }
  const end=target?target.position.clone().add(new THREE.Vector3(0,1.05,0)):from.clone().addScaledVector(dir,15);
- // The tongue is a fleshy, flat strip that curls into a hook at the tip, not a cylindrical beam.
- const steps=36,sides=8,positions=[],indices=[],colors=[];
+ // Camera-local tongue: it visibly emerges from the mouth at the bottom of the first-person view.
+ const root=new THREE.Group();root.position.set(0,-.52,-1.08);camera.add(root);
+ const steps=36,sides=10,positions=[],indices=[],colors=[];
  const c0=new THREE.Color(0xb92f5b),c1=new THREE.Color(0xf36d91),c2=new THREE.Color(0xffb2c5);
- const mid=from.clone().lerp(end,.52).addScaledVector(right,.38).addScaledVector(up,.18);
- const curve=new THREE.CatmullRomCurve3([from,from.clone().lerp(mid,.55),mid,end]);
+ const curve=new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0,0,0),new THREE.Vector3(-.06,.025,-1.7),
+  new THREE.Vector3(.08,.02,-4.2),new THREE.Vector3(.12,-.08,-7.6)
+ ]);
  for(let i=0;i<=steps;i++){
   const t=i/steps,center=curve.getPoint(t),tangent=curve.getTangent(t);
-  const side=new THREE.Vector3().crossVectors(tangent,up).normalize();
-  const width=(.045+.24*Math.pow(Math.sin(Math.PI*t),.65))*(t>.9?Math.sqrt(Math.max(.01,(1-t)/.1)):1);
+  const side=new THREE.Vector3().crossVectors(tangent,new THREE.Vector3(0,1,0)).normalize();
+  const width=(.025+.22*Math.pow(Math.sin(Math.PI*t),.7))*(t>.9?Math.sqrt(Math.max(.01,(1-t)/.1)):1);
   for(let j=0;j<=sides;j++){
-   const v=j/sides*2-1;
-   const p=center.clone().addScaledVector(side,v*width).addScaledVector(up,(1-v*v)*.045);
+   const v=j/sides*2-1,p=center.clone().addScaledVector(side,v*width).add(new THREE.Vector3(0,(1-v*v)*.035,0));
    positions.push(p.x,p.y,p.z);
-   const c=c0.clone().lerp(c1,Math.min(1,t*1.6)).lerp(c2,Math.max(0,(t-.72)/.28)*.65);
-   colors.push(c.r,c.g,c.b);
+   const c=c0.clone().lerp(c1,Math.min(1,t*1.6)).lerp(c2,Math.max(0,(t-.72)/.28)*.65);colors.push(c.r,c.g,c.b);
    if(i<steps&&j<sides){const n=i*(sides+1)+j;indices.push(n,n+sides+1,n+1,n+1,n+sides+1,n+sides+2)}
   }
  }
- for(let i=0;i<positions.length;i+=3){positions[i]-=from.x;positions[i+1]-=from.y;positions[i+2]-=from.z;}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
  const mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:1,depthWrite:false});
- const tongue=new THREE.Mesh(geo,mat);scene.add(tongue);
- const tip=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),new THREE.MeshBasicMaterial({color:0xff9ab4,transparent:true,opacity:1,depthWrite:false}));
- tip.position.copy(end).addScaledVector(right,.06).sub(from);tip.scale.set(1.25,.65,.75);scene.add(tip);
- const visual=new THREE.Group();visual.position.copy(from);visual.add(tongue,tip);scene.remove(tongue);scene.remove(tip);scene.add(visual);
+ root.add(new THREE.Mesh(geo,mat));
+ const tip=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),new THREE.MeshBasicMaterial({color:0xff9ab4,transparent:true,opacity:1,depthWrite:false}));
+ tip.position.set(.12,-.08,-7.6);tip.scale.set(1.3,.6,.7);root.add(tip);
  let coil=null;
  if(target){
-  const coilMat=new THREE.MeshBasicMaterial({color:0xff8eaa,transparent:true,opacity:.9,depthWrite:false});
-  coil=new THREE.Mesh(new THREE.TorusGeometry(.48,.075,8,28),coilMat);
+  coil=new THREE.Mesh(new THREE.TorusGeometry(.48,.075,8,28),new THREE.MeshBasicMaterial({color:0xff8eaa,transparent:true,opacity:.9,depthWrite:false}));
   coil.position.copy(end);coil.rotation.x=Math.PI/2;scene.add(coil);
-  hitBot(target,24,player.position,0,.25,.8);
-  spawnBurst(end,0xffb0bd,18,3.2);
-  addUlt(8);
+  hitBot(target,24,player.position,0,.25,.8);spawnBurst(end,0xffb0bd,18,3.2);addUlt(8);
  }else spawnBurst(end,0xff91a8,9,2);
- fx.push({mesh:visual,life:.58,max:.58,update:f=>{
+ fx.push({mesh:root,life:.62,max:.62,update:f=>{
   const age=f.max-f.life;
   const extend=THREE.MathUtils.clamp(age/.22,0,1);
-  const retract=age>.34?THREE.MathUtils.clamp(1-(age-.34)/.24,0,1):1;
+  const retract=age>.36?THREE.MathUtils.clamp(1-(age-.36)/.26,0,1):1;
   const k=extend*retract;
-  visual.scale.setScalar(k);
-  mat.opacity=k;tip.material.opacity=k;
+  root.scale.set(1,1,k);mat.opacity=k;tip.material.opacity=k;
   if(coil){
    coil.position.copy(target.position).add(new THREE.Vector3(0,1.05,0));
    coil.rotation.y=age*12;coil.scale.setScalar(.8+Math.sin(age*25)*.12);
-   coil.material.opacity=Math.max(0,1-age/.52);
-   // Pull the hooked target smoothly toward KROX instead of snapping it instantly.
+   coil.material.opacity=Math.max(0,1-age/.62);
    if(target.userData.alive&&age>.22){
     const pull=THREE.MathUtils.clamp((age-.22)/.30,0,1);
     const destination=player.position.clone().addScaledVector(dir,2.7);
