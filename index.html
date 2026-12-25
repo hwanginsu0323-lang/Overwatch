@@ -774,54 +774,42 @@ function titanUltCharge(origin){
 }
 function titanGroundSlam(origin,dir){
  const c=origin.clone().setY(0),d=(dir||forward()).clone().setY(0).normalize();
- const length=15,halfAngle=Math.PI*.31,spread=Math.tan(halfAngle);
+ const side=new THREE.Vector3(-d.z,0,d.x),length=19,width=4.8;
  let hitCount=0;
- // 정면으로 길게 뻗는 부채꼴 충격파 판정
+ // 정면 일직선으로 뻗는 대지분쇄 충격파 판정
  targets.forEach(t=>{
   if(!t.userData.alive)return;
-  const rel=t.position.clone().sub(c).setY(0),along=rel.dot(d);
-  const side=Math.abs(rel.x*d.z-rel.z*d.x);
-  if(along>=0&&along<=length&&side<=along*spread+0.9){
+  const rel=t.position.clone().sub(c).setY(0),along=rel.dot(d),across=Math.abs(rel.dot(side));
+  if(along>=0&&along<=length&&across<=width*.5+1){
    hitCount++;
-   hitBot(t,105,c,3.5,1.0,.45);
-   t.userData.vy=Math.max(t.userData.vy||0,9.2);
-   const away=rel.lengthSq()>.01?rel.normalize():d.clone();
-   t.userData.vx=(t.userData.vx||0)+away.x*5.5;
-   t.userData.vz=(t.userData.vz||0)+away.z*5.5;
-   spawnBurst(t.position.clone().setY(1.15),0xffd18a,34,6.5);
-   ring(t.position.clone().setY(.08),0xffe0a8,.2,3.6,.38,true);
+   hitBot(t,105,c,2.2,1.35,.55);
+   t.userData.stun=Math.max(t.userData.stun||0,1.35);
+   t.userData.vy=Math.max(t.userData.vy||0,1.2);
+   spawnBurst(t.position.clone().setY(.45),0xffd18a,26,4.8);
+   ring(t.position.clone().setY(.07),0xffe0a8,.18,2.8,.34,true);
   }
  });
- // 지면에 펼쳐지는 넓고 긴 부채꼴 에너지 파동
- const verts=[c.x,.09,c.z];
- const segments=32;
- for(let i=0;i<=segments;i++){
-  const a=-halfAngle+(halfAngle*2*i/segments);
-  const v=d.clone().applyAxisAngle(new THREE.Vector3(0,1,0),a).multiplyScalar(length);
-  verts.push(c.x+v.x,.09,c.z+v.z);
+ // 짧은 충격파 띠가 순서대로 전방으로 뻗어 나가는 시각 효과
+ for(let i=0;i<4;i++){
+  const delay=i*75,dist=i*4.4;
+  setTimeout(()=>{
+   if(!running||chosen!=='titan'||!scene)return;
+   const center=c.clone().add(d.clone().multiplyScalar(dist+2.2));
+   const geom=new THREE.PlaneGeometry(width,4.4);
+   const mat=new THREE.MeshBasicMaterial({color:i%2?0xffc06a:0xffedc4,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+   const wave=new THREE.Mesh(geom,mat);
+   wave.rotation.x=-Math.PI/2;wave.rotation.z=Math.atan2(d.x,d.z);
+   wave.position.copy(center).setY(.12+i*.012);
+   scene.add(wave);bolts.push({g:wave,l:.34,kind:'titanFan'});
+   const edge=center.clone().add(d.clone().multiplyScalar(1.9));
+   ring(edge.setY(.1),0xffa13a,.25,3.2,.38,true);
+   spawnBurst(center.clone().setY(.25),0xffb04c,22,3.5);
+  },delay);
  }
- const indices=[];
- for(let i=1;i<=segments;i++)indices.push(0,i,i+1);
- const geo=new THREE.BufferGeometry();
- geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
- const fan=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xff9a3d,transparent:true,opacity:.42,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
- scene.add(fan);bolts.push({g:fan,l:.72,kind:'titanFan'});
- // 전방으로 이어지는 세 겹의 부채꼴 충격선과 바위 기둥
- [4.5,8.5,12.5].forEach((dist,i)=>{
-  const p=c.clone().add(d.clone().multiplyScalar(dist));
-  const edge=dist*spread;
-  for(const sign of [-1,1]){
-   const ep=p.clone().add(new THREE.Vector3(-d.z*edge*sign,0,d.x*edge*sign));
-   ring(ep.setY(.08),i===1?0xffe4ae:0xff9638,.22,2.2,.48,true);
-  }
-  spawnBurst(p.clone().setY(.45),0xffa13a,30,4.5);
-  spikes(p,7,5.2-i*.55,0x9a5a2d,2.5);
- });
- spawnBurst(c.clone().setY(.55),0xff8b32,85,11);
- debris(c,58,0xffa13a,10);
- cracks(c,9,0xffc36b);
- flash('#fff0cf');fovP=Math.max(fovP,25);shake=Math.max(shake,hitCount?3.4:2.6);hitstop=Math.max(hitstop,.22);slowT=Math.max(slowT,.32);
- banner('대지 분쇄');toast(hitCount?'대지 분쇄! '+hitCount+'명 타격':'대지 분쇄!');
+ const mid=c.clone().add(d.clone().multiplyScalar(8.5));
+ cracks(mid,7,0xffc36b);debris(c,42,0xffa13a,8);
+ flash('#fff0cf');fovP=Math.max(fovP,22);shake=Math.max(shake,hitCount?3.1:2.4);hitstop=Math.max(hitstop,.18);slowT=Math.max(slowT,.28);
+ banner('대지 분쇄');toast(hitCount?'대지 분쇄! '+hitCount+'명 제압':'대지 분쇄!');
  sfx(42,.9,'sawtooth',.42,.28);setTimeout(()=>sfx(125,.34,'triangle',.2,.7),100);setTimeout(()=>sfx(760,.18,'square',.09,1.2),220);
 }
 function updZone(dt){if(!zone)return;const z=zone,now=performance.now()*.001;z.t-=dt;z.tick-=dt;z.bt-=dt;const k=Math.min(1,(3.5-z.t)*4);
