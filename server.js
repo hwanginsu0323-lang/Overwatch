@@ -124,7 +124,7 @@ wss.on('connection', ws => {
         :{x:-Math.sin(yaw),z:-Math.cos(yaw)};
       const distanceToSegment=(q,a,b)=>{const vx=b.x-a.x,vz=b.z-a.z,l2=vx*vx+vz*vz||.001,t=clamp(((q.x-a.x)*vx+(q.z-a.z)*vz)/l2,0,1);return Math.hypot(q.x-(a.x+vx*t),q.z-(a.z+vz*t));};
       const c={
-        attack:{damage:hero==='volt'?17:hero==='genji'?(m.ultActive?(m.comboPhase===3?60:44):26):hero==='titan'?(m.comboPhase===3?55:32):m.comboPhase===3?45:30,cd:{frost:340,titan:450,genji:m.ultActive?400:420,volt:220}[hero]||400},
+        attack:{damage:hero==='volt'?14:hero==='genji'?(m.ultActive?(m.comboPhase===3?60:44):26):hero==='titan'?(m.comboPhase===3?55:32):m.comboPhase===3?45:30,cd:{frost:340,titan:450,genji:m.ultActive?400:420,volt:220}[hero]||400},
         skill1:{damage:hero==='genji'?65:hero==='frost'?40:hero==='titan'?45:0,cd:{frost:5500,titan:7500,genji:8000,volt:6000}[hero]||6000},
         skill2:{damage:0,cd:{frost:8000,titan:8000,genji:8500,volt:9000}[hero]||8000},
         skill3:{damage:hero==='genji'?40:hero==='titan'?35:hero==='volt'?40:0,cd:{frost:7000,titan:7000,genji:7500,volt:8000}[hero]||7000},
@@ -207,6 +207,11 @@ wss.on('connection', ws => {
       candidates.sort((x,y)=>x.score-y.score);
       broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
       const hits=candidates.slice(0,(m.action==='ult'&&['frost','titan','volt'].includes(hero))|| (m.action==='skill3'&&hero==='volt')?6:1);
+      if(m.action==='attack'&&hero==='volt'&&hits.length){
+        hits[0].damage=14;
+        const first=hits[0].q,second=enemies.filter(q=>q!==first).map(q=>({q,d:Math.hypot(q.position.x-first.position.x,q.position.z-first.position.z)})).filter(x=>x.d<3.6).sort((a,b)=>a.d-b.d)[0];
+        if(second)hits.push({q:second.q,damage:6,score:second.d});
+      }
       if(!hits.length){send(ws,{type:'combatResult',hit:false,ult:p.ult});return;}
       let totalDamage=0,killedAny=false;
       for(const hit of hits){
