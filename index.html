@@ -352,7 +352,7 @@ function updateViewModel(dt){
 if(shieldTime>0){G.rx=-.18;G.ry=-.18;G.rz=-1.05;G.px=.34;G.py=-.19;G.pz=-.92}
 if(castT>0&&castK==='u'&&genjiDrawT<=0)G.rz-=.12;
 if(bladeArmG)ap(bladeArmG,G,'B',k,dt);else ap(bladeG,G,'B',k,dt);
-if(bladeG)bladeG.rotation.set(.025*Math.sin(p*Math.PI),.018*Math.sin(p*Math.PI*2),.02*Math.sin(p*Math.PI));if(shurikenG){shurikenG.rotation.z=t*1.2;shurikenG.position.y=.02+Math.sin(t*3)*.012}}else{
+if(bladeG)bladeG.rotation.set(.025*Math.sin(p*Math.PI),.018*Math.sin(p*Math.PI*2),.02*Math.sin(p*Math.PI));if(dagArmG)ap(dagArmG,Dg,'D',k,dt);if(shurikenG){shurikenG.rotation.z=t*1.2;shurikenG.position.y=.02+Math.sin(t*3)*.012}}else{
  if(bladeArmG)ap(bladeArmG,B,'B',k,dt);else if(bladeG)ap(bladeG,B,'B',k,dt);
  if(dagArmG)ap(dagArmG,Dg,'D',k,dt);else if(dagG)ap(dagG,Dg,'D',k,dt);
 }}if(hamG){ap(hamG,Hm,'H',k,dt);hamG.visible=!chain}
@@ -649,8 +649,8 @@ function titanHit(cc){const f=forward(),P=player.position;
 function landFx(kind){const big=kind==='ult',r=big?9:4,P=player.position.clone();targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(P)<r)hitBot(t,big?100:40,P,big?2.5:1.5,big?1.5:.8,0)});spawnBurst(P.clone().setY(.4),big?0xff762b:0xffa13a,big?65:35,big?10:7);[0,120,240].slice(0,big?3:2).forEach((d,i)=>setTimeout(()=>ring(P.clone().setY(.05),0xffa13a,.5,big?10-i*2:8-i*2,.6),d));if(big){debris(P,40,0xffa13a,9);cracks(P,10,0xffd08a);spikes(P,18,8,0x8a5a2a,2.2);flash('#ffe2b0');fovP=14;setTimeout(()=>{if(running){targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(P)<11)hitBot(t,40,P,2,.5,0)});ring(P.clone().setY(.05),0xffd08a,.5,12,.6);shake=1}},450)}else{debris(P,14,0xffa13a,5);cracks(P,4,0xffd08a)}sfx(70,.5,'sawtooth',.25,.3);shake=big?1.6:.9;hitstop=.07}
 function attack(){if(!running||attackCd>0||dash)return;if(shieldTime>0){const now=performance.now();if(now>defenseBlockToastAt){defenseBlockToastAt=now+1100;toast('방어 중에는 기본 공격을 사용할 수 없어!')}return;}sendNetEvent("attack");const fr=chosen==='frost',now=performance.now();
  if(chosen==='volt'){attackCd=.19;attackDur=.2;attackAnim=1;combo=combo%2+1;castT=.16;castK='zap';voltAttack();return}
- if(chosen==='genji'){attackCd=ultTime>0?.34:.42;attackDur=ultTime>0?.43:.38;attackAnim=1;combo=combo%3+1;genjiComboPhase=combo;castT=ultTime>0?.28:.22;castK=ultTime>0?'slash':'throw';if(ultTime>0){lunge=combo===3?10:7;hitstop=.045;genjiMelee()}else genjiShuriken();sfx(ultTime>0?220:620,ultTime>0?.16:.09,ultTime>0?'sawtooth':'triangle',.09,ultTime>0?1.8:.55);swingFx();return}combo=now-lastAtk<900?combo%3+1:1;lastAtk=now;sfx(300,.12,'sawtooth',.06,.4);
- if(fr){const fin=combo===3;const U=ultTime>0;attackCd=fin?(U?.35:.6):(U?.2:.34);attackDur=fin?(U?.5:.58):(U?.38:.42);attackAnim=1;lunge=fin?9:6;pend={t:fin?.2:.11,f:()=>frostHit(fin)}}
+ if(chosen==='genji'){attackCd=ultTime>0?.34:.42;attackDur=ultTime>0?.32:.38;attackAnim=1;combo=combo%3+1;genjiComboPhase=combo;castT=ultTime>0?.28:.22;castK=ultTime>0?'slash':'throw';if(ultTime>0){lunge=combo===3?10:7;hitstop=.045;genjiMelee()}else genjiShuriken();sfx(ultTime>0?220:620,ultTime>0?.16:.09,ultTime>0?'sawtooth':'triangle',.09,ultTime>0?1.8:.55);swingFx();return}combo=now-lastAtk<900?combo%3+1:1;lastAtk=now;sfx(300,.12,'sawtooth',.06,.4);
+ if(fr){const fin=combo===3;const U=ultTime>0;attackCd=fin?(U?.35:.6):(U?.2:.34);attackDur=fin?(U?.32:.52):(U?.18:.3);attackAnim=1;lunge=fin?9:6;pend={t:fin?.2:.11,f:()=>frostHit(fin)}}
  else{const fin=combo===3,cc=combo;attackCd=fin?.8:.45;attackDur=fin?.78:.5;attackAnim=1;lunge=fin?3:5;pend={t:fin?.4:.2,f:()=>titanHit(cc)}}
  swingFx()}
 function createVoltArc(a,b,branches=2){
