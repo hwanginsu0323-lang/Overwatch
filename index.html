@@ -311,21 +311,21 @@ function updateViewModel(dt){
    const phase=frostComboPhase||combo;
    const fin=phase===3;
    if(phase===1){
-    // 첫 번째 공격: 오른손 검날이 오른쪽 바깥에서 화면 중앙 안쪽으로 파고들며 베기
-    B.rz+=-.12*wind+1.28*cut-.2*follow;
-    B.rx+=.08*wind-.34*cut-.08*follow;
-    B.ry-=.12*wind;
-    B.px+=.06*wind-.2*cut+.08*follow;
-    B.py+=.025*wind-.025*cut;
-    B.pz+=.06*wind-.28*cut+.1*follow;
+    // 오른손 검을 오른쪽 바깥에서 가슴 중앙을 향해 크게 끌어당기며 안쪽으로 베기
+    B.rz+=-.18*wind+1.05*cut-.16*follow;
+    B.rx+=.12*wind-.28*cut-.08*follow;
+    B.ry-=.08*wind;
+    B.px+=.04*wind-.58*cut+.16*follow;
+    B.py+=.02*wind-.02*cut;
+    B.pz+=.04*wind-.2*cut+.12*follow;
    }else if(phase===2){
-    // 두 번째 공격: 왼손 검날이 왼쪽 바깥에서 화면 중앙 안쪽으로 파고들며 베기
-    Dg.rz+=.12*wind-1.28*cut+.2*follow;
-    Dg.rx+=.08*wind-.34*cut-.08*follow;
-    Dg.ry+=.12*wind;
-    Dg.px-=.06*wind-.2*cut+.08*follow;
-    Dg.py+=.025*wind-.025*cut;
-    Dg.pz+=.06*wind-.28*cut+.1*follow;
+    // 왼손 검을 왼쪽 바깥에서 가슴 중앙을 향해 크게 끌어당기며 안쪽으로 베기
+    Dg.rz+=.18*wind-1.05*cut+.16*follow;
+    Dg.rx+=.12*wind-.28*cut-.08*follow;
+    Dg.ry+=.08*wind;
+    Dg.px-=.04*wind-.58*cut+.16*follow;
+    Dg.py+=.02*wind-.02*cut;
+    Dg.pz+=.04*wind-.2*cut+.12*follow;
    }else{
     // 마지막 공격: 양손을 동시에 안쪽으로 교차해 선명한 X자 베기
     const cross=1.72*cut+.2*wind-.24*follow;
