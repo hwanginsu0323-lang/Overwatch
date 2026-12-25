@@ -338,16 +338,33 @@ function updateViewModel(dt){
  const k=p<1?26:14;
  if(bladeG){if(gj){bladeG.visible=ultTime>0;if(shurikenG)shurikenG.visible=ultTime<=0;const draw=ease(1-Math.min(1,genjiDrawT/.82));const G={rx:0,ry:Math.sin(t*1.8)*.035,rz:Math.sin(t*1.8)*.018,px:.47,py:-.12,pz:-.76};G.rx+=(-.72)*(1-draw);G.ry+=(-.42)*(1-draw);G.rz+=(1.35)*(1-draw);G.py+=(-.34)*(1-draw);G.pz+=(.2)*(1-draw);if(p<1&&ultTime>0){
  const phase=genjiComboPhase,sign=phase===2?-1:1;
- const wind=1-smooth01(0,.23,p),cut=smooth01(.12,.43,p)*(1-smooth01(.56,.88,p)),follow=smooth01(.44,.66,p)*(1-smooth01(.75,1,p));
+ // 검을 손목으로 휘두르듯 비트는 대신 어깨와 상체가 함께 회전하는 3단 동작
+ const wind=1-smooth01(0,.27,p);
+ const cut=smooth01(.2,.48,p)*(1-smooth01(.58,.86,p));
+ const follow=smooth01(.48,.68,p)*(1-smooth01(.78,1,p));
+ const recover=smooth01(.78,1,p);
  if(phase===3){
-  G.rx+=-1.02*wind+1.62*cut-.28*follow;G.rz+=.68*wind-.62*cut+.12*follow;G.ry+=-.15*wind+.22*cut;
-  G.py+=.11*wind-.07*cut;G.pz+=.12*wind-.2*cut;G.px-=.07*wind;
+  // 마무리: 검을 어깨 위로 들어 올린 뒤 몸통을 실어 위에서 아래로 내리친다
+  G.ry+=-.16*wind+.08*cut;
+  G.rx+=-.62*wind+1.02*cut-.18*follow;
+  G.rz+=.22*wind-.18*cut;
+  G.py+=.07*wind-.045*cut;G.pz+=.08*wind-.13*cut;G.px-=.045*wind;
+  rx+=-.08*wind+.16*cut-.04*follow;
  }else{
-  G.rz+=sign*(.48*wind-1.62*cut+.26*follow);G.rx+=.16*wind-.62*cut-.16*follow;
-  G.ry-=sign*.32*wind;G.px-=sign*(.12*wind-.16*cut);G.py+=.025*cut;G.pz-=.14*cut;
+  // 1·2타: 반대 방향으로 준비하고 수평으로 크게 베며, 팔이 뒤따라 회복
+  G.ry+=-sign*.52*wind+sign*1.02*cut-sign*.18*follow;
+  G.rx+=.12*wind-.16*cut-.05*follow;
+  G.rz+=sign*.18*wind-sign*.24*cut;
+  G.px+=sign*(.055*wind-.075*cut);
+  G.py+=.025*wind-.018*cut;G.pz+=.045*wind-.075*cut;
+  rx+=sign*(.035*wind-.075*cut);
+  ry-=sign*.055*cut;
  }
- Dg.rz-=sign*.16*cut;Dg.rx+=.12*cut;Dg.px+=sign*.025*cut;
- rx-=.05*cut;ry+=sign*.035*cut;vz-=.075*cut;
+ // 보조 손과 카메라가 타격 방향을 따라가며, 타격 직후 과하게 튀지 않게 감속
+ Dg.ry+=sign*.12*cut-sign*.035*follow;
+ Dg.rx+=.07*cut-.025*follow;
+ Dg.px-=sign*.025*cut;
+ ry+=sign*.07*cut;vz-=.035*cut;
 }else if(p<1&&!ultTime){const wind=1-smooth01(0,.24,p),release=smooth01(.1,.4,p)*(1-smooth01(.55,.9,p));G.rz+=.16*wind-.22*release;G.rx+=.08*wind-.18*release;G.pz-=.05*release}
 if(shieldTime>0){G.rx=-.18;G.ry=-.18;G.rz=-1.05;G.px=.34;G.py=-.19;G.pz=-.92}
 if(castT>0&&castK==='u'&&genjiDrawT<=0)G.rz-=.12;
