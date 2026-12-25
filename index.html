@@ -630,30 +630,11 @@ function genjiShuriken(){
  const f=camera.getWorldDirection(new THREE.Vector3()).normalize(),right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion).normalize(),origin=camera.position.clone().addScaledVector(f,.7);
  // 조준선과 로봇의 충돌을 모델 중심점 기준으로 판정한다.
  // 작은 부품 메시에 레이캐스터가 빗나가도 몸통을 겨냥하면 명중한다.
- let best=null,bestAlong=Infinity,bestPoint=null;
- for(const t of targets){
-  if(!t.userData.alive)continue;
-  const center=t.position.clone().add(new THREE.Vector3(0,1.15,0));
-  const to=center.clone().sub(camera.position);
-  const along=to.dot(f);
-  if(along<0||along>70)continue;
-  const point=camera.position.clone().addScaledVector(f,along);
-  const dist=center.distanceTo(point);
-  if(dist<1.15&&along<bestAlong){best=t;bestAlong=along;bestPoint=point;}
- }
- if(best){
-  const dealt=ultTime>0?55:35;
-  hitBot(best,dealt,origin,0,0,0);
-  const impact=best.position.clone().add(new THREE.Vector3(0,1.15,0));
-  spawnBurst(impact,0x58f29a,20,4);
-  ring(impact,0xbaffd5,.18,.85,.16,true);
-  toast('명중! '+dealt+' 피해');
- }
  const offsets=ultTime>0?[0]:[-.045,0,.045];
  offsets.forEach((off)=>{const dir=f.clone().addScaledVector(right,off).normalize();const g=new THREE.Group();const mat=new THREE.MeshStandardMaterial({color:0xd5e2e5,metalness:.96,roughness:.14,emissive:0x145b36,emissiveIntensity:.85});
   const starShape=new THREE.Shape();starShape.moveTo(0,.34);starShape.lineTo(.075,.075);starShape.lineTo(.34,0);starShape.lineTo(.075,-.075);starShape.lineTo(0,-.34);starShape.lineTo(-.075,-.075);starShape.lineTo(-.34,0);starShape.lineTo(-.075,.075);starShape.closePath();
   const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(starShape,{depth:.035,bevelEnabled:true,bevelSegments:1,bevelSize:.012,bevelThickness:.008}),mat);mesh.castShadow=true;g.add(mesh);sphere(g,.055,new THREE.MeshBasicMaterial({color:0x58f29a}),0,0,.045);
-  g.position.copy(origin);scene.add(g);bolts.push({g,dir,l:1.25,hit:new Set(),kind:'genji',visualOnly:true});});
+  g.position.copy(origin);scene.add(g);bolts.push({g,dir,l:2.2,hit:new Set(),kind:'genji',visualOnly:false,damage:ultTime>0?55:35});});
 }
 function genjiMelee(){const f=forward(),P=player.position,phase=genjiComboPhase,fin=phase===3;let n=0;targets.forEach(t=>{if(!t.userData.alive)return;const v=t.position.clone().sub(P).setY(0),d=v.length(),dot=d<.01?1:v.clone().normalize().dot(f);if(d<(fin?6.2:5.1)&&(d<1||dot>(fin?.12:.38))){n++;const side=new THREE.Vector3(f.z,0,-f.x).multiplyScalar((phase===2?-1:1)*1.8);hitBot(t,fin?115:78,P.clone().add(side),fin?2.1:1.45,fin?.55:.28,fin?1.1:.2);addUlt(9);spawnBurst(t.position.clone().setY(1.25),fin?0xbaffd5:0x58f29a,fin?34:22,fin?7:5)}});if(!n)spawnBurst(P.clone().addScaledVector(f,fin?4:3).setY(1.2),fin?0xbaffd5:0x58f29a,fin?20:10,fin?4:2);if(fin){ring(P.clone().addScaledVector(f,2.7).setY(1.1),0x9cffbd,.35,5.8,.28,true);shake=n?.72:.3;hitstop=n?.085:.025}else{shake=n?.35:.12;hitstop=n?.05:.015}}
 function hitMark(){const h=$("hm");h.classList.add("on");setTimeout(()=>h.classList.remove("on"),90)}
@@ -747,7 +728,7 @@ function animateOriginal(){
   if(hp<=0&&!netMode){toast('전투 불능 · 메뉴에서 다시 시작');showMenu()}
  }
  window.__heroStage='프레임:온라인 공격 효과';remoteAttackFx=remoteAttackFx.filter(fx=>{fx.life-=dt;const k=Math.max(0,fx.life/fx.max);fx.group.scale.setScalar(1+(1-k)*.22);fx.group.traverse(o=>{if(o.material&&o.material.transparent)o.material.opacity=(o.material.userData?.baseOpacity??o.material.opacity)*k});if(fx.life<=0){scene.remove(fx.group);fx.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});return false}return true});
-  window.__heroStage='프레임:볼트 네트워크';updChain(dt);updZone(dt);updateVoltNetwork(dt);bolts=bolts.filter(b=>{b.l-=dt;if(b.kind==='genji'){b.g.position.addScaledVector(b.dir,32*dt);b.g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),b.dir);b.g.rotateZ(performance.now()*.012);}else if(b.kind==='volt'){b.l=0;}if(b.l<=0){scene.remove(b.g);return false}return true});waves=waves.filter(w=>{w.g.position.addScaledVector(w.dir,w.sp*dt);w.life-=dt;const wp=w.g.position.clone().setY(0);targets.forEach(t=>{if(t.userData.alive&&!w.hit.has(t)&&t.position.distanceTo(wp)<2.6){w.hit.add(t);hitBot(t,w.dmg,w.g.position,1.6,.3,1.5);spawnBurst(t.position.clone().setY(1.3),w.dmg>38?0x9fefff:0xffa13a,22,6)}});w.g.children.forEach((c,i)=>c.material.opacity=Math.min([.9,.5,.25][i],w.life*2));if(w.life<=0){scene.remove(w.g);return false}return true});
+  window.__heroStage='프레임:볼트 네트워크';updChain(dt);updZone(dt);updateVoltNetwork(dt);bolts=bolts.filter(b=>{b.l-=dt;if(b.kind==='genji'){const prev=b.g.position.clone();b.g.position.addScaledVector(b.dir,32*dt);b.g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),b.dir);b.g.rotateZ(performance.now()*.012);if(!b.visualOnly){for(const t of targets){if(!t.userData.alive||b.hit.has(t))continue;const center=t.position.clone().add(new THREE.Vector3(0,1.15,0));const seg=b.g.position.clone().sub(prev),len2=seg.lengthSq()||.001,along=THREE.MathUtils.clamp(center.clone().sub(prev).dot(seg)/len2,0,1),closest=prev.clone().addScaledVector(seg,along);if(center.distanceTo(closest)<.85){b.hit.add(t);hitBot(t,b.damage||35,b.g.position,1.1,.25,0);spawnBurst(center,0x58f29a,20,4);ring(center,0xbaffd5,.18,.85,.16,true);toast('명중! '+(b.damage||35)+' 피해');b.l=0;break;}}}}else if(b.kind==='volt'){b.l=0;}if(b.l<=0){scene.remove(b.g);return false}return true});waves=waves.filter(w=>{w.g.position.addScaledVector(w.dir,w.sp*dt);w.life-=dt;const wp=w.g.position.clone().setY(0);targets.forEach(t=>{if(t.userData.alive&&!w.hit.has(t)&&t.position.distanceTo(wp)<2.6){w.hit.add(t);hitBot(t,w.dmg,w.g.position,1.6,.3,1.5);spawnBurst(t.position.clone().setY(1.3),w.dmg>38?0x9fefff:0xffa13a,22,6)}});w.g.children.forEach((c,i)=>c.material.opacity=Math.min([.9,.5,.25][i],w.life*2));if(w.life<=0){scene.remove(w.g);return false}return true});
  anim=anim.filter(a=>{a.t+=dt;const k=a.t-a.d;if(k<=0)return true;const g=Math.min(1,k/.12),f=k>.7?Math.max(0,1-(k-.7)/.4):1;a.m.scale.y=a.h*g*f+.01;a.m.position.y=a.m.scale.y/2;a.m.material.opacity=.95*f;if(k>1.1){scene.remove(a.m);return false}return true});
  window.__heroStage='프레임:렌더링';updateFx(dt);renderer.render(scene,camera);
 }
