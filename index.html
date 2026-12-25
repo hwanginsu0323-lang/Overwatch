@@ -1115,55 +1115,39 @@ function updateFrostDragon(dt){
 }
 function frogTongueWhip(){
  const dir=camera.getWorldDirection(new THREE.Vector3()).normalize();
- const right=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();
- const up=new THREE.Vector3(0,1,0);
- // Starts low beside the camera like a tongue flicking out of KROX's mouth.
- const from=camera.position.clone().addScaledVector(dir,.42).addScaledVector(right,.28).addScaledVector(up,-.28);
- const reach=7.6,steps=32,sides=8;
- const positions=[],colors=[],indices=[];
- const cBase=new THREE.Color(0xc93668),cMid=new THREE.Color(0xf36f91),cTip=new THREE.Color(0xffa1b8);
+ const from=camera.position.clone().addScaledVector(dir,.85);
+ const reach=7.6;
+ // Build the visible lash in camera space so it unmistakably emerges from the mouth at the bottom of the first-person view.
+ const root=new THREE.Group();root.position.set(0,-.52,-1.08);camera.add(root);
+ const steps=34,sides=10,positions=[],colors=[],indices=[];
+ const c0=new THREE.Color(0xb92f5b),c1=new THREE.Color(0xf36f91),c2=new THREE.Color(0xffb2c5);
+ const curve=new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0,0,0),
+  new THREE.Vector3(-.04,.035,-1.5),
+  new THREE.Vector3(.12,-.02,-4.1),
+  new THREE.Vector3(.1,-.1,-7.6)
+ ]);
  for(let i=0;i<=steps;i++){
-  const t=i/steps;
-  const sweep=Math.sin(t*Math.PI*.88);
-  const center=from.clone().addScaledVector(dir,reach*t)
-   .addScaledVector(right,.18+Math.sin(t*Math.PI)*.92)
-   .addScaledVector(up,-.12-Math.sin(t*Math.PI)*.2);
-  // A flat, fleshy ribbon: narrow at the root, broad through the end, then softly rounded.
-  const width=(.035+.31*Math.pow(Math.sin(Math.PI*t),.72))*(t>.92?Math.sqrt(Math.max(.02,(1-t)/.08)):1);
+  const t=i/steps,center=curve.getPoint(t),tangent=curve.getTangent(t);
+  const side=new THREE.Vector3().crossVectors(tangent,new THREE.Vector3(0,1,0)).normalize();
+  const width=(.018+.24*Math.pow(Math.sin(Math.PI*t),.72))*(t>.91?Math.sqrt(Math.max(.01,(1-t)/.09)):1);
   for(let j=0;j<=sides;j++){
    const v=j/sides*2-1;
-   const crown=(1-v*v)*.055;
-   const p=center.clone().addScaledVector(right,v*width).addScaledVector(up,crown);
+   const p=center.clone().addScaledVector(side,v*width).add(new THREE.Vector3(0,(1-v*v)*.045,0));
    positions.push(p.x,p.y,p.z);
-   const col=cBase.clone().lerp(cMid,Math.min(1,t*1.4)).lerp(cTip,Math.pow(Math.max(0,t-.72)/.28,1)*.65);
-   const edge=.88+.12*(1-Math.abs(v));
-   colors.push(col.r*edge,col.g*edge,col.b*edge);
-   if(i<steps&&j<sides){
-    const n=i*(sides+1)+j;
-    indices.push(n,n+sides+1,n+1,n+1,n+sides+1,n+sides+2);
-   }
+   const c=c0.clone().lerp(c1,Math.min(1,t*1.5)).lerp(c2,Math.max(0,(t-.72)/.28)*.65);
+   colors.push(c.r,c.g,c.b);
+   if(i<steps&&j<sides){const n=i*(sides+1)+j;indices.push(n,n+sides+1,n+1,n+1,n+sides+1,n+sides+2)}
   }
  }
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
  geo.setIndex(indices);geo.computeVertexNormals();
- const tongueMat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:1,depthWrite:false});
- const tongue=new THREE.Mesh(geo,tongueMat);scene.add(tongue);
- // A small rounded, heart-shaped tongue tip makes it read as a tongue, not a laser.
+ const mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:1,depthWrite:false});
+ root.add(new THREE.Mesh(geo,mat));
  const tip=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),new THREE.MeshBasicMaterial({color:0xff91ad,transparent:true,opacity:1,depthWrite:false}));
- tip.position.copy(from).addScaledVector(dir,reach).addScaledVector(right, .18);
- tip.scale.set(1.25,.58,.72);scene.add(tip);
- const lash=new THREE.Group();lash.add(tongue,tip);
- scene.remove(tongue);scene.remove(tip);scene.add(lash);
- fx.push({mesh:lash,life:.43,max:.43,update:f=>{
-  const age=f.max-f.life;
-  const extend=THREE.MathUtils.clamp(age/.14,0,1);
-  const retract=age>.26?THREE.MathUtils.clamp(1-(age-.26)/.17,0,1):1;
-  const k=extend*retract;
-  lash.scale.set(.18+.82*k,.35+.65*k,.25+.75*k);
-  tongueMat.opacity=k;tip.material.opacity=k;
- }});
+ tip.position.set(.1,-.1,-7.6);tip.scale.set(1.3,.58,.72);root.add(tip);
  let target=null,near=99;
  for(const t of targets){
   if(!t.userData.alive)continue;
@@ -1181,6 +1165,13 @@ function frogTongueWhip(){
   spawnBurst(impact,0xffd6df,12,2.7);
   addUlt(5);
  }else spawnBurst(impact,0xf27b91,10,2.2);
+ fx.push({mesh:root,life:.58,max:.58,update:f=>{
+  const age=f.max-f.life;
+  const extend=THREE.MathUtils.clamp(age/.2,0,1);
+  const retract=age>.34?THREE.MathUtils.clamp(1-(age-.34)/.24,0,1):1;
+  const k=extend*retract;
+  root.scale.set(1,1,k);mat.opacity=k;tip.material.opacity=k;
+ }});
 }
 function frogTongueGrab(){
  const dir=camera.getWorldDirection(new THREE.Vector3()).normalize();
