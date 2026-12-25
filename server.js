@@ -128,7 +128,7 @@ wss.on('connection', ws => {
         :{x:-Math.sin(yaw),z:-Math.cos(yaw)};
       const distanceToSegment=(q,a,b)=>{const vx=b.x-a.x,vz=b.z-a.z,l2=vx*vx+vz*vz||.001,t=clamp(((q.x-a.x)*vx+(q.z-a.z)*vz)/l2,0,1);return Math.hypot(q.x-(a.x+vx*t),q.z-(a.z+vz*t));};
       const c={
-        attack:{damage:hero==='volt'?14:hero==='genji'?(m.ultActive?(m.comboPhase===3?60:44):26):hero==='titan'?(m.comboPhase===3?55:32):m.comboPhase===3?45:30,cd:{novar:180,frost:340,titan:450,genji:m.ultActive?400:420,volt:220}[hero]||400},
+        attack:{damage:hero==='volt'?14:hero==='genji'?(m.ultActive?(m.comboPhase===3?60:44):26):hero==='titan'?(m.comboPhase===3?55:32):m.comboPhase===3?45:30,cd:{novar:550,frost:340,titan:450,genji:m.ultActive?400:420,volt:220}[hero]||400},
         skill1:{damage:hero==='genji'?65:hero==='frost'?40:hero==='titan'?45:hero==='novar'?28:0,cd:{frost:5500,titan:7500,genji:8000,volt:6000,novar:8500}[hero]||6000},
         skill2:{damage:0,cd:{frost:8000,titan:8000,genji:8500,volt:9000}[hero]||8000},
         skill3:{damage:hero==='genji'?58:hero==='frost'?48:hero==='titan'?35:hero==='volt'?40:0,cd:{frost:7000,titan:7000,genji:7500,volt:8000}[hero]||7000},
