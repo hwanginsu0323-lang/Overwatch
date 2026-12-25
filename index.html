@@ -126,6 +126,19 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" crossorigin="anonymous"></script>
 <script>
 (()=> {
+ // Some legacy/hero-specific effects can pass an absent velocity into Three.js.
+ // Ignore only malformed vectors so one cosmetic effect cannot stop the render loop.
+ if(!THREE.Vector3.prototype.__safeAddScaledVector){
+  const __addScaledVector=THREE.Vector3.prototype.addScaledVector;
+  Object.defineProperty(THREE.Vector3.prototype,'__safeAddScaledVector',{value:true});
+  THREE.Vector3.prototype.addScaledVector=function(v,scale){
+   if(!v||!Number.isFinite(v.x)||!Number.isFinite(v.y)||!Number.isFinite(v.z)||!Number.isFinite(scale)){
+    if(!window.__badVectorLogged){window.__badVectorLogged=true;console.warn('Skipped addScaledVector with invalid vector',v,scale)}
+    return this;
+   }
+   return __addScaledVector.call(this,v,scale);
+  };
+ }
  // Mobile WebView may invalidate a pointer between pointerdown and capture.
  // Guard every caller (including browser/WebView-specific handlers) against InvalidStateError.
 const $=id=>document.getElementById(id);
