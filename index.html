@@ -1259,6 +1259,13 @@ function genjiPhantomFlurry(){
   const P=player.position.clone(),f=forward().setY(0).normalize(),center=P.clone().addScaledVector(f,2.1).add(new THREE.Vector3(0,1.35,0));
   let hits=0;
   for(const t of targets){if(!t.userData.alive)continue;const v=t.position.clone().sub(P).setY(0),d=v.length();if(d<4.8&&(d<.1||v.normalize().dot(f)>.42)){hitBot(t,48,P,2,.48,.45);hits++;spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.1,0)),white,38,7)}}
+  // 본체의 마지막 내려베기와 동시에 화면을 위에서 아래로 가르는 굵은 칼날 잔상
+  const bladeGlow=new THREE.Mesh(new THREE.PlaneGeometry(.72,4.8),mat(glow,.72));
+  bladeGlow.position.set(.12,.02,-1.42);bladeGlow.rotation.z=-.58;camera.add(bladeGlow);
+  fx.push({mesh:bladeGlow,life:.34,max:.34,expand:true,grow:1.9});
+  const bladeCore=new THREE.Mesh(new THREE.PlaneGeometry(.19,4.45),mat(white,.98));
+  bladeCore.position.set(.12,.02,-1.39);bladeCore.rotation.z=-.58;camera.add(bladeCore);
+  fx.push({mesh:bladeCore,life:.22,max:.22,expand:true,grow:1.55});
   // 카메라 앞 X자 검광은 서로 다른 방향으로 크게 휘어지며 확장
   for(let k=0;k<2;k++){
    const arc=new THREE.Mesh(new THREE.TorusGeometry(1.15,.085,10,72,Math.PI*1.42),mat(k?white:glow,.98));
