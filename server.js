@@ -16,6 +16,7 @@ const MAX_HP = 200;
 const projectiles = new Map();
 const hooks = new Map();
 const waterCages = new Map();
+const titanCharges = new Map();
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
 function recordPosition(p, time = performance.now()) {
   if (!p.positionHistory) p.positionHistory = [];
@@ -159,6 +160,12 @@ wss.on('connection', ws => {
         broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
         send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
       }
+      if(m.action==='skill3'&&hero==='titan'){
+        const id=Math.random().toString(36).slice(2,10);
+        titanCharges.set(id,{id,roomId:room.id,ownerId:p.id,x:pos.x,z:pos.z,dx:dir.x,dz:dir.z,lastAt:now,expires:now+900,traveled:0});
+        broadcast(room,{type:'combat',playerId:p.id,action:'skill3',hero:p.hero,position:pos,yaw,direction:dir});
+        send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
+      }
       if(m.action==='skill1'&&hero==='titan'){
         const id=Math.random().toString(36).slice(2,10);
         const hook={id,roomId:room.id,ownerId:p.id,team:p.team,x:pos.x+dir.x*.9,z:pos.z+dir.z*.9,dx:dir.x,dz:dir.z,phase:'out',targetId:null,lastAt:now,expires:now+2600};
@@ -204,7 +211,7 @@ wss.on('connection', ws => {
       }else if(m.action==='skill3'){
         if(hero==='genji')addSegment(10,1.9,c.damage);
         else if(hero==='frost')addSegment(32,1.45,c.damage);
-        else if(hero==='titan')addSegment(17,2.25,c.damage);
+        else if(hero==='titan'){}
         else if(hero==='volt'&&p.voltNodes.length){
           const nodes=p.voltNodes.slice(0,2).map(n=>({x:n.x,z:n.z}));
           candidates=enemies.filter(q=>nodes.some(n=>Math.hypot(q.position.x-n.x,q.position.z-n.z)<=5.2)).map(q=>({q,damage:c.damage,score:Math.min(...nodes.map(n=>Math.hypot(q.position.x-n.x,q.position.z-n.z)))}));
@@ -248,6 +255,26 @@ wss.on('connection', ws => {
 });
 setInterval(()=>{
  const now=performance.now();
+ for(const [id,c] of titanCharges){
+  const room=rooms.get(c.roomId),owner=room?.players.find(p=>p.id===c.ownerId);
+  if(!room||!owner||!owner.alive||now>c.expires||c.traveled>=17){titanCharges.delete(id);continue;}
+  const dt=Math.min(.06,Math.max(.005,(now-c.lastAt)/1000));c.lastAt=now;
+  const ox=c.x,oz=c.z;c.x+=c.dx*20.7*dt;c.z+=c.dz*20.7*dt;c.traveled+=Math.hypot(c.x-ox,c.z-oz);
+  let target=null,best=Infinity;const vx=c.x-ox,vz=c.z-oz,l2=vx*vx+vz*vz||.001;
+  const queryAt=now-clamp((owner.ws.rttMs||120)*.5+65,65,220);
+  for(const q of room.players){if(q.id===owner.id||!q.alive)continue;const qp=positionAt(q,queryAt),t=clamp(((qp.x-ox)*vx+(qp.z-oz)*vz)/l2,0,1),d=Math.hypot(qp.x-(ox+vx*t),qp.z-(oz+vz*t));if(d<2.35&&t<best){target=q;best=t;}}
+  if(target){
+   if(target.defensiveUntil<=now){
+    target.hp=Math.max(0,target.hp-90);owner.ult=clamp(owner.ult+90*.18,0,100);
+    const killed=target.hp<=0;
+    if(killed){target.alive=false;target.deaths++;owner.kills++;owner.ult=clamp(owner.ult+18,0,100);target.respawnAt=now+3500;target.pulledBy=null;}
+    broadcast(room,{type:'hit',attackerId:owner.id,targetId:target.id,damage:90,hp:target.hp,killed,attackerUlt:owner.ult,targetTeam:target.team,attackerTeam:owner.team});
+    if(killed)broadcast(room,{type:'kill',attackerId:owner.id,targetId:target.id,attackerHero:owner.hero,targetHero:target.hero,attackerTeam:owner.team,targetTeam:target.team});
+    broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});send(owner.ws,{type:'combatResult',hit:true,damage:90,killed,ult:owner.ult});
+   }else send(owner.ws,{type:'combatResult',hit:false,blocked:true,ult:owner.ult});
+   broadcast(room,{type:'chargeImpact',id,playerId:owner.id,targetId:target.id,position:{x:c.x,z:c.z}});titanCharges.delete(id);
+  }
+ }
  for(const [id,b] of waterCages){
   const room=rooms.get(b.roomId),owner=room?.players.find(p=>p.id===b.ownerId);
   if(!room||!owner||!owner.alive||now>b.expires||b.traveled>=18){if(room)broadcast(room,{type:'projectileHit',id,miss:true});waterCages.delete(id);continue;}
