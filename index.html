@@ -1199,12 +1199,13 @@ function frogTongueGrab(){
    if(i<steps&&j<sides){const n=i*(sides+1)+j;indices.push(n,n+sides+1,n+1,n+1,n+sides+1,n+sides+2)}
   }
  }
+ for(let i=0;i<positions.length;i+=3){positions[i]-=from.x;positions[i+1]-=from.y;positions[i+2]-=from.z;}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
  const mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:1,depthWrite:false});
  const tongue=new THREE.Mesh(geo,mat);scene.add(tongue);
  const tip=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),new THREE.MeshBasicMaterial({color:0xff9ab4,transparent:true,opacity:1,depthWrite:false}));
- tip.position.copy(end).addScaledVector(right,.06);tip.scale.set(1.25,.65,.75);scene.add(tip);
- const visual=new THREE.Group();visual.add(tongue,tip);scene.remove(tongue);scene.remove(tip);scene.add(visual);
+ tip.position.copy(end).addScaledVector(right,.06).sub(from);tip.scale.set(1.25,.65,.75);scene.add(tip);
+ const visual=new THREE.Group();visual.position.copy(from);visual.add(tongue,tip);scene.remove(tongue);scene.remove(tip);scene.add(visual);
  let coil=null;
  if(target){
   const coilMat=new THREE.MeshBasicMaterial({color:0xff8eaa,transparent:true,opacity:.9,depthWrite:false});
@@ -1214,20 +1215,20 @@ function frogTongueGrab(){
   spawnBurst(end,0xffb0bd,18,3.2);
   addUlt(8);
  }else spawnBurst(end,0xff91a8,9,2);
- fx.push({mesh:visual,life:.52,max:.52,update:f=>{
+ fx.push({mesh:visual,life:.58,max:.58,update:f=>{
   const age=f.max-f.life;
-  const extend=THREE.MathUtils.clamp(age/.18,0,1);
-  const retract=age>.3?THREE.MathUtils.clamp(1-(age-.3)/.22,0,1):1;
+  const extend=THREE.MathUtils.clamp(age/.22,0,1);
+  const retract=age>.34?THREE.MathUtils.clamp(1-(age-.34)/.24,0,1):1;
   const k=extend*retract;
-  visual.scale.set(.12+.88*k,.35+.65*k,.22+.78*k);
+  visual.scale.setScalar(k);
   mat.opacity=k;tip.material.opacity=k;
   if(coil){
    coil.position.copy(target.position).add(new THREE.Vector3(0,1.05,0));
    coil.rotation.y=age*12;coil.scale.setScalar(.8+Math.sin(age*25)*.12);
    coil.material.opacity=Math.max(0,1-age/.52);
    // Pull the hooked target smoothly toward KROX instead of snapping it instantly.
-   if(target.userData.alive&&age>.13){
-    const pull=THREE.MathUtils.clamp((age-.13)/.25,0,1);
+   if(target.userData.alive&&age>.22){
+    const pull=THREE.MathUtils.clamp((age-.22)/.30,0,1);
     const destination=player.position.clone().addScaledVector(dir,2.7);
     target.position.lerp(destination,Math.min(.22,pull*.22));
    }
