@@ -310,24 +310,26 @@ function updateViewModel(dt){
   if(fr){
    const sign=combo===2?-1:1;
    if(combo===1){
-    // 오른손 검: 팔 전체를 오른쪽 뒤로 당겼다가 화면 중앙을 가로질러 베기
-    B.ry+=-.52*wind+1.02*cut-.22*follow;B.rx+=.2*wind-.52*cut-.12*follow;B.rz+=.2*wind-.34*cut;
-    B.px+=.2*wind-.34*cut+.1*follow;B.py+=.09*wind+.1*cut-.06*follow;B.pz+=.08*wind-.2*cut+.08*follow;
-    Dg.ry+=.24*cut;Dg.rx-=.14*cut;Dg.rz-=.2*cut;Dg.px-=.045*cut;
+    // 오른손 검: 몸 뒤에서 준비한 뒤 검날을 적 방향(카메라 앞쪽)으로 깊게 밀며 내려베기
+    B.pz+=.13*wind-.46*cut+.1*follow;B.py+=.1*wind-.12*cut+.035*follow;
+    B.rx+=.12*wind-1.02*cut+.2*follow;B.ry+=-.12*wind+.18*cut-.04*follow;
+    B.px-=.07*cut;
+    Dg.pz-=.09*cut;Dg.rx-=.18*cut;Dg.ry+=.08*cut;
    }else if(combo===2){
-    // 왼손 검: 반대편에서 크게 끌어와 오른쪽으로 가로베기
-    Dg.ry+=.52*wind-1.02*cut+.22*follow;Dg.rx+=.2*wind-.52*cut-.12*follow;Dg.rz-=.2*wind-.34*cut;
-    Dg.px-=.2*wind-.34*cut+.1*follow;Dg.py+=.09*wind+.1*cut-.06*follow;Dg.pz+=.08*wind-.2*cut+.08*follow;
-    B.ry-=.24*cut;B.rx-=.14*cut;B.rz+=.2*cut;B.px+=.045*cut;
+    // 왼손 검도 반대 박자로 앞으로 뻗어 전방을 향해 베기
+    Dg.pz+=.13*wind-.46*cut+.1*follow;Dg.py+=.1*wind-.12*cut+.035*follow;
+    Dg.rx+=.12*wind-1.02*cut+.2*follow;Dg.ry+=.12*wind-.18*cut+.04*follow;
+    Dg.px+=.07*cut;
+    B.pz-=.09*cut;B.rx-=.18*cut;B.ry-=.08*cut;
    }else{
-    // 마무리: 두 팔을 위로 모았다가 검 두 자루를 함께 전방 아래로 내리침
-    B.rx+=-.72*wind+1.28*cut-.28*follow;B.ry+=-.28*wind+.34*cut;B.rz+=.24*wind-.2*cut;
-    Dg.rx+=-.72*wind+1.28*cut-.28*follow;Dg.ry+=.28*wind-.34*cut;Dg.rz-=.24*wind-.2*cut;
-    B.px+=.1*wind-.08*cut;Dg.px-=.1*wind-.08*cut;
-    B.py+=.18*wind-.12*cut;Dg.py+=.18*wind-.12*cut;
-    B.pz+=.06*wind-.24*cut;Dg.pz+=.06*wind-.24*cut;
+    // 마무리: 두 검을 뒤로 당겼다가 동시에 전방 아래로 강하게 내리베기
+    B.pz+=.16*wind-.5*cut+.12*follow;Dg.pz+=.16*wind-.5*cut+.12*follow;
+    B.py+=.18*wind-.18*cut;Dg.py+=.18*wind-.18*cut;
+    B.rx+=.18*wind-1.18*cut+.24*follow;Dg.rx+=.18*wind-1.18*cut+.24*follow;
+    B.ry+=-.14*wind+.12*cut;Dg.ry+=.14*wind-.12*cut;
+    B.px-=.05*cut;Dg.px+=.05*cut;
    }
-   rx-=.055*cut;ry+=sign*.035*cut;vz-=.055*cut;
+   rx-=.08*cut;ry+=sign*.025*cut;vz-=.12*cut;
   }else if(combo<3){
    const sign=combo===1?1:-1;
    Hm.rz+=sign*(.42*wind-1.82*cut+.3*follow);
