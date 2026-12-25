@@ -102,6 +102,7 @@ const $=id=>document.getElementById(id);
 function addUlt(n){if(ultTime>0)return;ult=Math.min(100,ult+n);}
 let shake=0,jump=0,equip=0,castT=0,castK='',genjiDrawT=0,genjiDashRoll=0,genjiComboPhase=0,genjiDeflectPulse=0,bladeG,dagG,hamG,barrier,shurikenG,swingDir=1,dash=null,lunge=0,pend=null,iframe=0,hitstop=0,combo=0,lastAtk=0,ultTick=0,swayX=0,swayY=0,attackDur=.36,waves=[],anim=[],aura=null,ac=null,slideT=0,slowT=0,bolts=[],chain=null,zone=null,fovP=0,jumpH=2.2,jumpRate=2,kills=0,chosen='frost',running=false,scene,camera,renderer,clock,player,weapon,viewModel,targets=[],keys={},yaw=0,pitch=0,hp=200,ult=0,attackCd=0,skillCd=[0,0,0],ultTime=0,shieldTime=0,moveVec={x:0,z:0},lastToast=0,attackAnim=0,fx=[];
 let net=null,netMode=false,netPlayerId=null,netRoom=null,netTeam=null,netSize=3,remotePlayers=new Map(),netSendAt=0,onlineQueued=false,netDeadUntil=0,remoteAttackFx=[];
+const netProjectiles=new Map();
 let voltNodes=[],voltLink=null,voltFieldTick=0,voltFieldTime=0,voltUltActive=0,voltFieldActive=false,voltUltFx=null;
 const bladeMat=new THREE.MeshStandardMaterial({color:0xe8f7ff,metalness:.9,roughness:.16,emissive:0x1b3545,emissiveIntensity:.35}),glowBladeMat=new THREE.MeshStandardMaterial({color:0x5ad8ff,emissive:0x1aa6e6,emissiveIntensity:2,metalness:.8});
 const mats={navy:new THREE.MeshStandardMaterial({color:0x17263b,roughness:.8}),dark:new THREE.MeshStandardMaterial({color:0x101722,metalness:.35,roughness:.45}),steel:new THREE.MeshStandardMaterial({color:0x9eabb9,metalness:.75,roughness:.28}),green:new THREE.MeshStandardMaterial({color:0x5ad8ff,metalness:.25}),orange:new THREE.MeshStandardMaterial({color:0xf2a13a,metalness:.25}),red:new THREE.MeshStandardMaterial({color:0xd64c55}),white:new THREE.MeshStandardMaterial({color:0xe3e9ef})};
@@ -338,6 +339,9 @@ function connectOnline(){
   if(m.type==='match'){netRoom=m.room;netPlayerId=m.playerId;netTeam=m.team;netSize=m.size||Number($('modeSelect').value)||3;netMode=true;onlineQueued=false;netStatus('매칭 성공! 전투에 입장합니다.');$('onlinePanel').style.display='none';$('menu').style.display='none';start();const me=(m.players||[]).find(p=>p.playerId===netPlayerId);if(me){player.position.set(me.position.x,0,me.position.z);yaw=Number(me.yaw)||0;pitch=0;camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=0;hp=me.hp||200;} $('teamHud').style.display='block';updateTeamHud(m.players||[]);(m.players||[]).forEach(addRemotePlayer);}
   if(m.type==='state'){if(m.playerId!==netPlayerId)updateRemotePlayer(m)}
   if(m.type==='combat'){if(m.playerId!==netPlayerId)showRemoteEvent(m)}
+  if(m.type==='projectile')showNetProjectile(m);
+  if(m.type==='projectileMove')moveNetProjectile(m);
+  if(m.type==='projectileHit')removeNetProjectile(m);
   if(m.type==='hit'){applyNetHit(m)}
   if(m.type==='kill'){showKillFeed(m)}
   if(m.type==='combatResult'){if(Number.isFinite(m.ult))ult=m.ult;if(m.hit)toast('명중! '+m.damage+' 피해');}
@@ -395,6 +399,21 @@ function showRemoteEvent(m){
  remoteAttackFx.push({group:g,life,max:life});
  r.group.scale.set(1.08,1.04,1.08);setTimeout(()=>{if(r.group)r.group.scale.set(1,1,1)},120);
 }
+function showNetProjectile(m){
+ if(m.ownerId===netPlayerId)return;
+ const old=netProjectiles.get(m.id);if(old){old.position.set(m.position?.x||0,1.45,m.position?.z||0);return;}
+ const g=new THREE.Group();
+ const material=new THREE.MeshStandardMaterial({color:0xd5e2e5,metalness:.96,roughness:.14,emissive:0x145b36,emissiveIntensity:1.1});
+ const shape=new THREE.Shape();shape.moveTo(0,.34);shape.lineTo(.075,.075);shape.lineTo(.34,0);shape.lineTo(.075,-.075);shape.lineTo(0,-.34);shape.lineTo(-.075,-.075);shape.lineTo(-.34,0);shape.lineTo(-.075,.075);shape.closePath();
+ const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.035,bevelEnabled:true,bevelSegments:1,bevelSize:.012,bevelThickness:.008}),material);g.add(mesh);
+ const core=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),new THREE.MeshBasicMaterial({color:0x58f29a}));core.position.z=.045;g.add(core);
+ const glow=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),new THREE.MeshBasicMaterial({color:0x58f29a,transparent:true,opacity:.18,depthWrite:false}));g.add(glow);
+ g.position.set(m.position?.x||0,1.45,m.position?.z||0);
+ const d=m.direction||{x:0,z:-1};g.rotation.y=Math.atan2(d.x,d.z);
+ scene.add(g);netProjectiles.set(m.id,g);
+}
+function moveNetProjectile(m){const g=netProjectiles.get(m.id);if(g&&m.position)g.position.set(m.position.x,1.45,m.position.z);}
+function removeNetProjectile(m){const g=netProjectiles.get(m.id);if(g){const p=g.position.clone();scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});netProjectiles.delete(m.id);spawnBurst(p,0x58f29a,12,2.8);ring(p,0xbaffd5,.12,.75,.12,true);}}
 function sendNetEvent(action,extra={}){if(netMode&&player&&performance.now()>=netDeadUntil)netSend({type:'event',action,hero:chosen,ultActive:ultTime>0,position:{x:player.position.x,z:player.position.z},yaw,...extra});}
 function applyNetHit(m){if(m.targetId===netPlayerId){hp=Math.max(0,m.hp);toast(m.killed?'전투 불능!':'피격! -'+m.damage+' HP');if(m.killed){netDeadUntil=performance.now()+3500;$('respawnOverlay').style.display='flex';$('respawnTimer').textContent='부활 중... 3.5';keys={};dash=null;pend=null;}}const r=remotePlayers.get(m.targetId);if(r){r.data.hp=m.hp;r.data.alive=!m.killed;r.group.userData.hp=m.hp;r.group.visible=true;r.group.position.y=0;r.group.rotation.z=0;if(m.killed){r.group.userData.downedUntil=performance.now()+3500;}}if(m.attackerId===netPlayerId&&Number.isFinite(m.attackerUlt))ult=m.attackerUlt;}
 function applyNetRespawn(m){if(m.playerId===netPlayerId){hp=m.hp||200;netDeadUntil=0;$('respawnOverlay').style.display='none';player.position.set(m.position?.x||0,0,m.position?.z||(netTeam===0?7:-7));toast('전투 복귀!');}else{let r=remotePlayers.get(m.playerId);if(!r){const snap={playerId:m.playerId,team:m.team,hero:'frost',position:m.position||{x:0,z:0},yaw:m.team===0?0:Math.PI,hp:m.hp,alive:true};addRemotePlayer(snap);r=remotePlayers.get(m.playerId)}if(r){r.data={...r.data,...m,position:m.position||r.data.position,alive:true};r.group.visible=true;r.group.position.set(m.position?.x||0,0,m.position?.z||0);r.group.rotation.z=0;r.group.userData.downedUntil=0;}}}
