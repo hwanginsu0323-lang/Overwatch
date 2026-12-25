@@ -78,32 +78,38 @@ wss.on('connection', ws => {
       const room=rooms.get(ws.roomId);if(!room)return;
       const p=room.players.find(x=>x.ws===ws);if(!p||!p.alive)return;
       const configs={
-        // 기본 공격은 실제 조준에 가깝게 판정: 짧은 사거리 + 좁은 각도
-        attack:{damage:{frost:22,titan:28,genji:18,volt:32},range:{frost:5,titan:5.5,genji:13,volt:16},cd:{frost:330,titan:430,genji:420,volt:190},cone:.32},
-        skill1:{damage:{frost:34,titan:38,genji:30,volt:0},range:{frost:5.8,titan:4.8,genji:12,volt:0},cd:{frost:5000,titan:7000,genji:8000,volt:6000},cone:.42},
-        skill2:{damage:{frost:0,titan:0,genji:0,volt:0},range:{frost:4.8,titan:4.5,genji:0,volt:0},cd:{frost:8000,titan:8000,genji:8000,volt:9000},cone:.48},
-        skill3:{damage:{frost:28,titan:30,genji:26,volt:62},range:{frost:5.2,titan:5.2,genji:8.5,volt:4.8},cd:{frost:6000,titan:6000,genji:7000,volt:7000},cone:.42},
-        ult:{damage:{frost:58,titan:65,genji:62,volt:18},range:{frost:7,titan:6.5,genji:6.5,volt:6},cd:{frost:18000,titan:20000,genji:18000,volt:18000},cone:.62}
+        attack:{damage:{frost:22,titan:28,genji:18,volt:32},range:{frost:10,titan:11,genji:20,volt:24},cd:{frost:330,titan:430,genji:420,volt:190},cone:.72},
+        skill1:{damage:{frost:34,titan:38,genji:30,volt:0},range:{frost:11,titan:10,genji:16,volt:0},cd:{frost:5000,titan:7000,genji:8000,volt:6000},cone:.8},
+        skill2:{damage:{frost:0,titan:0,genji:0,volt:0},range:{frost:0,titan:0,genji:0,volt:0},cd:{frost:8000,titan:8000,genji:8000,volt:9000},cone:.8},
+        skill3:{damage:{frost:34,titan:36,genji:32,volt:62},range:{frost:10,titan:10,genji:13,volt:9},cd:{frost:6000,titan:6000,genji:7000,volt:7000},cone:.85},
+        ult:{damage:{frost:58,titan:65,genji:62,volt:38},range:{frost:13,titan:12,genji:12,volt:12},cd:{frost:18000,titan:20000,genji:18000,volt:18000},cone:1.0}
       };
-      let c=configs[m.action];if(!c)return;
-      let range=c.range[p.hero]||4,angle=c.cone;
-      if(m.action==='attack'&&p.hero==='genji'&&m.ultActive){range=7;angle=.34;}
-      // 영웅별 공격 폭을 따로 제한해 화면 조준과 판정의 차이를 줄임
-      if(m.action==='attack'&&p.hero==='genji'&&!m.ultActive)angle=.24;
-      if(m.action==='attack'&&p.hero==='volt')angle=.22;
-      const now=Date.now(),cd=c.cd[p.hero]||500;if(now-(p.lastAction[m.action]||0)<cd)return;
-      if(m.action==='ult'&&p.ult<100)return;p.lastAction[m.action]=now;if(m.action==='ult')p.ult=0;
-      const fx=-Math.sin(p.yaw),fz=-Math.cos(p.yaw);let target=null,best=Infinity;
-      for(const q of room.players){if(q.team===p.team||!q.alive)continue;const dx=q.position.x-p.position.x,dz=q.position.z-p.position.z,d=Math.hypot(dx,dz);const along=dx*fx+dz*fz,side=Math.abs(dx*fz-dz*fx);let valid=along>0&&along<=range&&side<=Math.max(.95,along*Math.tan(angle));if(m.action==='skill1'&&p.hero==='genji'){const along=dx*fx+dz*fz,side=Math.abs(dx*fz-dz*fx);valid=along>=0&&along<=8.5&&side<=1.45;}if(valid&&d<best){best=d;target=q;}}
+      const c=configs[m.action];if(!c)return;
+      const damage=c.damage[p.hero]??0,range=c.range[p.hero]??0;
+      const now=Date.now(),cd=c.cd[p.hero]??500;if(now-(p.lastAction[m.action]||0)<cd)return;
+      if(m.action==='ult'&&p.ult<100)return;
+      p.lastAction[m.action]=now;if(m.action==='ult')p.ult=0;
+      const fx=-Math.sin(p.yaw),fz=-Math.cos(p.yaw);let target=null,bestScore=Infinity;
+      if(damage>0&&range>0){
+        for(const q of room.players){
+          if(q.team===p.team||!q.alive)continue;
+          const dx=q.position.x-p.position.x,dz=q.position.z-p.position.z,d=Math.hypot(dx,dz);
+          const along=dx*fx+dz*fz,side=Math.abs(dx*fz-dz*fx);
+          const nearBehind=d<=3.8&&along>=-3.8;
+          const inAim=d<=range&&(along>=-1.8||nearBehind)&&side<=Math.max(3.4,Math.max(0,along)*.92);
+          if(!inAim)continue;
+          const score=d+side*.35-Math.max(0,along)*.025;
+          if(score<bestScore){bestScore=score;target=q;}
+        }
+      }
       broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero});
       if(!target){send(ws,{type:'combatResult',hit:false,ult:p.ult});return;}
-      const damage=c.damage[p.hero]||20;target.hp=Math.max(0,target.hp-damage);p.ult=clamp(p.ult+damage*.55,0,100);
+      target.hp=Math.max(0,target.hp-damage);p.ult=clamp(p.ult+damage*.55,0,100);
       const killed=target.hp<=0;if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;}
       broadcast(room,{type:'hit',attackerId:p.id,targetId:target.id,damage,hp:target.hp,killed,attackerUlt:p.ult,targetTeam:target.team,attackerTeam:p.team});
       if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:target.id,attackerHero:p.hero,targetHero:target.hero,attackerTeam:p.team,targetTeam:target.team});
       send(ws,{type:'combatResult',hit:true,targetId:target.id,damage,killed,ult:p.ult});
       broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});
-
     }
   });
   ws.on('close', () => leave(ws));
