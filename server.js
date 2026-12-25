@@ -154,7 +154,7 @@ wss.on('connection', ws => {
       p.lastAction[m.action]=now;if(m.action==='ult')p.ult=0;
       if(m.action==='ult'&&hero==='frog'){p.frogRegenUntil=now+3200;p.frogRegenNextTick=now+250;}
       if(m.action==='ult'&&hero==='novar'){
-        const radius=12.5,range=28,lagMs=clamp((ws.rttMs||120)*.5+65,65,220);let totalDamage=0;
+        const radius=9,range=28,lagMs=clamp((ws.rttMs||120)*.5+65,65,220);let totalDamage=0;
         const requested=m.target&&Number.isFinite(Number(m.target.x))&&Number.isFinite(Number(m.target.z))?{x:Number(m.target.x),z:Number(m.target.z)}:{x:pos.x+dir.x*24,z:pos.z+dir.z*24};
         const vx=requested.x-pos.x,vz=requested.z-pos.z,vd=Math.hypot(vx,vz)||1,scale=Math.min(1,range/vd);
         const center={x:clamp(pos.x+vx*scale,-36,36),z:clamp(pos.z+vz*scale,-36,36)};
@@ -172,7 +172,7 @@ wss.on('connection', ws => {
 
       if(m.action==='skill2'&&hero==='novar'){
         const right={x:dir.z,z:-dir.x};
-        for(let i=0;i<3;i++){const id=Math.random().toString(36).slice(2,10),startAt=now+620+i*220,offset=(i-1)*.48;projectiles.set(id,{id,roomId:room.id,ownerId:p.id,team:p.team,x:pos.x+dir.x*1.1+right.x*offset,y:1.4,vy:8.5,z:pos.z+dir.z*1.1+right.z*offset,dx:dir.x,dz:dir.z,damage:i===2?48:32,splashDamage:0,blastRadius:1.35,speed:31,maxRange:30,radius:1.05,expires:now+3900,lastAt:startAt,traveled:0,startAt,active:false,hero:'novarRock'});}
+        for(let i=0;i<3;i++){const id=Math.random().toString(36).slice(2,10),startAt=now+620+i*220,offset=(i-1)*.48;projectiles.set(id,{id,roomId:room.id,ownerId:p.id,team:p.team,x:pos.x+dir.x*1.1+right.x*offset,y:1.4,vy:4.8,z:pos.z+dir.z*1.1+right.z*offset,dx:dir.x,dz:dir.z,damage:i===2?48:32,splashDamage:0,blastRadius:1.35,speed:31,maxRange:30,radius:1.05,expires:now+3900,lastAt:startAt,traveled:0,startAt,active:false,hero:'novarRock'});}
         broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
       }
       if(m.action==='skill2'&&hero==='frog'){
@@ -338,7 +338,7 @@ setInterval(()=>{
   if(b.startAt&&now<b.startAt)continue;if(b.startAt&&!b.active){b.active=true;broadcast(room,{type:'projectile',id,ownerId:b.ownerId,team:b.team,hero:'novarRock',position:{x:b.x,z:b.z},direction:{x:b.dx,z:b.dz},damage:b.damage});}
   const dt=Math.min(.08,Math.max(.005,(now-b.lastAt)/1000));b.lastAt=now;
   const ox=b.x,oz=b.z;b.x+=b.dx*22*dt;b.z+=b.dz*22*dt;b.traveled+=Math.hypot(b.x-ox,b.z-oz);
-  const wall=novarBarrierBlocks(room,ox,oz,b.x,b.z,b.team,now);if(wall){broadcast(room,{type:'projectileHit',id,blocked:true,position:{x:b.x,z:b.z}});waterCages.delete(id);continue;}
+  const wall=novarBarrierBlocks(room,ox,oz,b.x,b.z,b.team,now);if(wall){broadcast(room,{type:'projectileHit',id,blocked:true,position:{x:b.x,y:b.y??1.4,z:b.z}});waterCages.delete(id);continue;}
   const vx=b.x-ox,vz=b.z-oz,l2=vx*vx+vz*vz||.001;let hit=null,best=Infinity;
   const queryAt=now-clamp((owner.ws.rttMs||120)*.5+65,65,220);
   for(const q of room.players){if(q.id===owner.id||!q.alive||q.pulledBy)continue;const qp=positionAt(q,queryAt),t=clamp(((qp.x-ox)*vx+(qp.z-oz)*vz)/l2,0,1),d=Math.hypot(qp.x-(ox+vx*t),qp.z-(oz+vz*t));if(d<1.12&&t<best){hit=q;best=t;}}
@@ -360,7 +360,7 @@ setInterval(()=>{
   const room=rooms.get(b.roomId),owner=room?.players.find(p=>p.id===b.ownerId);
   if(!room||!owner||!owner.alive||now>b.expires){projectiles.delete(id);continue;}
   const dt=Math.min(.08,Math.max(.005,(now-b.lastAt)/1000));b.lastAt=now;
-  const ox=b.x,oz=b.z;b.x+=b.dx*(b.speed||52)*dt;b.z+=b.dz*(b.speed||52)*dt;if(b.hero==='novarRock'){b.y=Math.max(0,(b.y??1.4)+(b.vy??8.5)*dt);b.vy=(b.vy??8.5)-17*dt;}b.traveled+=Math.hypot(b.x-ox,b.z-oz);
+  const ox=b.x,oz=b.z;b.x+=b.dx*(b.speed||52)*dt;b.z+=b.dz*(b.speed||52)*dt;if(b.hero==='novarRock'){b.y=Math.max(0,(b.y??1.4)+(b.vy??4.8)*dt);b.vy=(b.vy??4.8)-12.5*dt;}b.traveled+=Math.hypot(b.x-ox,b.z-oz);
   const wall=novarBarrierBlocks(room,ox,oz,b.x,b.z,b.team,now);if(wall){broadcast(room,{type:'projectileHit',id,blocked:true,position:{x:b.x,z:b.z}});projectiles.delete(id);continue;}
   const vx=b.x-ox,vz=b.z-oz,l2=vx*vx+vz*vz||.001;
   let hit=null,best=Infinity;
