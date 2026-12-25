@@ -290,18 +290,19 @@ function swirl(dt){if(Math.random()<dt*40){let a=Math.random()*6.28,r=1.5+Math.r
 function speedFx(){const v=$('spd');v.style.transition='none';v.style.opacity=.9;setTimeout(()=>{v.style.transition='opacity .45s';v.style.opacity=0},30)}
 function swingFx(){
  if(chosen==='genji'){
-  const col=ultTime>0?0xcaffdc:0x58f29a,phase=genjiComboPhase;
-  // 검의 실제 궤적을 따라 넓고 긴 초승달형 잔상을 남긴다.
-  const arc=new THREE.Mesh(new THREE.TorusGeometry(1.02,.035,8,56,Math.PI*1.18),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.98,emissive:col,emissiveIntensity:2.1,side:THREE.DoubleSide,depthWrite:false}));
-  arc.position.set(.12,-.02,-1.28);
-  arc.rotation.set(.18,phase===1?-.42:phase===2?.42:0,phase===1?-.95:phase===2?-.95:Math.PI/2);
-  arc.scale.set(1.72,1.42,1);
-  camera.add(arc);fx.push({mesh:arc,vel:new THREE.Vector3(),life:.3,max:.3,expand:true,grow:1.75});
-  const glint=new THREE.Mesh(new THREE.PlaneGeometry(1.35,.065),new THREE.MeshBasicMaterial({color:0xf0fff5,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false}));
-  glint.position.set(.12,-.02,-1.2);glint.rotation.z=arc.rotation.z;camera.add(glint);fx.push({mesh:glint,vel:new THREE.Vector3(),life:.16,max:.16,expand:true,grow:1.35});
-  // 타격점에서 초록빛 칼바람 파편이 짧게 튄다.
-  const spark=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),new THREE.MeshBasicMaterial({color:0xeafff1,transparent:true,opacity:.95}));
-  spark.position.set(.12,-.02,-1.3);camera.add(spark);fx.push({mesh:spark,vel:new THREE.Vector3(0,.25,-1.8),life:.14,max:.14,expand:true,grow:2.4});return
+  const col=ultTime>0?0xcaffdc:0x58f29a,phase=genjiComboPhase,dir=phase===2?-1:1;
+  // 1·2타 방향에 맞춰 화면을 크게 가로지르는 초승달형 칼바람.
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(1.02,.045,10,72,Math.PI*1.28),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.98,emissive:col,emissiveIntensity:2.5,side:THREE.DoubleSide,depthWrite:false}));
+  arc.position.set(phase===2?-.02:.16,-.02,-1.32);arc.rotation.set(.14,dir*-.3,dir*-.82);arc.scale.set(2.02,1.48,1);
+  camera.add(arc);fx.push({mesh:arc,vel:new THREE.Vector3(),life:.32,max:.32,expand:true,grow:1.55});
+  // 안쪽 흰 칼날선을 겹쳐 속도감과 날카로움을 강조.
+  const edge=new THREE.Mesh(new THREE.TorusGeometry(1.02,.014,8,64,Math.PI*1.12),new THREE.MeshBasicMaterial({color:0xf0fff5,transparent:true,opacity:.96,emissive:0xdffff0,emissiveIntensity:1.8,side:THREE.DoubleSide,depthWrite:false}));
+  edge.position.copy(arc.position);edge.position.z-=.025;edge.rotation.copy(arc.rotation);edge.scale.set(1.88,1.37,1);
+  camera.add(edge);fx.push({mesh:edge,vel:new THREE.Vector3(),life:.19,max:.19,expand:true,grow:1.25});
+  const glint=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.085),new THREE.MeshBasicMaterial({color:0xf7fff9,transparent:true,opacity:.98,side:THREE.DoubleSide,depthWrite:false}));
+  glint.position.set(phase===2?-.04:.16,-.02,-1.24);glint.rotation.z=dir*-.82;camera.add(glint);fx.push({mesh:glint,vel:new THREE.Vector3(),life:.17,max:.17,expand:true,grow:1.45});
+  const spark=new THREE.Mesh(new THREE.SphereGeometry(.085,8,6),new THREE.MeshBasicMaterial({color:0xeafff1,transparent:true,opacity:.98}));
+  spark.position.set(phase===2?-.48:.48,-.02,-1.34);camera.add(spark);fx.push({mesh:spark,vel:new THREE.Vector3(dir*.7,.3,-2.1),life:.18,max:.18,expand:true,grow:2.6});return
  }
  if(chosen!=='frost')return;const fin=combo===3;
  for(let i=0;i<(fin?2:1);i++){const m=new THREE.Mesh(new THREE.RingGeometry(.55,.68,28,1,0,Math.PI*.75),new THREE.MeshBasicMaterial({color:0x9fefff,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));
@@ -384,20 +385,29 @@ function updateViewModel(dt){
   G.py+=.14*wind-.13*cut;G.pz+=.12*wind-.28*cut;G.px-=.02*wind;
   rx+=-.14*wind+.22*cut-.06*follow;vz-=.09*cut;
  }else{
-  // 1타는 오른쪽 위에서 왼쪽 아래로, 2타는 반대 방향으로 크게 교차 베기.
-  const dir=phase===1?1:-1;
-  G.ry+=-dir*.62*wind+dir*.34*cut-dir*.12*follow;
-  G.rx+=-.2*wind+.32*cut-.1*follow;
-  G.rz+=dir*1.32*wind-dir*2.35*cut+dir*.58*follow;
-  G.px+=dir*(.2*wind-.34*cut+.09*follow);
-  G.py+=.13*wind-.1*cut;G.pz+=.16*wind-.34*cut+.12*follow;
-  rx+=dir*(.09*wind-.18*cut);ry-=dir*.14*cut;vz-=.09*cut;
+  // 1타는 오른쪽 바깥에서 왼쪽 안쪽으로 크게 끌어 베고,
+  // 2타는 반대편으로 몸을 감았다가 오른쪽 안쪽으로 되받아 벤다.
+  if(phase===1){
+   G.ry+=-.28*wind+.22*cut-.08*follow;
+   G.rx+=.18*wind-.48*cut-.1*follow;
+   G.rz+=-.34*wind+1.52*cut-.2*follow;
+   G.px+=.3*wind-.88*cut+.22*follow;
+   G.py+=.16*wind-.12*cut;G.pz+=.12*wind-.42*cut+.18*follow;
+   rx+=-.08*wind+.18*cut;ry+=.12*cut;vz-=.13*cut;
+  }else{
+   G.ry+=.34*wind-.28*cut+.1*follow;
+   G.rx+=.2*wind-.46*cut-.1*follow;
+   G.rz+=.42*wind-1.62*cut+.22*follow;
+   G.px+=-.7*wind+1.02*cut-.22*follow;
+   G.py+=.15*wind-.11*cut;G.pz+=.14*wind-.46*cut+.2*follow;
+   rx+=.08*wind-.2*cut;ry-=.15*cut;vz-=.14*cut;
+  }
  }
- // 반대 손과 시점도 베는 방향으로 살짝 따라가 타격 무게를 만든다.
- Dg.ry+=sign*.2*cut-sign*.06*follow;
- Dg.rx+=.11*cut-.04*follow;
- Dg.px-=sign*.045*cut;
- ry+=sign*.09*cut;
+ // 반대 손과 시점도 베는 방향으로 따라가 칼끝의 무게를 살린다.
+ Dg.ry+=sign*.26*cut-sign*.08*follow;
+ Dg.rx+=.14*cut-.06*follow;
+ Dg.px-=sign*.07*cut;
+ ry+=sign*.12*cut;
 }else if(p<1&&!ultTime){const wind=1-smooth01(0,.24,p),release=smooth01(.1,.4,p)*(1-smooth01(.55,.9,p));G.rz+=.16*wind-.22*release;G.rx+=.08*wind-.18*release;G.pz-=.05*release}
 if(shieldTime>0){G.rx=-.18;G.ry=-.18;G.rz=-1.05;G.px=.34;G.py=-.19;G.pz=-.92}
 if(castT>0&&castK==='u'&&genjiDrawT<=0)G.rz-=.12;
