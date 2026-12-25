@@ -703,7 +703,7 @@ function updChain(dt){if(!chain)return;const hand=player.position.clone().add(ne
   if(chain.state==='out'&&chain.dist>18)chain.state='back'}
  else{const back=hand.clone().sub(chain.pos),L=back.length();chain.pos.addScaledVector(back.normalize(),52*dt);const tg=chain.target;
   if(tg&&tg.userData.alive){tg.position.x=chain.pos.x;tg.position.z=chain.pos.z;tg.userData.stun=Math.max(tg.userData.stun||0,.3)}
-  if(L<1.6){if(tg&&tg.userData.alive){hitBot(tg,10,player.position,.8,.45,0);ring(tg.position.clone().setY(.05),0xffa13a,.4,7,.3)}scene.remove(chain.head);scene.remove(chain.link);chain=null;return}}
+  if(L<1.6){if(tg&&tg.userData.alive){hitBot(tg,5,player.position,.7,.4,0);ring(tg.position.clone().setY(.05),0xffa13a,.4,7,.3)}scene.remove(chain.head);scene.remove(chain.link);chain=null;return}}
  chain.pos.x=Math.max(-40,Math.min(40,chain.pos.x));chain.pos.z=Math.max(-40,Math.min(40,chain.pos.z));chain.head.position.copy(chain.pos);
  const d=chain.pos.clone().sub(hand),L2=d.length();chain.link.position.copy(hand).addScaledVector(d,.5);chain.link.scale.set(1,Math.max(.01,L2),1);chain.link.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}
 function banner(txt){const b=$('banner');b.textContent=txt;b.style.transition='none';b.style.opacity=1;b.style.transform='skewX(-8deg) scale(1.7)';setTimeout(()=>{b.style.transition='transform .35s cubic-bezier(.2,1.4,.4,1),opacity .6s .7s';b.style.transform='skewX(-8deg) scale(1)';b.style.opacity=0},30)}
@@ -723,7 +723,7 @@ function updZone(dt){if(!zone)return;const z=zone,now=performance.now()*.001;z.t
  if(z.bt<=0){z.bt=.18;targets.filter(t=>t.userData.alive&&t.position.distanceTo(z.c)<8.5).slice(0,3).forEach(t=>bolt(new THREE.Vector3(z.c.x,1.4,z.c.z),t.position.clone().setY(t.position.y+1.2),0xffd08a));sfx(900+Math.random()*400,.05,'square',.04,.3)}
  if(z.beep>0&&z.t<z.beep){sfx(500+(3-z.beep)*200,.12,'square',.12,1);z.beep--}
  if(Math.random()<dt*50){const a=Math.random()*6.28,r=6+Math.random()*2.5;part(z.c.clone().add(new THREE.Vector3(Math.cos(a)*r,.3+Math.random()*2,Math.sin(a)*r)),new THREE.Vector3(-Math.cos(a)*7,0,-Math.sin(a)*7),0xffa13a,.8,.09)}
- if(z.t<=0){const c=z.c.clone();targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(c)<8.5){hitBot(t,80,c,3.0,.9,0);if(t.userData.alive)t.userData.vy=11}});scene.remove(z.dome);scene.remove(z.core);z.rocks.forEach(o=>scene.remove(o.r));zone=null;
+ if(z.t<=0){const c=z.c.clone();targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(c)<8.5){hitBot(t,65,c,2.8,.85,0);if(t.userData.alive)t.userData.vy=11}});scene.remove(z.dome);scene.remove(z.core);z.rocks.forEach(o=>scene.remove(o.r));zone=null;
   spawnBurst(c.clone().setY(1),0xff762b,100,13);debris(c,60,0xffa13a,12);cracks(c,12,0xffd08a);spikes(c,20,9,0x8a5a2a,3);
   [0,100,200,300].forEach((d,i)=>setTimeout(()=>ring(c.clone().setY(.05),i%2?0xffd08a:0xffa13a,.5,14-i*2,.7),d));
   for(let i=0;i<8;i++){const a=i/8*6.28;bolt(new THREE.Vector3(c.x,1.2,c.z),new THREE.Vector3(c.x+Math.cos(a)*7,.5,c.z+Math.sin(a)*7),0xffffff)}
