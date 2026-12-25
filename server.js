@@ -73,7 +73,7 @@ wss.on('connection', ws => {
       const dx=clamp(x,-38,38)-p.position.x,dz=clamp(z,-38,38)-p.position.z,dist=Math.hypot(dx,dz);
       if(dist>maxStep&&dist>0){p.position.x+=dx/dist*maxStep;p.position.z+=dz/dist*maxStep;}else p.position={x:clamp(x,-38,38),z:clamp(z,-38,38)};
       p.yaw=yaw;p.hero=String(m.hero||p.hero).slice(0,16);p.lastState=now;
-      broadcast(room,{type:'state',playerId:p.id,team:p.team,position:p.position,yaw:p.yaw,hero:p.hero,hp:p.hp,ult:p.ult},ws);
+      broadcast(room,{type:'state',playerId:p.id,team:p.team,position:p.position,yaw:p.yaw,hero:p.hero,hp:p.hp,ult:p.ult,alive:p.alive},ws);
     } else if (m.type === 'event' && ws.roomId) {
       const room=rooms.get(ws.roomId);if(!room)return;
       const p=room.players.find(x=>x.ws===ws);if(!p||!p.alive)return;
