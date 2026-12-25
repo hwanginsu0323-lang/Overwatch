@@ -379,7 +379,7 @@ function updateViewModel(dt){
  if(!viewModel)return;
  if(voltChargeActive){voltChargeT-=dt;if(voltChargeT<=0){voltChargeActive=false;voltChargeT=0;fireVoltPlasma();}}
  const t=performance.now()*.001,mvg=localMoveBlend>.06,fr=chosen==='frost',gj=chosen==='genji';
- equip=Math.max(0,equip-dt*2.6);genjiDrawT=Math.max(0,genjiDrawT-dt);genjiDashRoll=Math.max(0,genjiDashRoll-dt);genjiDeflectPulse=Math.max(0,genjiDeflectPulse-dt);castT=Math.max(0,castT-dt*(castK==='u'?1.2:3));
+ equip=Math.max(0,equip-dt*2.6);genjiDrawT=Math.max(0,genjiDrawT-dt);genjiDashRoll=Math.max(0,genjiDashRoll-dt);genjiDeflectPulse=Math.max(0,genjiDeflectPulse-dt);castT=Math.max(0,castT-dt*(castK==='titanUlt'?1:castK==='u'?1.2:3));
  const e=equip*equip,p=attackAnim>0?1-attackAnim:1;attackAnim=Math.max(0,attackAnim-dt/attackDur);
  let vx=Math.sin(localMovePhase)*.014*localMoveBlend,vy=-(Math.abs(Math.sin(localMovePhase*2))*.018*localMoveBlend+Math.sin(t*1.6)*.004)-e*.7,vz=castK==='dash'?castT*.18:0,rx=-castT*(castK==='u'?.35:.2),ry=0,rz=keys.KeyA?.04:keys.KeyD?-.04:0;
  const swx=Math.max(-50,Math.min(50,swayX)),swy=Math.max(-50,Math.min(50,swayY));swayX*=Math.pow(.0005,dt);swayY*=Math.pow(.0005,dt);ry-=swx*.0022;rx-=swy*.0018;
@@ -433,7 +433,7 @@ function updateViewModel(dt){
   }
  }
  if(chosen==='volt'&&weapon){const charge=voltChargeActive?THREE.MathUtils.clamp((1.15-voltChargeT)/1.15,0,1):0;weapon.position.set(.48-.17*charge,-.02+.2*charge,-.94+.12*charge);weapon.rotation.set(-.58*charge,0,-.2*charge);}
-  if(castT>0){const c=castT;if(castK==='dash'){if(fr){B.rx+=c*.6;Dg.rx+=c*.6}else Hm.rx+=c*.7}if(castK==='u'){if(fr){B.rx-=c*1.1;Dg.rx-=c*1.1}else Hm.rx+=c*.9}if(castK==='throw'){Hm.rx-=c*1.1;Hm.pz-=c*.25}}
+  if(castT>0){const c=castT;if(castK==='dash'){if(fr){B.rx+=c*.6;Dg.rx+=c*.6}else Hm.rx+=c*.7}if(castK==='u'){if(fr){B.rx-=c*1.1;Dg.rx-=c*1.1}else Hm.rx+=c*.9}if(castK==='titanUlt'){const phase=1-THREE.MathUtils.clamp(c/1.05,0,1),raise=1-smooth01(.58,.82,phase),slam=smooth01(.7,1,phase);Hm.rx+=-1.48*raise+2.15*slam;Hm.rz+=.18*raise;Hm.px-=.08*raise;Hm.py+=.28*raise;Hm.pz-=.18*raise;rx-=.12*raise+.08*slam;fovP=Math.max(fovP,2.5*raise)}if(castK==='throw'){Hm.rx-=c*1.1;Hm.pz-=c*.25}}
  if(shieldTime>0){if(fr){B.rx=-.3;B.rz=.95;B.px=.3;Dg.rx=-.3;Dg.rz=-.95;Dg.px=-.28}else if(!gj){Hm.rx=-.2;Hm.rz=-1.25;Hm.px=.2;Hm.py=-.15;Hm.pz=-.9}}
  const k=p<1?26:14;
  if(bladeG){if(gj){bladeG.visible=ultTime>0||shieldTime>0;if(shurikenG)shurikenG.visible=ultTime<=0&&shieldTime<=0;const draw=ease(1-Math.min(1,genjiDrawT/.82));const G={rx:0,ry:Math.sin(t*1.8)*.035,rz:Math.sin(t*1.8)*.018,px:.47,py:-.12,pz:-.76};G.rx+=(-.72)*(1-draw);G.ry+=(-.42)*(1-draw);G.rz+=(1.35)*(1-draw);G.py+=(-.34)*(1-draw);G.pz+=(.2)*(1-draw);if(p<1&&ultTime>0){
@@ -757,8 +757,23 @@ function gravityZone(c){
  dome.position.copy(c);dome.scale.setScalar(.1);core.position.set(c.x,1.4,c.z);scene.add(dome,core);zone={c,t:3.5,tick:0,dome,core,rocks,beep:3,bt:0};
  banner('중력 붕괴');flash('#ffd9a0');shake=1.8;fovP=18;slowT=.45;hitstop=.08;targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(c)<7)hitBot(t,12,c,1.0,.55,0)});
  ring(c.clone().setY(.05),0xffa13a,.5,12,.7);ring(c.clone().setY(.05),0xffd08a,.5,9,.6);debris(c,36,0xffa13a,9);cracks(c,10,0xffd08a);spikes(c,16,7,0x8a5a2a,2.4);sfx(55,.8,'sawtooth',.35,.3)}
+function titanUltCharge(origin){
+ const c=origin.clone().setY(.06);
+ // 바닥에 궁극기 범위를 미리 새기고, 중심으로 먼지와 돌조각이 끌려온다.
+ ring(c.clone(),0xffb04b,.35,2.2,.85,true);
+ ring(c.clone(),0xffe0a0,.55,7.8,.72,true);
+ cracks(c,8.5,0xffa33d);
+ debris(c,30,0xffa13a,6);
+ for(let i=0;i<8;i++){
+  const a=i/8*Math.PI*2,p=c.clone().add(new THREE.Vector3(Math.cos(a)*6.3,.08,Math.sin(a)*6.3));
+  spikes(p,2,1.1,0x9a5a2d,1.4);
+ }
+ flash('#ffc77a');shake=Math.max(shake,.8);fovP=Math.max(fovP,10);slowT=Math.max(slowT,.12);
+ banner('대지의 분노');toast('대지의 분노!');
+ sfx(82,.42,'sawtooth',.22,.55);setTimeout(()=>sfx(145,.22,'triangle',.13,.7),230);
+}
 function titanGroundSlam(origin){
- const c=origin.clone().setY(0),radius=8.2;
+ const c=origin.clone().setY(0),radius=9.2;
  let hitCount=0;
  // 착지 지점 주변의 적을 한꺼번에 띄우는 광역 충격파
  targets.forEach(t=>{
@@ -768,30 +783,30 @@ function titanGroundSlam(origin){
    hitCount++;
    const away=t.position.clone().sub(c).setY(0);
    if(away.lengthSq()<.01)away.copy(forward()).setY(0);
-   hitBot(t,92,c,3.1,.85,.35);
+   hitBot(t,105,c,3.5,1.0,.45);
    t.userData.vy=Math.max(t.userData.vy||0,8.5);
    spawnBurst(t.position.clone().setY(1.15),0xffd18a,34,6.5);
    ring(t.position.clone().setY(.08),0xffe0a8,.2,3.6,.38,true);
   }
  });
  // 중심 폭발과 바깥으로 퍼지는 세 겹의 지면 파동
- spawnBurst(c.clone().setY(.55),0xff8b32,90,12);
- spawnBurst(c.clone().setY(1.15),0xffdf9a,34,7);
+ spawnBurst(c.clone().setY(.55),0xff8b32,125,15);
+ spawnBurst(c.clone().setY(1.15),0xffdf9a,58,9);
  [0,120,250].forEach((delay,i)=>setTimeout(()=>{
   if(!scene)return;
   ring(c.clone().setY(.07),i===1?0xffe4ae:0xff9638,.35,10-i*1.5,.58,true);
  },delay));
- cracks(c,10,0xffc36b);
- debris(c,48,0xffa13a,10);
- spikes(c,20,7.5,0x8a5a2a,2.8);
+ cracks(c,13,0xffc36b);
+ debris(c,72,0xffa13a,13);
+ spikes(c,28,9.5,0x8a5a2a,3.8);
  for(let i=0;i<12;i++){
   const a=i/12*Math.PI*2;
-  const p=c.clone().add(new THREE.Vector3(Math.cos(a)*5.2,.08,Math.sin(a)*5.2));
-  spikes(p,2,2.1,0xffa13a,1.5);
+  const p=c.clone().add(new THREE.Vector3(Math.cos(a)*6.2,.08,Math.sin(a)*6.2));
+  spikes(p,3,3.4,i%2?0xffa13a:0x9a5a2d,2.1);
  }
- flash('#ffe2b0');fovP=Math.max(fovP,18);shake=Math.max(shake,hitCount?2.5:1.8);hitstop=Math.max(hitstop,.14);slowT=Math.max(slowT,.18);
+ flash('#fff0cf');fovP=Math.max(fovP,25);shake=Math.max(shake,hitCount?3.4:2.6);hitstop=Math.max(hitstop,.22);slowT=Math.max(slowT,.32);
  banner('대지 분쇄');toast(hitCount?'대지 분쇄! '+hitCount+'명 타격':'대지 분쇄!');
- sfx(48,.72,'sawtooth',.34,.32);setTimeout(()=>sfx(105,.28,'triangle',.16,.55),90);
+ sfx(42,.9,'sawtooth',.42,.28);setTimeout(()=>sfx(125,.34,'triangle',.2,.7),100);setTimeout(()=>sfx(760,.18,'square',.09,1.2),220);
 }
 function updZone(dt){if(!zone)return;const z=zone,now=performance.now()*.001;z.t-=dt;z.tick-=dt;z.bt-=dt;const k=Math.min(1,(3.5-z.t)*4);
  z.dome.scale.setScalar(7*k);z.dome.rotation.y+=dt;z.dome.material.opacity=.16+(z.t<1.5?.22*Math.abs(Math.sin(z.t*18)):0);z.core.scale.setScalar(1+Math.sin(now*10)*.15+(z.t<1.5?.5:0));
@@ -1152,7 +1167,7 @@ function ultimate(){if(!running||ult<100)return;sendNetEvent("ult",{direction:{x
  if(chosen==='volt'){startVoltUltimate();return}
  if(chosen==='genji'){genjiDrawT=.82;weapon.material=new THREE.MeshStandardMaterial({color:0x58f29a,emissive:0x13a85a,emissiveIntensity:2.8,metalness:.8,roughness:.12});iframe=.65;attackCd=0;ring(player.position.clone().setY(1.1),0x58f29a,.5,9,.6,true);spawnBurst(player.position.clone().setY(1.3),0x58f29a,55,7);flash('#baffd5');fovP=12;sfx(180,.42,'sawtooth',.2,3.2);return}
  if(chosen==='frost'){weapon.material=new THREE.MeshStandardMaterial({color:0x5ad8ff,emissive:0x1aa6e6,emissiveIntensity:2,metalness:.8});frostUlt();}
- else{iframe=.72;attackCd=.65;const origin=player.position.clone();castT=.58;castK='u';shake=.55;fovP=8;flash('#ffd7a0');jump=1.5;jumpH=2.8;jumpRate=2.6;sfx(105,.3,'sawtooth',.2,.48);setTimeout(()=>{if(running&&chosen==='titan')titanGroundSlam(origin)},550);}
+ else{iframe=1.05;attackCd=.65;const origin=player.position.clone();castT=1.05;castK='titanUlt';shake=.75;fovP=10;flash('#ffd7a0');jump=.72;jumpH=3.8;jumpRate=.9;titanUltCharge(origin);setTimeout(()=>{if(running&&chosen==='titan')titanGroundSlam(origin)},930);}
 }
 function choose(type){
  chosen=type;
