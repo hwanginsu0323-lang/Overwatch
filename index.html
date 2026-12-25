@@ -823,7 +823,7 @@ try {
  document.addEventListener('pointerlockchange',()=>{
   if(document.pointerLockElement!==renderer.domElement) lastPointerUnlock=Date.now();
  });
- renderer.domElement.addEventListener('click',()=>{
+ renderer.domElement?.addEventListener?.('click',()=>{
   if(!running)return;
   if(innerWidth>700&&document.pointerLockElement!==renderer.domElement){
    // ESC 등으로 잠금이 풀린 직후의 재요청은 브라우저가 거부할 수 있어
@@ -1567,7 +1567,7 @@ function syncFullscreenButton(){
  const b=$('fullscreenBtn');if(b){b.textContent=full?'⛶ 전체화면 종료':'⛶ 전체화면';b.setAttribute('aria-pressed',String(full));}
  updateVisibleViewport();
 }
-$('fullscreenBtn').addEventListener('click',toggleGameFullscreen);
+$('fullscreenBtn')?.addEventListener?.('click',toggleGameFullscreen);
 document.addEventListener('fullscreenchange',syncFullscreenButton);
 document.addEventListener('webkitfullscreenchange',syncFullscreenButton);
 
@@ -1673,13 +1673,13 @@ try{
 }
 let pad=$('pad'),stick=$('stick'),active=false,cx=0,cy=0,padTouch=null,lookTouch=null,lx=0,ly=0;
 function touchPoint(list,id){for(let i=0;i<list.length;i++)if(list[i].identifier===id)return list[i];return null}
-renderer.domElement.addEventListener('touchstart',e=>{if(!running||!matchMedia('(max-width:700px), (pointer:coarse)').matches)return;for(const t of e.changedTouches){if(t.clientX>=innerWidth*.38&&!e.target.closest('#mobile')&&lookTouch===null){lookTouch=t.identifier;lx=t.clientX;ly=t.clientY;}}},{passive:true});
+renderer.domElement?.addEventListener?.('touchstart',e=>{if(!running||!matchMedia('(max-width:700px), (pointer:coarse)').matches)return;for(const t of e.changedTouches){if(t.clientX>=innerWidth*.38&&!e.target.closest('#mobile')&&lookTouch===null){lookTouch=t.identifier;lx=t.clientX;ly=t.clientY;}}},{passive:true});
 window.addEventListener('touchmove',e=>{if(lookTouch!==null){const t=touchPoint(e.touches,lookTouch);if(t){let dx=t.clientX-lx,dy=t.clientY-ly;lx=t.clientX;ly=t.clientY;const sens=innerWidth<390?.0085:.0072;yaw-=dx*sens;swayX+=dx*.5;swayY+=dy*.5;pitch=THREE.MathUtils.clamp(pitch-dy*sens*.82,-.95,.95);}}if(active&&padTouch!==null){const t=touchPoint(e.touches,padTouch);if(t)movePad(t)}},{passive:true});
 function endTouch(e){for(const t of e.changedTouches){if(lookTouch===t.identifier)lookTouch=null;if(padTouch===t.identifier)stopPad()}}
 window.addEventListener('touchend',endTouch,{passive:true});window.addEventListener('touchcancel',endTouch,{passive:true});
 window.addEventListener('blur',()=>{lookTouch=null;stopPad()});
 function movePad(e){let dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=43;if(len>max){dx=dx/len*max;dy=dy/len*max}stick.style.transform=`translate(${dx}px,${dy}px)`;keys.KeyA=dx< -9;keys.KeyD=dx>9;keys.KeyW=dy< -9;keys.KeyS=dy>9}
-pad.addEventListener('touchstart',e=>{e.preventDefault();if(padTouch!==null)return;const t=e.changedTouches[0];if(!t)return;padTouch=t.identifier;active=true;const r=pad.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;movePad(t)},{passive:false});
+pad?.addEventListener?.('touchstart',e=>{e.preventDefault();if(padTouch!==null)return;const t=e.changedTouches[0];if(!t)return;padTouch=t.identifier;active=true;const r=pad.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;movePad(t)},{passive:false});
 function stopPad(){padTouch=null;active=false;stick.style.transform='translate(0,0)';keys.KeyA=keys.KeyD=keys.KeyW=keys.KeyS=false}
 })();
 </script>
