@@ -127,7 +127,7 @@ wss.on('connection', ws => {
         attack:{damage:hero==='volt'?14:hero==='genji'?(m.ultActive?(m.comboPhase===3?60:44):26):hero==='titan'?(m.comboPhase===3?55:32):m.comboPhase===3?45:30,cd:{frost:340,titan:450,genji:m.ultActive?400:420,volt:220}[hero]||400},
         skill1:{damage:hero==='genji'?65:hero==='frost'?40:hero==='titan'?45:0,cd:{frost:5500,titan:7500,genji:8000,volt:6000}[hero]||6000},
         skill2:{damage:0,cd:{frost:8000,titan:8000,genji:8500,volt:9000}[hero]||8000},
-        skill3:{damage:hero==='genji'?40:hero==='titan'?35:hero==='volt'?40:0,cd:{frost:7000,titan:7000,genji:7500,volt:8000}[hero]||7000},
+        skill3:{damage:hero==='genji'?40:hero==='frost'?48:hero==='titan'?35:hero==='volt'?40:0,cd:{frost:7000,titan:7000,genji:7500,volt:8000}[hero]||7000},
         ult:{damage:hero==='frost'?65:hero==='titan'?78:hero==='volt'?95:0,cd:{frost:18000,titan:20000,genji:18000,volt:18000}[hero]||18000}
       }[m.action];
       if(!c)return;
