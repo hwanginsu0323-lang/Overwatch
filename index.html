@@ -565,6 +565,7 @@ if(bladeG)bladeG.rotation.set(.025*Math.sin(p*Math.PI),.018*Math.sin(p*Math.PI*2
  if(fr&&weapon){weapon.material=ultTime>0?glowBladeMat:bladeMat;weapon.scale.y=ultTime>0?1.15:1}if(gj&&weapon){weapon.material=ultTime>0?new THREE.MeshStandardMaterial({color:0x58f29a,emissive:0x13a85a,emissiveIntensity:2.8,metalness:.8}):new THREE.MeshStandardMaterial({color:0xe4edf0,metalness:.95,roughness:.14})}
 }
 function updateFx(dt){
+ window.__fxBuild='fx-safe-9050460b';
  for(let i=fx.length-1;i>=0;i--){
   const f=fx[i];
   try{
