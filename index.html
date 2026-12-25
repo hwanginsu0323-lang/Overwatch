@@ -673,40 +673,102 @@ function updZone(dt){if(!zone)return;const z=zone,now=performance.now()*.001;z.t
   for(let i=0;i<8;i++){const a=i/8*6.28;bolt(new THREE.Vector3(c.x,1.2,c.z),new THREE.Vector3(c.x+Math.cos(a)*7,.5,c.z+Math.sin(a)*7),0xffffff)}
   flash('#ffffff');banner('붕괴!');shake=3.2;fovP=30;slowT=.7;hitstop=.12;sfx(50,.9,'sawtooth',.4,.3)}}
 function frostUlt(){
- const dir=forward().clone().normalize(),start=player.position.clone().addScaledVector(dir,2.2).setY(2.15);
- const g=new THREE.Group(),ice=new THREE.MeshStandardMaterial({color:0x9fefff,metalness:.55,roughness:.2,emissive:0x258fc2,emissiveIntensity:1.35}),deep=new THREE.MeshStandardMaterial({color:0x236b9a,metalness:.5,roughness:.26,emissive:0x123d68,emissiveIntensity:.8}),glow=new THREE.MeshBasicMaterial({color:0xdafaff});
- const part=(geo,mat,pos,scale)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);m.scale.set(...scale);m.castShadow=true;g.add(m);return m};
- // 길게 뻗은 몸통과 꼬리
- part(new THREE.SphereGeometry(1,16,12),ice,[0,0,0],[.58,.62,1.35]);
- for(let i=0;i<5;i++){const z=1.0+i*.48,r=.42-i*.065;part(new THREE.SphereGeometry(1,12,10),i%2?deep:ice,[0,-.04,z],[r,r,r*1.25])}
- // 목과 용의 머리
- part(new THREE.SphereGeometry(1,16,12),ice,[0,.08,-1.35],[.38,.4,.85]);
- part(new THREE.SphereGeometry(1,16,12),ice,[0,.18,-2.02],[.58,.43,.62]);
- part(new THREE.ConeGeometry(.22,.72,8),deep,[0,.05,-2.55],[1,1,1]).rotation.x=-Math.PI/2;
+ const dir=forward().clone().normalize(),start=player.position.clone().addScaledVector(dir,3.0).setY(2.5);
+ const g=new THREE.Group();
+ const ice=new THREE.MeshStandardMaterial({color:0xb8f4ff,metalness:.48,roughness:.19,emissive:0x258fc2,emissiveIntensity:1.65});
+ const blue=new THREE.MeshStandardMaterial({color:0x397fae,metalness:.55,roughness:.24,emissive:0x174e83,emissiveIntensity:1.1});
+ const white=new THREE.MeshBasicMaterial({color:0xeaffff});
+ const eyeMat=new THREE.MeshBasicMaterial({color:0x20eaff});
+ const add=(geo,mat,pos,scale,rot)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);m.scale.set(...scale);if(rot)m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
+ const link=(from,to,r,mat)=>{const v=new THREE.Vector3(...to).sub(new THREE.Vector3(...from));const m=add(new THREE.CylinderGeometry(r*.72,r,v.length(),8),mat,[(from[0]+to[0])/2,(from[1]+to[1])/2,(from[2]+to[2])/2],[1,1,1]);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return m};
+ // 거대한 몸통: 머리는 -Z, 꼬리는 +Z
+ add(new THREE.SphereGeometry(1,20,16),ice,[0,0,0],[.78,.82,1.65]);
+ add(new THREE.SphereGeometry(1,16,12),blue,[0,-.12,.55],[.72,.7,1.05]);
+ // 길고 가늘어지는 다섯 마디 꼬리
+ for(let i=0;i<7;i++){const z=1.25+i*.48,r=.48-i*.055;add(new THREE.SphereGeometry(1,12,10),i%2?blue:ice,[0,-.02,z],[r,r,r*.78]);}
+ add(new THREE.ConeGeometry(.13,.8,7),white,[0,.02,4.65],[1,1,1],[Math.PI/2,0,0]);
+ // 목과 머리, 눈에 띄는 주둥이와 턱
+ add(new THREE.SphereGeometry(1,16,12),ice,[0,.12,-1.35],[.48,.48,1.0]);
+ add(new THREE.SphereGeometry(1,18,14),ice,[0,.2,-2.15],[.68,.52,.78]);
+ add(new THREE.SphereGeometry(1,14,10),white,[0,-.12,-2.72],[.39,.22,.66]);
+ add(new THREE.ConeGeometry(.34,.92,8),blue,[0,.13,-3.12],[1,1,1],[-Math.PI/2,0,0]);
+ // 눈, 뒤로 휘는 뿔, 광대 가시
  for(const side of [-1,1]){
-  const horn=part(new THREE.ConeGeometry(.13,.72,7),glow,[side*.34,.55,-2.15],[1,1,1]);horn.rotation.z=side*-.48;horn.rotation.x=-.25;
-  const eye=part(new THREE.SphereGeometry(.085,8,8),new THREE.MeshBasicMaterial({color:0x35eaff}),[side*.43,.26,-2.32],[1,1,1]);
-  const wingGeo=new THREE.BufferGeometry();const verts=new Float32Array([0,0,0,side*1.9,.25,-.1,side*1.45,.12,-1.35,side*.42,-.08,-.8]);wingGeo.setAttribute('position',new THREE.BufferAttribute(verts,3));wingGeo.setIndex([0,1,2,0,2,3]);wingGeo.computeVertexNormals();
-  const wing=new THREE.Mesh(wingGeo,new THREE.MeshStandardMaterial({color:0x65c8ee,emissive:0x1a83b5,emissiveIntensity:1.1,transparent:true,opacity:.9,side:THREE.DoubleSide,metalness:.35,roughness:.3}));g.add(wing);if(side===1)g.userData.wingR=wing;else g.userData.wingL=wing;
-  for(let k=0;k<3;k++){const spike=part(new THREE.ConeGeometry(.12,.48,6),glow,[side*(.35+k*.16),.36,1.05+k*.42],[1,1,1]);spike.rotation.x=Math.PI/2;}
+  add(new THREE.SphereGeometry(.105,10,8),eyeMat,[side*.52,.34,-2.43],[1,1,1]);
+  link([side*.38,.48,-2.05],[side*.55,.95,-1.88],.12,blue);
+  link([side*.55,.95,-1.88],[side*.68,1.25,-2.05],.075,white);
+  add(new THREE.ConeGeometry(.13,.55,7),white,[side*.58,.0,-1.85],[1,1,1],[0,0,side*.55]);
+  // 네 다리 중 앞다리와 뒷다리
+  for(const z of [-.75,1.05]){
+   link([side*.52,-.35,z],[side*.78,-.9,z-.15],.19,blue);
+   link([side*.78,-.9,z-.15],[side*.82,-1.02,z-.48],.13,ice);
+   for(let c=-1;c<=1;c++)add(new THREE.ConeGeometry(.065,.28,6),white,[side*.82+c*.12,-1.04,z-.62],[1,1,1],[Math.PI/2,0,0]);
+  }
  }
- const jaw=part(new THREE.ConeGeometry(.28,.7,7),deep,[0,-.22,-2.35],[1,1,1]);jaw.rotation.x=-Math.PI/2;
- g.position.copy(start);g.rotation.y=Math.atan2(-dir.x,-dir.z);scene.add(g);
- frostDragon={g,dir,speed:25,life:1.65,age:0,trail:0,hit:new Set()};
- sfx(72,.72,'sawtooth',.24,2.8);flash('#c9f6ff');fovP=17;shake=1.1;iframe=.25;
- ring(player.position.clone().setY(.08),0x9fefff,.4,7,.42,true);spawnBurst(player.position.clone().setY(1.5),0x9fefff,34,5);banner('서리 용의 강림');toast('서리 용의 강림!');
+ // 양쪽 거대한 날개: 어깨 관절에서 부채처럼 펼쳐지는 막과 뼈대
+ const wings=[];
+ for(const side of [-1,1]){
+  const pivot=new THREE.Group();pivot.position.set(side*.48,.42,-.15);g.add(pivot);wings.push({pivot,side});
+  const v=new Float32Array([
+   0,0,0, side*3.9,.18,-.25, side*3.45,.05,-1.45,
+   side*2.35,-.12,-2.15, side*.85,-.08,-1.55,
+   side*.38,.02,-.7
+  ]);
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(v,3));geo.setIndex([0,1,2,0,2,3,0,3,4,0,4,5]);geo.computeVertexNormals();
+  pivot.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x65c9ed,emissive:0x238dbb,emissiveIntensity:1.25,transparent:true,opacity:.94,side:THREE.DoubleSide,metalness:.25,roughness:.28})));
+  link([0,0,0],[side*3.9,.18,-.25],.075,white);
+  link([0,0,0],[side*2.35,-.12,-2.15],.06,ice);
+  link([side*2.35,-.12,-2.15],[side*3.45,.05,-1.45],.045,white);
+ }
+ g.scale.setScalar(1.45);g.position.copy(start);g.rotation.y=Math.atan2(-dir.x,-dir.z);scene.add(g);
+ frostDragon={g,dir,speed:22,life:2.25,age:0,trail:0,hit:new Set(),wings};
+ // 강림 연출: 화면 충격, 포효, 얼음 파편과 전방 충격파
+ sfx(48,.95,'sawtooth',.32,3.4);setTimeout(()=>sfx(620,.35,'triangle',.2,.55),100);
+ flash('#b8f4ff');fovP=29;shake=2.7;iframe=.4;slowT=.16;hitstop=.09;
+ ring(player.position.clone().setY(.08),0x9fefff,.35,11,.65,true);
+ ring(player.position.clone().setY(.08),0xffffff,.55,8,.5,true);
+ spikes(player.position.clone(),18,5.5,0x6fe0ff,2.1);
+ spawnBurst(player.position.clone().setY(1.7),0xdafaff,75,9);
+ debris(player.position.clone(),28,0x9fefff,7);
+ banner('서리 용의 강림');toast('서리 용의 강림!');
 }
 function updateFrostDragon(dt){
  const d=frostDragon;if(!d)return;d.age+=dt;d.life-=dt;d.trail-=dt;
- d.g.position.addScaledVector(d.dir,d.speed*dt);d.g.position.y=2.15+Math.sin(d.age*9)*.22;
- const flap=Math.sin(d.age*17)*.48;d.g.userData.wingL.rotation.z=flap;d.g.userData.wingR.rotation.z=-flap;
- d.g.rotation.z=Math.sin(d.age*5)*.045;
- if(d.trail<=0){d.trail=.055;spawnBurst(d.g.position.clone().add(new THREE.Vector3(0,-.25,1.05)),0x8deaff,3,1.6);part(d.g.position.clone().add(new THREE.Vector3(0,-.4,1.1)),new THREE.Vector3(-d.dir.x*2,.2,-d.dir.z*2),0xe4fbff,.38,.07)}
- targets.forEach(t=>{if(!t.userData.alive||d.hit.has(t))return;const dist=t.position.clone().add(new THREE.Vector3(0,1,0)).distanceTo(d.g.position);if(dist<1.75){d.hit.add(t);hitBot(t,78,d.g.position.clone().addScaledVector(d.dir,-1),2.4,.65,.8);spawnBurst(t.position.clone().setY(1.25),0xcaf7ff,30,6);ring(t.position.clone().setY(.08),0x6fe0ff,.25,3.2,.28,true);shake=Math.max(shake,.45)}});
- if(d.life<=0||Math.abs(d.g.position.x)>42||Math.abs(d.g.position.z)>42){
-  const impact=d.g.position.clone();targets.forEach(t=>{if(t.userData.alive&&!d.hit.has(t)&&t.position.distanceTo(impact)<3.6){d.hit.add(t);hitBot(t,32,impact,1.4,.25,.55)}});
-  spawnBurst(impact,0x9fefff,62,9);spikes(impact,12,3.8,0x6fe0ff,1.5);ring(impact.clone().setY(.06),0xdafaff,.35,5.5,.42,true);debris(impact,18,0x9fefff,4);shake=Math.max(shake,.9);sfx(105,.42,'triangle',.2,.5);
-  scene.remove(d.g);d.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});frostDragon=null;
+ const previous=d.g.position.clone();d.g.position.addScaledVector(d.dir,d.speed*dt);
+ d.g.position.y=2.5+Math.sin(d.age*8)*.28;
+ d.wings.forEach(({pivot,side})=>{pivot.rotation.z=side*Math.sin(d.age*15)*.42;pivot.rotation.x=Math.sin(d.age*15)*.08});
+ d.g.rotation.z=Math.sin(d.age*4)*.035;
+ if(d.trail<=0){
+  d.trail=.035;
+  const tail=d.g.position.clone().addScaledVector(d.dir,-5.2);
+  spawnBurst(tail,0x8deaff,5,2.5);
+  part(tail,new THREE.Vector3(-d.dir.x*2,.35,-d.dir.z*2),0xe4fbff,.55,.12);
+  trail(d.g.position.clone().addScaledVector(d.dir,-1),tail,0x75dfff);
+ }
+ // 머리와 몸통이 닿는 판정 + 날개 폭을 반영한 넓은 충돌 범위
+ targets.forEach(t=>{
+  if(!t.userData.alive||d.hit.has(t))return;
+  const tp=t.position.clone().add(new THREE.Vector3(0,1,0));
+  const along=tp.clone().sub(d.g.position).dot(d.dir);
+  const nearest=d.g.position.clone().addScaledVector(d.dir,THREE.MathUtils.clamp(along,-3.8,3.8));
+  if(tp.distanceTo(nearest)<2.35){
+   d.hit.add(t);hitBot(t,82,d.g.position.clone().addScaledVector(d.dir,-1),2.8,.72,1);
+   spawnBurst(t.position.clone().setY(1.25),0xcaf7ff,42,8);
+   ring(t.position.clone().setY(.08),0x6fe0ff,.25,4.2,.34,true);
+   spikes(t.position.clone(),7,2.2,0x9fefff,1.1);
+   shake=Math.max(shake,1.05);fovP=Math.max(fovP,8);hitstop=Math.max(hitstop,.1);
+  }
+ });
+ if(d.life<=0||Math.abs(d.g.position.x)>43||Math.abs(d.g.position.z)>43){
+  const impact=d.g.position.clone();
+  targets.forEach(t=>{if(t.userData.alive&&!d.hit.has(t)&&t.position.distanceTo(impact)<4.2){d.hit.add(t);hitBot(t,38,impact,1.8,.3,.65)}});
+  spawnBurst(impact,0xcaf7ff,95,13);spikes(impact,20,5.2,0x6fe0ff,2.2);
+  ring(impact.clone().setY(.06),0xdafaff,.25,9,.72,true);
+  ring(impact.clone().setY(.06),0x65dfff,.45,6,.55,true);
+  debris(impact,38,0x9fefff,8);cracks(impact,9,0xcaf7ff);
+  shake=Math.max(shake,2);fovP=Math.max(fovP,15);flash('#e8fbff');sfx(68,.72,'sawtooth',.28,.35);
+  scene.remove(d.g);d.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});
+  frostDragon=null;
  }
 }
 function hitBot(t,n,from,kb,stun,slow){sfx(160,.12,'square',.14,.4);damage(t,n);if(!t.userData.alive)return;const u=t.userData,dv=t.position.clone().sub(from).setY(0).normalize();u.kb=(u.kb||new THREE.Vector3()).copy(dv).multiplyScalar(kb||0);u.stun=Math.max(u.stun||0,stun||0);u.slow=Math.max(u.slow||0,slow||0);hitstop=Math.max(hitstop,.05)}
