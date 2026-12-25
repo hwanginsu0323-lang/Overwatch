@@ -255,7 +255,7 @@ function makeViewModel(type){
  if(type==='frog'){
   const skin=M(0x398b55,.02,.58,0x173d25,.2),belly=M(0xc3d98a,.0,.68),lime=M(0x9bdf45,.08,.42,0x315b12,.7);
   const makeFrogHand=(x,side)=>{
-   const g=new THREE.Group();g.position.set(x*.92,-.40,-.98);g.scale.setScalar(1.18);V.add(g);
+   const g=new THREE.Group();g.position.set(x*.92,-.62,-.98);g.scale.setScalar(1.18);V.add(g);
    // Smooth, compact forearm with a soft transition into the palm
    const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.145,.43,7,14),skin);
    arm.rotation.z=side*-.13;arm.position.set(0,-.005,0);g.add(arm);
