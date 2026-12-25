@@ -310,20 +310,22 @@ function updateViewModel(dt){
   if(fr){
    const sign=combo===2?-1:1;
    if(combo===1){
-    // 오른손 검: 팔꿈치와 어깨를 함께 쓰는 대각선 베기
-    B.ry+=-.28*wind+.72*cut-.12*follow;B.rx+=.12*wind-.34*cut-.08*follow;B.rz+=.12*wind-.2*cut;
-    B.px+=.045*wind-.07*cut;B.py-=.025*wind;B.pz-=.045*cut;
-    Dg.ry+=.16*cut;Dg.rx-=.08*cut;Dg.rz-=.12*cut;
+    // 오른손 검: 팔 전체를 오른쪽 뒤로 당겼다가 화면 중앙을 가로질러 베기
+    B.ry+=-.52*wind+1.02*cut-.22*follow;B.rx+=.2*wind-.52*cut-.12*follow;B.rz+=.2*wind-.34*cut;
+    B.px+=.2*wind-.34*cut+.1*follow;B.py+=.09*wind+.1*cut-.06*follow;B.pz+=.08*wind-.2*cut+.08*follow;
+    Dg.ry+=.24*cut;Dg.rx-=.14*cut;Dg.rz-=.2*cut;Dg.px-=.045*cut;
    }else if(combo===2){
-    // 왼손 검이 반대 방향으로 이어서 베고 오른손은 균형을 잡는다
-    Dg.ry+=.28*wind-.72*cut+.12*follow;Dg.rx+=.12*wind-.34*cut-.08*follow;Dg.rz-=.12*wind-.2*cut;
-    Dg.px-=.045*wind-.07*cut;Dg.py-=.025*wind;Dg.pz-=.045*cut;
-    B.ry-=.16*cut;B.rx-=.08*cut;B.rz+=.12*cut;
+    // 왼손 검: 반대편에서 크게 끌어와 오른쪽으로 가로베기
+    Dg.ry+=.52*wind-1.02*cut+.22*follow;Dg.rx+=.2*wind-.52*cut-.12*follow;Dg.rz-=.2*wind-.34*cut;
+    Dg.px-=.2*wind-.34*cut+.1*follow;Dg.py+=.09*wind+.1*cut-.06*follow;Dg.pz+=.08*wind-.2*cut+.08*follow;
+    B.ry-=.24*cut;B.rx-=.14*cut;B.rz+=.2*cut;B.px+=.045*cut;
    }else{
-    // 양손을 모아 크게 내리치는 마무리
-    B.rx+=-.48*wind+.88*cut-.16*follow;B.ry+=-.18*wind+.2*cut;B.rz+=.16*wind-.12*cut;
-    Dg.rx+=-.48*wind+.88*cut-.16*follow;Dg.ry+=.18*wind-.2*cut;Dg.rz-=.16*wind-.12*cut;
-    B.py+=.045*cut;Dg.py+=.045*cut;
+    // 마무리: 두 팔을 위로 모았다가 검 두 자루를 함께 전방 아래로 내리침
+    B.rx+=-.72*wind+1.28*cut-.28*follow;B.ry+=-.28*wind+.34*cut;B.rz+=.24*wind-.2*cut;
+    Dg.rx+=-.72*wind+1.28*cut-.28*follow;Dg.ry+=.28*wind-.34*cut;Dg.rz-=.24*wind-.2*cut;
+    B.px+=.1*wind-.08*cut;Dg.px-=.1*wind-.08*cut;
+    B.py+=.18*wind-.12*cut;Dg.py+=.18*wind-.12*cut;
+    B.pz+=.06*wind-.24*cut;Dg.pz+=.06*wind-.24*cut;
    }
    rx-=.055*cut;ry+=sign*.035*cut;vz-=.055*cut;
   }else if(combo<3){
