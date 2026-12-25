@@ -385,29 +385,26 @@ function updateViewModel(dt){
   G.py+=.14*wind-.13*cut;G.pz+=.12*wind-.28*cut;G.px-=.02*wind;
   rx+=-.14*wind+.22*cut-.06*follow;vz-=.09*cut;
  }else{
-  // 1타는 오른쪽 바깥에서 왼쪽 안쪽으로 크게 끌어 베고,
-  // 2타는 반대편으로 몸을 감았다가 오른쪽 안쪽으로 되받아 벤다.
+  // 팔·손·검을 bladeArmG 그룹으로 크게 함께 베도록 한다.
   if(phase===1){
-   G.ry+=-.28*wind+.22*cut-.08*follow;
-   G.rx+=.18*wind-.48*cut-.1*follow;
-   G.rz+=-.34*wind+1.52*cut-.2*follow;
-   G.px+=.3*wind-.88*cut+.22*follow;
-   G.py+=.16*wind-.12*cut;G.pz+=.12*wind-.42*cut+.18*follow;
-   rx+=-.08*wind+.18*cut;ry+=.12*cut;vz-=.13*cut;
+   G.ry+=-.42*wind+.34*cut-.12*follow;
+   G.rx+=.28*wind-.74*cut-.16*follow;
+   G.rz+=-.58*wind+2.08*cut-.3*follow;
+   G.px+=.48*wind-1.16*cut+.3*follow;
+   G.py+=.22*wind-.18*cut;G.pz+=.2*wind-.58*cut+.24*follow;
+   rx+=-.12*wind+.26*cut-.06*follow;ry+=.2*cut;vz-=.18*cut;
   }else{
-   G.ry+=.34*wind-.28*cut+.1*follow;
-   G.rx+=.2*wind-.46*cut-.1*follow;
-   G.rz+=.42*wind-1.62*cut+.22*follow;
-   G.px+=-.7*wind+1.02*cut-.22*follow;
-   G.py+=.15*wind-.11*cut;G.pz+=.14*wind-.46*cut+.2*follow;
-   rx+=.08*wind-.2*cut;ry-=.15*cut;vz-=.14*cut;
+   G.ry+=.5*wind-.4*cut+.14*follow;
+   G.rx+=.32*wind-.72*cut-.16*follow;
+   G.rz+=.72*wind-2.22*cut+.32*follow;
+   G.px+=-.96*wind+1.34*cut-.3*follow;
+   G.py+=.22*wind-.17*cut;G.pz+=.22*wind-.62*cut+.25*follow;
+   rx+=.13*wind-.28*cut+.06*follow;ry-=.22*cut;vz-=.19*cut;
   }
  }
- // 반대 손과 시점도 베는 방향으로 따라가 칼끝의 무게를 살린다.
- Dg.ry+=sign*.26*cut-sign*.08*follow;
- Dg.rx+=.14*cut-.06*follow;
- Dg.px-=sign*.07*cut;
- ry+=sign*.12*cut;
+ // 반대 팔도 자세를 잡고 시점이 상체 회전을 따라간다.
+ Dg.ry+=sign*.34*cut-sign*.1*follow;Dg.rx+=.18*cut-.07*follow;Dg.px-=sign*.1*cut;
+ ry+=sign*.16*cut;
 }else if(p<1&&!ultTime){const wind=1-smooth01(0,.24,p),release=smooth01(.1,.4,p)*(1-smooth01(.55,.9,p));G.rz+=.16*wind-.22*release;G.rx+=.08*wind-.18*release;G.pz-=.05*release}
 if(shieldTime>0){G.rx=-.18;G.ry=-.18;G.rz=-1.05;G.px=.34;G.py=-.19;G.pz=-.92}
 if(castT>0&&castK==='u'&&genjiDrawT<=0)G.rz-=.12;
