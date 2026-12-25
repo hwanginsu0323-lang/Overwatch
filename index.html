@@ -310,14 +310,20 @@ function updateViewModel(dt){
   if(fr){
    const sign=combo===2?-1:1;
    if(combo===1){
-    B.rz+=.34*wind-1.42*cut+.24*follow;B.rx+=.14*wind-.58*cut-.12*follow;B.ry+=-.18*wind+.34*cut;B.px+=.09*wind-.16*cut+.035*follow;B.py-=.035*wind;B.pz-=.08*cut;
-    Dg.rz-=.18*wind+.28*cut;Dg.rx-=.12*cut;Dg.px-=.035*cut;
+    // 오른손 검: 팔꿈치와 어깨를 함께 쓰는 대각선 베기
+    B.ry+=-.28*wind+.72*cut-.12*follow;B.rx+=.12*wind-.34*cut-.08*follow;B.rz+=.12*wind-.2*cut;
+    B.px+=.045*wind-.07*cut;B.py-=.025*wind;B.pz-=.045*cut;
+    Dg.ry+=.16*cut;Dg.rx-=.08*cut;Dg.rz-=.12*cut;
    }else if(combo===2){
-    Dg.rz-=.34*wind+1.42*cut-.24*follow;Dg.rx+=.14*wind-.58*cut-.12*follow;Dg.ry+=.18*wind-.34*cut;Dg.px-=.09*wind-.16*cut+.035*follow;Dg.py-=.035*wind;Dg.pz-=.08*cut;
-    B.rz+=.18*wind+.28*cut;B.rx-=.12*cut;B.px+=.035*cut;
+    // 왼손 검이 반대 방향으로 이어서 베고 오른손은 균형을 잡는다
+    Dg.ry+=.28*wind-.72*cut+.12*follow;Dg.rx+=.12*wind-.34*cut-.08*follow;Dg.rz-=.12*wind-.2*cut;
+    Dg.px-=.045*wind-.07*cut;Dg.py-=.025*wind;Dg.pz-=.045*cut;
+    B.ry-=.16*cut;B.rx-=.08*cut;B.rz+=.12*cut;
    }else{
-    B.rz+=.48*wind-1.12*cut+.18*follow;B.rx+=.35*wind-.72*cut;B.ry-=.24*wind;B.px-=.11*wind;B.py+=.07*cut;
-    Dg.rz-=.48*wind-1.12*cut+.18*follow;Dg.rx+=.35*wind-.72*cut;Dg.ry+=.24*wind;Dg.px+=.11*wind;Dg.py+=.07*cut;
+    // 양손을 모아 크게 내리치는 마무리
+    B.rx+=-.48*wind+.88*cut-.16*follow;B.ry+=-.18*wind+.2*cut;B.rz+=.16*wind-.12*cut;
+    Dg.rx+=-.48*wind+.88*cut-.16*follow;Dg.ry+=.18*wind-.2*cut;Dg.rz-=.16*wind-.12*cut;
+    B.py+=.045*cut;Dg.py+=.045*cut;
    }
    rx-=.055*cut;ry+=sign*.035*cut;vz-=.055*cut;
   }else if(combo<3){
