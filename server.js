@@ -161,7 +161,7 @@ wss.on('connection', ws => {
       const c={
         attack:{damage:hero==='volt'?14:hero==='genji'?(m.ultActive?(m.comboPhase===3?60:44):26):hero==='titan'?(m.comboPhase===3?55:32):m.comboPhase===3?45:30,cd:{novar:550,frost:340,titan:450,genji:m.ultActive?400:420,volt:220}[hero]||400},
         skill1:{damage:hero==='eclipse'?36:hero==='genji'?65:hero==='frost'?40:hero==='titan'?45:hero==='novar'?28:0,cd:{eclipse:8000,frost:5500,titan:7500,genji:8000,volt:6000,novar:8500}[hero]||6000},
-        skill2:{damage:0,cd:{frost:8000,titan:8000,genji:8500,volt:9000}[hero]||8000},
+        skill2:{damage:0,cd:{eclipse:10000,frost:8000,titan:8000,genji:8500,volt:9000}[hero]||8000},
         skill3:{damage:hero==='eclipse'?20:hero==='genji'?58:hero==='frost'?48:hero==='titan'?35:hero==='volt'?40:0,cd:{eclipse:7500,novar:12000,frost:7000,titan:7000,genji:7500,volt:8000}[hero]||7000},
         ult:{damage:hero==='eclipse'?54:hero==='novar'?65:hero==='frost'?65:hero==='titan'?78:hero==='volt'?95:0,cd:{novar:18000,frost:18000,titan:20000,genji:18000,volt:18000}[hero]||18000}
       }[m.action];
@@ -289,6 +289,8 @@ wss.on('connection', ws => {
       }
       if(m.action==='skill1'&&hero==='eclipse'){
         const start={x:pos.x,z:pos.z},end={x:clamp(pos.x+dir.x*10,-38,38),z:clamp(pos.z+dir.z*10,-38,38)};
+        p.position.x=end.x;p.position.z=end.z;recordPosition(p,now);
+        broadcast(room,{type:'state',playerId:p.id,team:p.team,position:p.position,yaw,hero:p.hero,hp:p.hp,ult:p.ult,alive:p.alive});
         broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:start,yaw,direction:dir});
         let totalDamage=0,killedAny=false;
         for(const target of room.players){
