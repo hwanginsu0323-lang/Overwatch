@@ -687,7 +687,13 @@ function updateViewModel(dt){
   }
  }
  if(chosen==='volt'&&weapon){const charge=voltChargeActive?THREE.MathUtils.clamp((1.15-voltChargeT)/1.15,0,1):0;weapon.position.set(.48-.17*charge,-.02+.2*charge,-.94+.12*charge);weapon.rotation.set(-.58*charge,0,-.2*charge);}
-  if(castT>0){const c=castT;if(castK==='dash'){if(fr){B.rx+=c*.6;Dg.rx+=c*.6}else Hm.rx+=c*.7}if(castK==='u'){if(fr){B.rx-=c*1.1;Dg.rx-=c*1.1}else Hm.rx+=c*.9}if(castK==='titanUlt'){const phase=1-THREE.MathUtils.clamp(c/1.05,0,1),prep=1-smooth01(0,.34,phase),hold=smooth01(.27,.4,phase)*(1-smooth01(.58,.8,phase)),slam=smooth01(.68,.98,phase);/* 낮게 웅크리며 해머를 어깨 뒤로 당긴 뒤, 잠깐 버티고 전신으로 내리친다. */Hm.rx+=-1.62*prep+.12*hold+2.95*slam;Hm.ry+=-.12*prep+.08*slam;Hm.rz+=.42*prep-.18*slam;Hm.px-=.28*prep;Hm.py-=.34*prep-.1*hold;Hm.pz-=.42*prep+.18*hold;rx+=.24*prep-.3*slam;ry-=.08*prep;rz+=.035*prep;vz-=.1*prep;fovP=Math.max(fovP,4.2*prep)}if(castK==='throw'){Hm.rx-=c*1.1;Hm.pz-=c*.25}}
+  if(castT>0){const c=castT;if(castK==='eclipseUlt'){
+  const q=1-THREE.MathUtils.clamp(c/1.48,0,1),raise=smooth01(0,.22,q),hold=1-smooth01(.68,.96,q);
+  // 검을 어깨 뒤로 높이 들어 올리고, 상체를 낮춰 순간이동 직전의 결전 자세를 유지한다.
+  Hm.rx+=-.95*raise-.22*hold;Hm.ry+=-.38*raise;Hm.rz+=1.05*raise;
+  Hm.px+=.22*raise;Hm.py+=.22*raise;Hm.pz+=.18*raise;
+  rx-=.12*raise;ry+=.08*raise;rz-=.04*raise;fovP=Math.max(fovP,2.8*hold);
+ }if(castK==='dash'){if(fr){B.rx+=c*.6;Dg.rx+=c*.6}else Hm.rx+=c*.7}if(castK==='u'){if(fr){B.rx-=c*1.1;Dg.rx-=c*1.1}else Hm.rx+=c*.9}if(castK==='titanUlt'){const phase=1-THREE.MathUtils.clamp(c/1.05,0,1),prep=1-smooth01(0,.34,phase),hold=smooth01(.27,.4,phase)*(1-smooth01(.58,.8,phase)),slam=smooth01(.68,.98,phase);/* 낮게 웅크리며 해머를 어깨 뒤로 당긴 뒤, 잠깐 버티고 전신으로 내리친다. */Hm.rx+=-1.62*prep+.12*hold+2.95*slam;Hm.ry+=-.12*prep+.08*slam;Hm.rz+=.42*prep-.18*slam;Hm.px-=.28*prep;Hm.py-=.34*prep-.1*hold;Hm.pz-=.42*prep+.18*hold;rx+=.24*prep-.3*slam;ry-=.08*prep;rz+=.035*prep;vz-=.1*prep;fovP=Math.max(fovP,4.2*prep)}if(castK==='throw'){Hm.rx-=c*1.1;Hm.pz-=c*.25}}
  if(shieldTime>0){if(fr){B.rx=-.3;B.rz=.95;B.px=.3;Dg.rx=-.3;Dg.rz=-.95;Dg.px=-.28}else if(!gj){Hm.rx=-.2;Hm.rz=-1.25;Hm.px=.2;Hm.py=-.15;Hm.pz=-.9}}
  const k=p<1?26:14;
  if(bladeG){if(gj){const flurryBlade=castK==='genjiFlurry'&&castT>0;bladeG.visible=ultTime>0||shieldTime>0||flurryBlade;if(shurikenG)shurikenG.visible=ultTime<=0&&shieldTime<=0&&!flurryBlade;const draw=ease(1-Math.min(1,genjiDrawT/.82));const G={rx:0,ry:Math.sin(t*1.8)*.035,rz:Math.sin(t*1.8)*.018,px:.47,py:-.12,pz:-.76};if(castK==='genjiFlurry'&&castT>0){
@@ -1676,7 +1682,13 @@ function eclipseUlt(){
  const origin=player.position.clone(),startYaw=yaw;
  const marked=targets.filter(t=>t.userData.alive&&t.position.distanceTo(origin)<24)
   .sort((a,b)=>a.position.distanceTo(origin)-b.position.distanceTo(origin)).slice(0,5);
- iframe=4.2;banner('차원 연속 참격');slowT=.5;flash('#16051f');shake=.7;fovP=10;
+ iframe=4.2;banner('차원 연속 참격');slowT=1.05;flash('#16051f');shake=.45;fovP=7;
+ // 1초간 시간을 멈추고 화면을 어둡게 만든 뒤, 검을 치켜드는 준비 자세를 보여준다.
+ castK='eclipseUlt';castT=1.48;
+ const darkMat=new THREE.MeshBasicMaterial({color:0x05020b,transparent:true,opacity:.34,depthWrite:false});
+ const darkScreen=new THREE.Mesh(new THREE.PlaneGeometry(2.4,2.4),darkMat);
+ darkScreen.position.set(0,0,-.58);camera.add(darkScreen);
+ fx.push({mesh:darkScreen,vel:new THREE.Vector3(),life:1.48,max:1.48,update:q=>{q.mesh.material.opacity=.34*Math.min(1,q.life/.35);if(q.life<=.36&&q.mesh.parent)q.mesh.parent.remove(q.mesh);}});
  sfx(58,.8,'sawtooth',.18,3);
  const makeRift=(pos)=>{
   // 궁극기 전용 포털과 잔상: 다른 스킬 내부 함수에 의존하지 않도록 독립 생성
@@ -1718,7 +1730,7 @@ function eclipseUlt(){
  });
  const veil=new THREE.Mesh(new THREE.SphereGeometry(10,20,16),new THREE.MeshBasicMaterial({color:0x10051a,transparent:true,opacity:.22,side:THREE.BackSide,depthWrite:false}));
  veil.position.copy(origin).add(new THREE.Vector3(0,2,0));scene.add(veil);
- fx.push({mesh:veil,vel:new THREE.Vector3(),life:1.7,max:1.7,update:f=>{f.mesh.material.opacity=.22*f.life/f.max;}});
+ fx.push({mesh:veil,vel:new THREE.Vector3(),life:1.48,max:1.48,update:f=>{f.mesh.material.opacity=.3*f.life/f.max;}});
  spawnBurst(origin.clone().add(new THREE.Vector3(0,1,0)),0x9b65ff,24,4);
  toast(marked.length?'차원 표식 · 연속 순간이동':'차원 연속 참격');
  const sequence=marked.length?marked:[null];
@@ -1759,7 +1771,8 @@ function eclipseUlt(){
   step++;sfx(260+step*55,.13,'sawtooth',.13,1.8);
   setTimeout(strikeNext,marked.length?235:250);
  };
- setTimeout(strikeNext,380);
+ // 정지 연출 1초 + 검을 들어 올리는 준비 모션 0.45초 후 첫 순간이동 참격
+ setTimeout(strikeNext,1480);
 }
 function updateEclipse(dt){
  eclipseMark=Math.max(0,eclipseMark-dt);
