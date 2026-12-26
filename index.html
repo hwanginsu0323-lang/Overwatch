@@ -1652,23 +1652,62 @@ function bladeVault(){
  flash('#ff527b');shake=.65;toast('반월 후퇴!');sfx(320,.2,'triangle',.1,2);
 }
 function eclipseUlt(){
- if(eclipseUltBusy)return;eclipseUltBusy=true;
- const P0=player.position.clone(),dir0=forward().setY(0).normalize();
- const enemies=targets.filter(t=>t.userData.alive&&t.position.distanceTo(P0)<28).sort((a,b)=>a.position.distanceTo(P0)-b.position.distanceTo(P0)).slice(0,6);
- iframe=3.8;banner('무한 참격');slowT=.25;flash('#ffb8c7');sfx(70,.8,'sawtooth',.25,5);
- const seq=enemies.length?enemies:[null,null,null];let i=0;
- const step=()=>{if(!running||chosen!=='eclipse'){eclipseUltBusy=false;return}if(i>=seq.length){finish();return}
-  const t=seq[i];let C;
-  if(t&&t.userData.alive){C=t.position.clone();const d=P0.clone().sub(C).setY(0).normalize();player.position.set(C.x+d.x*2.2,0,C.z+d.z*2.2);yaw=Math.atan2(-(C.x-player.position.x),-(C.z-player.position.z));t.userData.stun=Math.max(t.userData.stun||0,1.2);t.userData.eclipseUltDamage=(t.userData.eclipseUltDamage||0)+20;}
-  else{C=P0.clone().addScaledVector(dir0,5+i*5);player.position.copy(C).addScaledVector(dir0,-2);}
-  for(let k=0;k<7;k++){const slash=new THREE.Mesh(new THREE.PlaneGeometry(6.5-k*.48,.09+k*.012),new THREE.MeshBasicMaterial({color:k===3?0xffffff:k%2?0xff9bb1:0xff174f,transparent:true,opacity:.98-k*.055,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));slash.position.copy(C).add(new THREE.Vector3((Math.random()-.5)*1.4, .65+k*.19, (Math.random()-.5)*.7));slash.rotation.y=yaw+(k-3)*.23;slash.rotation.z=(k-3)*.13;scene.add(slash);fx.push({mesh:slash,vel:new THREE.Vector3(),life:.34,max:.34,expand:true,grow:1.8})}
-  const burstRing=new THREE.Mesh(new THREE.TorusGeometry(.7,.09,8,48),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,emissive:0xff174f,emissiveIntensity:2.5,side:THREE.DoubleSide,depthWrite:false}));burstRing.position.copy(C).setY(1.2);scene.add(burstRing);fx.push({mesh:burstRing,vel:new THREE.Vector3(),life:.32,max:.32,expand:true,grow:7});
-  spawnBurst(C.clone().setY(1.2),0xff3355,32,8);flash('#ff7898');shake=1.05;sfx(900+i*60,.06,'square',.1,.3);
-  if(t&&t.userData.alive){hitBot(t,22,C,1.3,.5,0);addUlt(1)}
-  i++;setTimeout(step,170);
- };
- setTimeout(step,350);
- function finish(){eclipseUltBusy=false;flash('#ffffff');slowT=.45;hitstop=.16;shake=2.2;fovP=20;skillCd=[0,0,0];const center=player.position.clone().setY(1.15);for(let k=0;k<4;k++){const r=new THREE.Mesh(new THREE.TorusGeometry(.8+k*.45,.075,8,64),new THREE.MeshBasicMaterial({color:k%2?0xffffff:0xff174f,transparent:true,opacity:.95,emissive:0xff174f,emissiveIntensity:2,side:THREE.DoubleSide,depthWrite:false}));r.position.copy(center);r.rotation.x=Math.PI/2;scene.add(r);fx.push({mesh:r,vel:new THREE.Vector3(),life:.55,max:.55,expand:true,grow:4.5})}spawnBurst(center,0xff3355,75,12);enemies.forEach(t=>{if(!t.userData.alive)return;hitBot(t,38,player.position,2,1,.1);if(t.userData.alive)t.userData.vy=5;spawnBurst(t.position.clone().setY(1.2),0xff3355,42,10);ring(t.position.clone().setY(1.1),0xffffff,.3,8,.5,true)});sfx(60,.7,'sawtooth',.35,.3)}
+ if(eclipseUltBusy||!running||chosen!=='eclipse')return;
+ eclipseUltBusy=true;
+ const origin=player.position.clone(),dir=forward().setY(0).normalize();
+ const enemies=targets.filter(t=>t.userData.alive&&t.position.distanceTo(origin)<22).sort((a,b)=>a.position.distanceTo(origin)-b.position.distanceTo(origin)).slice(0,8);
+ iframe=3.8;banner('시간 정지');slowT=.35;flash('#d9c9ff');shake=.45;sfx(62,.9,'sawtooth',.2,4);
+ // 시간 정지의 중심을 알리는 검붉은 구체와 파동
+ const core=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),new THREE.MeshBasicMaterial({color:0x100817,transparent:true,opacity:.48,side:THREE.DoubleSide,depthWrite:false}));
+ core.position.copy(origin).add(new THREE.Vector3(0,1.3,0));core.scale.set(.2,.2,.2);scene.add(core);
+ fx.push({mesh:core,vel:new THREE.Vector3(),life:1.55,max:1.55,expand:true,grow:15});
+ for(let k=0;k<4;k++){
+  const r=new THREE.Mesh(new THREE.TorusGeometry(1+k*.35,.035,8,64),new THREE.MeshBasicMaterial({color:k%2?0xff315e:0xc7b5ff,transparent:true,opacity:.9,emissive:0x7b245f,emissiveIntensity:2,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  r.position.copy(core.position);r.rotation.set(Math.PI/2,(k-1.5)*.16,0);scene.add(r);fx.push({mesh:r,vel:new THREE.Vector3(),life:1.45,max:1.45,expand:true,grow:12});
+ }
+ // 정지된 적 주변에 시간 파편을 고정해 둔다.
+ const frozen=[];
+ enemies.forEach((t,index)=>{
+  if(!t.userData.alive)return;
+  t.userData.stun=Math.max(t.userData.stun||0,2.35);
+  const p=t.position.clone().add(new THREE.Vector3(0,1.2,0));
+  const ringMesh=new THREE.Mesh(new THREE.TorusGeometry(.72,.035,8,40),new THREE.MeshBasicMaterial({color:0xd9c7ff,transparent:true,opacity:.95,emissive:0x9d5cff,emissiveIntensity:2,side:THREE.DoubleSide,depthWrite:false}));
+  ringMesh.position.copy(p);ringMesh.rotation.x=Math.PI/2;scene.add(ringMesh);
+  fx.push({mesh:ringMesh,vel:new THREE.Vector3(),life:1.8,max:1.8,expand:true,grow:1.9});
+  for(let k=0;k<5;k++){
+   const shard=new THREE.Mesh(new THREE.OctahedronGeometry(.12+Math.random()*.1),new THREE.MeshBasicMaterial({color:k%2?0xff416b:0xd9c7ff,transparent:true,opacity:.9,emissive:0x6e235c,emissiveIntensity:1.5}));
+   const a=k/5*Math.PI*2;shard.position.copy(p).add(new THREE.Vector3(Math.cos(a)*(.85+Math.random()*.25),Math.sin(a*2)*.5,Math.sin(a)*(.85+Math.random()*.25)));
+   shard.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);scene.add(shard);
+   fx.push({mesh:shard,vel:new THREE.Vector3(),life:1.8,max:1.8,expand:true,grow:1.4});
+  }
+  frozen.push({target:t,position:p,index});
+ });
+ spawnBurst(core.position,0x9d6bff,38,5);flash('#bba5ff');
+ toast('시간 정지 · 공간 고정');
+ // 잠시 정적을 준 뒤 모든 표식에 동시 참격을 발동
+ setTimeout(()=>{
+  if(!running||chosen!=='eclipse'){eclipseUltBusy=false;return}
+  frozen.forEach(({target:t,position:p,index})=>{
+   if(!t.userData.alive)return;
+   const slashGroup=new THREE.Group();
+   for(let k=0;k<5;k++){
+    const blade=new THREE.Mesh(new THREE.PlaneGeometry(3.8-k*.42,.07+k*.018),new THREE.MeshBasicMaterial({color:k===2?0xffffff:k%2?0xff9db8:0xff174f,transparent:true,opacity:.98-k*.08,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+    blade.position.set((k-2)*.08,(k-2)*.16,0);blade.rotation.z=(k-2)*.13;slashGroup.add(blade);
+   }
+   slashGroup.position.copy(p);slashGroup.rotation.y=Math.atan2(-(p.x-origin.x),-(p.z-origin.z));scene.add(slashGroup);
+   fx.push({mesh:slashGroup,vel:new THREE.Vector3(),life:.48,max:.48,expand:true,grow:1.5});
+   spawnBurst(p,0xff315e,24,5);spawnBurst(p,0xe5d9ff,12,3);
+   hitBot(t,48,p,1.5,.45,.1);addUlt(2);
+  });
+  // 시간이 다시 흐르는 순간 중심에서 충격파가 퍼진다.
+  const release=player.position.clone().setY(.08);
+  for(let k=0;k<5;k++){
+   const r=new THREE.Mesh(new THREE.TorusGeometry(.7+k*.42,.055,8,64),new THREE.MeshBasicMaterial({color:k%2?0xffffff:0xff315e,transparent:true,opacity:.98,emissive:0xff174f,emissiveIntensity:2.4,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+   r.position.copy(release).setY(.12+k*.035);r.rotation.x=Math.PI/2;scene.add(r);fx.push({mesh:r,vel:new THREE.Vector3(),life:.65,max:.65,expand:true,grow:6});
+  }
+  flash('#ffffff');slowT=.42;hitstop=.12;shake=1.65;fovP=14;spawnBurst(release.clone().setY(1),0xff315e,58,10);
+  sfx(75,.65,'sawtooth',.3,.35);eclipseUltBusy=false;
+ },1450);
 }
 function updateEclipse(dt){
  eclipseMark=Math.max(0,eclipseMark-dt);
