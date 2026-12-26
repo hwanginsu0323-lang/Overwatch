@@ -1011,7 +1011,7 @@ function removeRemotePlayer(id){const r=remotePlayers.get(id);if(r){scene.remove
 function clearRemotePlayers(){for(const id of remotePlayers.keys())removeRemotePlayer(id)}
 function showRemoteEvent(m){
  const r=remotePlayers.get(m.playerId);if(!r||!r.group.visible)return;
- const colors={novar:0xa66bff,frost:0x70e5ff,genji:0x5bff9a,volt:0x36dfff,titan:0xffa34d,frog:0xbaff62},color=colors[m.hero]||0xffffff;
+ const colors={novar:0xa66bff,frost:0x70e5ff,genji:0x5bff9a,volt:0x36dfff,titan:0xffa34d,frog:0xbaff62,drake:0x20cfff,eclipse:0xff315e},color=colors[m.hero]||0xffffff;
  const g=new THREE.Group();g.position.set(Number.isFinite(m.position?.x)?m.position.x:r.group.position.x,0,Number.isFinite(m.position?.z)?m.position.z:r.group.position.z);g.rotation.y=Number.isFinite(m.yaw)?m.yaw:(r.data.yaw||0);scene.add(g);
  const mat=(c=color,op=.9)=>{const m=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});m.userData.baseOpacity=op;return m};
  const ring=(rad,tube,y,op=.9,c=color)=>{const o=new THREE.Mesh(new THREE.TorusGeometry(rad,tube,8,36),mat(c,op));o.rotation.x=Math.PI/2;o.position.set(0,y,0);g.add(o);return o};
@@ -1021,7 +1021,8 @@ function showRemoteEvent(m){
  const rangeFx=(len,c=color,width=.12)=>{beam(-len/2,len,width,.28,c,1.05);for(let d=3;d<len;d+=3){const mark=ring(.42,.035,1.05,.5,c);mark.position.z=-d;}const end=ring(.72,.075,.08,.9,c);end.position.z=-len;burst(0,1.05,-len,.2,.7,c)};
  const action=m.action,hero=m.hero;
  if(action==='attack'){
-  if(hero==='volt'){rangeFx(34,0x65e6ff,.13);beam(-17,34,.17,.9,0x65e6ff,1.45);for(let i=0;i<3;i++)slash(-2.4-i*.65,.65+i*.18,.8,0xeaffff)}
+  if(hero==='drake'){rangeFx(23,0x20cfff,.24);beam(-11.5,23,.42,.68,0x20cfff,1.3);for(let i=0;i<8;i++)burst((Math.random()-.5)*.7,.6+Math.random()*1.1,-Math.random()*22,.12,.85,0x9cf7ff)}
+  else if(hero==='volt'){rangeFx(34,0x65e6ff,.13);beam(-17,34,.17,.9,0x65e6ff,1.45);for(let i=0;i<3;i++)slash(-2.4-i*.65,.65+i*.18,.8,0xeaffff)}
   else if(hero==='genji'){burst(0,1.35,-.85,.22,.95,0xbaffd5);ring(.38,.045,1.35,.85,0x58f29a)}
   else{const reach=hero==='titan'?4.4:4.2;slash(-reach*.62,hero==='titan'?1.5:1.1,.95);rangeFx(reach,color,.2);burst(0,1.15,-reach,.25,.85)}
  }else if(action==='skill1'){
@@ -1043,17 +1044,21 @@ function showRemoteEvent(m){
  }else if(action==='skill3'&&hero==='eclipse'){
   ring(1.1,.1,.1,.95,0xff315e);ring(2.4,.045,.12,.8,0xffffff);for(let i=0;i<3;i++)slash(-.8-i*.55,.9+i*.18,.9,i===1?0xffffff:0xff315e);rangeFx(4.5,0xff315e,.15);
  }else if(action==='skill2'){
-  if(hero==='genji'){ring(1.35,.12,1.25,1);ring(1.8,.045,1.25,.85,0xbaffd5);const shield=new THREE.Mesh(new THREE.SphereGeometry(1.65,20,14,0,Math.PI*2,0,Math.PI),mat(0x58f29a,.22));shield.position.y=1.1;g.add(shield)}
+  if(hero==='drake'){beam(-5.25,10.5,1.05,.38,0x087bff,1.35);beam(-5.1,9.8,.62,.68,0x13cfff,1.35);beam(-4.8,8.8,.28,.92,0xeaffff,1.35);ring(.95,.09,.08,.9,0x8ff5ff);for(let i=0;i<18;i++)burst((Math.random()-.5)*2,.4+Math.random()*1.5,-Math.random()*10,.12,.9,0x65dcff)}
+  else if(hero==='genji'){ring(1.35,.12,1.25,1);ring(1.8,.045,1.25,.85,0xbaffd5);const shield=new THREE.Mesh(new THREE.SphereGeometry(1.65,20,14,0,Math.PI*2,0,Math.PI),mat(0x58f29a,.22));shield.position.y=1.1;g.add(shield)}
   else if(hero==='volt'){beam(-5,10,.06,.9,0x65e6ff,1);ring(2.2,.07,.12,.9,0x25cfff);for(let i=0;i<5;i++)slash(-2-i*.45,.8+i*.2,.8,0xeaffff)}
   else{const wall=new THREE.Mesh(new THREE.BoxGeometry(4.2,2.7,.35),mat(hero==='frost'?0x8cecff:0xffb35c,.42));wall.position.set(0,1.35,-2.2);g.add(wall);for(let i=0;i<5;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.28,.9,5),mat(color,.85));spike.position.set(-1.7+i*.85,2.5,-2.2);g.add(spike)}ring(2.4,.1,.08,.8)}
  }else if(action==='skill3'){
-  if(hero==='novar'){const dir=new THREE.Vector3(-Math.sin(g.rotation.y),0,-Math.cos(g.rotation.y));g.position.set(m.position.x,0,m.position.z);const wall=new THREE.Mesh(new THREE.BoxGeometry(7.4,3.35,.24),mat(0x7138c9,.3));wall.position.set(0,1.68,-4.3);g.add(wall);const inner=new THREE.Mesh(new THREE.BoxGeometry(6.8,2.95,.08),mat(0xc7a5ff,.22));inner.position.set(0,1.68,-4.12);g.add(inner);for(const x of [-3.65,3.65]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,3.8,8),mat(0xe4d4ff,.95));post.position.set(x,1.85,-4.3);g.add(post)}for(let y=0;y<4;y++){const line=new THREE.Mesh(new THREE.BoxGeometry(7.15,.025,.035),mat(0xdccaff,.8));line.position.set(0,.45+y*.82,-4.12);g.add(line)}}
+  if(hero==='drake'){for(let i=0;i<4;i++){const z=-4.8-i*4.8;ring(2.4+i*.28,.08,.08,.85,i%2?0x168fff:0x8ffaff).position.z=z;for(let k=0;k<7;k++)burst((Math.random()-.5)*8,.35+Math.random()*1.1,z+(Math.random()-.5)*2,.13,.85,0x36cfff)}}
+  else if(hero==='novar'){const dir=new THREE.Vector3(-Math.sin(g.rotation.y),0,-Math.cos(g.rotation.y));g.position.set(m.position.x,0,m.position.z);const wall=new THREE.Mesh(new THREE.BoxGeometry(7.4,3.35,.24),mat(0x7138c9,.3));wall.position.set(0,1.68,-4.3);g.add(wall);const inner=new THREE.Mesh(new THREE.BoxGeometry(6.8,2.95,.08),mat(0xc7a5ff,.22));inner.position.set(0,1.68,-4.12);g.add(inner);for(const x of [-3.65,3.65]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,3.8,8),mat(0xe4d4ff,.95));post.position.set(x,1.85,-4.3);g.add(post)}for(let y=0;y<4;y++){const line=new THREE.Mesh(new THREE.BoxGeometry(7.15,.025,.035),mat(0xdccaff,.8));line.position.set(0,.45+y*.82,-4.12);g.add(line)}}
   else if(hero==='volt'){ring(1.4,.13,.12,1);ring(3.3,.07,.14,.95,0xeaffff);for(let i=0;i<8;i++){const a=i*Math.PI/4;const arc=beam(-2.5,5,.045,.95,0x65e6ff,1.4);arc.position.x=Math.cos(a)*2;arc.position.z=-2.5+Math.sin(a)*2}}
   else if(hero==='genji'){rangeFx(10,0x58f29a,.16);ring(1.2,.1,.08,1);ring(3.4,.055,.1,.9,0xbaffd5);for(let i=0;i<16;i++)burst((Math.random()-.5)*3,.2+Math.random()*2,-Math.random()*10,.11,.95,0x58f29a)}
   else if(hero==='frost'){ring(1.3,.1,.08,.9);for(let i=0;i<7;i++){const ice=new THREE.Mesh(new THREE.ConeGeometry(.35,1.5,5),mat(0x9fefff,.9));ice.position.set((i-3)*.65,.7,-1.2-Math.random()*2);ice.rotation.z=(Math.random()-.5)*.4;g.add(ice)}}
   else{rangeFx(9,0xffa34d,.2);ring(1.5,.12,.08,1);ring(4,.08,.1,.9);const shock=new THREE.Mesh(new THREE.CylinderGeometry(3.8,3.8,.16,32,1,true),mat(0xffa34d,.4));shock.position.y=.15;g.add(shock)}
  }else if(action==='ult'){
-  ring(2.1,.14,.1,1,0xffffff);ring(5,.1,.12,.95);ring(8,.07,.14,.75);
+  ring(2.1,.14,.1,1,0xffffff);
+  if(hero==='drake'){for(let i=0;i<14;i++){const z=-1.8-i*1.55,scale=1-i/20;const body=burst(Math.sin(i*.65)*.32,2.3+Math.sin(i*.7)*.22,z,.58*scale,.96,i%2?0x087fa5:0x20cfff);body.scale.set(1.1,.82,1.65);if(i%2===0){const horn=burst(Math.sin(i*.65)*.32,3.05,z,.22,.95,0xeaffff);horn.scale.set(.55,1.7,.55)}}const head=burst(0,2.35,-22,.95,1,0x9cf7ff);head.scale.set(1.35,.75,1.5);for(let i=0;i<8;i++)burst((Math.random()-.5)*3,.8+Math.random()*2,-20-Math.random()*6,.18,.95,0xffffff)}
+  else if(hero==='novar')ring(5,.1,.12,.95);ring(8,.07,.14,.75);
   if(hero==='novar'){ring(9,.16,.1,.95,0x9c5cff);ring(6.8,.09,.14,.8,0xe2d2ff);const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.45,1.15,9,12,1,true),mat(0xa66bff,.22));pillar.position.y=4.5;g.add(pillar);for(let i=0;i<18;i++){const a=i*Math.PI*2/18;burst(Math.cos(a)*5.5,.3+Math.random()*3,Math.sin(a)*5.5,.16,.8,0xdac5ff)}}
   else if(hero==='volt'){rangeFx(19,0x25cfff,.7);beam(-9.5,19,.85,.7,0x25cfff,9);for(let i=0;i<8;i++)slash(-3,1+i*.55,.9,0xeaffff)}
   else if(hero==='genji'){for(let i=0;i<4;i++)slash(-1.2-i*.5,1.5+i*.28,.95,0xbaffd5);burst(0,1.4,-1,.9,.25,0x58f29a)}
@@ -1095,9 +1100,10 @@ function showNetProjectile(m){
  if(m.ownerId===netPlayerId)return;
  const old=netProjectiles.get(m.id);if(old){old.position.set(m.position?.x||0,m.position?.y??1.4,m.position?.z||0);return;}
  const g=new THREE.Group();
- const water=m.hero==='frog',novar=m.hero==='novar'||m.hero==='novarRock';
+ const water=m.hero==='frog',drake=m.hero==='drake',novar=m.hero==='novar'||m.hero==='novarRock';
   if(novar){if(m.hero==='novarRock'){const rock=createNovarBoulder((m.damage||0)>=48?1.5:.92);g.add(rock);g.position.set(m.position?.x||0,m.position?.y??1.4,m.position?.z||0);const d=m.direction||{x:0,z:-1};g.rotation.y=Math.atan2(d.x,d.z);scene.add(g);netProjectiles.set(m.id,g);return;}const core=new THREE.Mesh(new THREE.SphereGeometry(.15,14,10),new THREE.MeshBasicMaterial({color:0xf4eaff}));g.add(core);const shell=new THREE.Mesh(new THREE.IcosahedronGeometry(.29,1),new THREE.MeshBasicMaterial({color:0x8745ed,wireframe:true,transparent:true,opacity:.9}));g.add(shell);const halo=new THREE.Mesh(new THREE.TorusGeometry(.36,.025,8,28),new THREE.MeshBasicMaterial({color:0xb78aff}));halo.rotation.x=Math.PI/2;g.add(halo);g.position.set(m.position?.x||0,1.45,m.position?.z||0);const d=m.direction||{x:0,z:-1};g.rotation.y=Math.atan2(d.x,d.z);scene.add(g);netProjectiles.set(m.id,g);return;}
-  const material=new THREE.MeshStandardMaterial({color:water?0x9cefff:0xd5e2e5,metalness:water?.35:.96,roughness:water?.18:.14,emissive:water?0x168eb8:0x145b36,emissiveIntensity:water?1.8:1.1});
+  if(drake){const core=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),new THREE.MeshBasicMaterial({color:0xeaffff}));g.add(core);const flame=new THREE.Mesh(new THREE.SphereGeometry(.62,18,14),new THREE.MeshBasicMaterial({color:0x13cfff,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending}));flame.scale.set(.9,.8,1.5);g.add(flame);const halo=new THREE.Mesh(new THREE.TorusGeometry(.68,.06,8,32),new THREE.MeshBasicMaterial({color:0x8ff5ff,transparent:true,opacity:.9}));g.add(halo);g.position.set(m.position?.x||0,m.position?.y??1.35,m.position?.z||0);const d=m.direction||{x:0,z:-1};g.rotation.y=Math.atan2(d.x,d.z);scene.add(g);netProjectiles.set(m.id,g);return;}
+ const material=new THREE.MeshStandardMaterial({color:water?0x9cefff:0xd5e2e5,metalness:water?.35:.96,roughness:water?.18:.14,emissive:water?0x168eb8:0x145b36,emissiveIntensity:water?1.8:1.1});
  const shape=new THREE.Shape();shape.moveTo(0,.34);shape.lineTo(.075,.075);shape.lineTo(.34,0);shape.lineTo(.075,-.075);shape.lineTo(0,-.34);shape.lineTo(-.075,-.075);shape.lineTo(-.34,0);shape.lineTo(-.075,.075);shape.closePath();
  const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.035,bevelEnabled:true,bevelSegments:1,bevelSize:.012,bevelThickness:.008}),material);g.add(mesh);
  const core=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),new THREE.MeshBasicMaterial({color:0x58f29a}));core.position.z=.045;g.add(core);
