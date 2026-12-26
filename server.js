@@ -268,21 +268,24 @@ wss.on('connection', ws => {
         return;
       }
       if(m.action==='skill2'&&hero==='eclipse'){
-        const start={x:pos.x,z:pos.z},dest={x:clamp(pos.x+dir.x*8.5,-36,36),z:clamp(pos.z+dir.z*8.5,-36,36)};
-        p.position.x=dest.x;p.position.z=dest.z;recordPosition(p,now);
-        broadcast(room,{type:'state',playerId:p.id,team:p.team,position:p.position,yaw,hero:p.hero,hp:p.hp,ult:p.ult,alive:p.alive});
-        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:start,destination:dest,yaw,direction:dir});
+        // 공허 단절: 정지 상태에서 전방 균열이 벌어지는 참격. 이동/순간이동 판정 금지.
+        const reach=8.8,width=2.15,lagMs=clamp((ws.rttMs||120)*.5+65,65,220);
+        const start={x:pos.x+dir.x*1.0,z:pos.z+dir.z*1.0};
+        const end={x:pos.x+dir.x*reach,z:pos.z+dir.z*reach};
         let totalDamage=0,killedAny=false;
         for(const target of room.players){
           if(target.id===p.id||target.team===p.team||!target.alive||target.defensiveUntil>now)continue;
-          const current=positionAt(target,now),d=Math.hypot(current.x-dest.x,current.z-dest.z);
-          if(d>2.8)continue;
-          const damage=32;target.hp=Math.max(0,target.hp-damage);totalDamage+=damage;p.ult=clamp(p.ult+damage*.18,0,100);
-          const killed=target.hp<=0;if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;killedAny=true;}
-          broadcast(room,{type:'state',playerId:target.id,team:target.team,position:target.position,yaw:target.yaw,hero:target.hero,hp:target.hp,ult:target.ult,alive:target.alive});
+          const q=positionAt(target,now-lagMs);
+          if(distanceToSegment(q,start,end)>width)continue;
+          const damage=48;target.hp=Math.max(0,target.hp-damage);totalDamage+=damage;
+          p.ult=clamp(p.ult+damage*.18,0,100);
+          const killed=target.hp<=0;
+          if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;killedAny=true;}
           broadcast(room,{type:'hit',attackerId:p.id,targetId:target.id,damage,hp:target.hp,killed,attackerUlt:p.ult,targetTeam:target.team,attackerTeam:p.team});
+          broadcast(room,{type:'state',playerId:target.id,team:target.team,position:target.position,yaw:target.yaw,hero:target.hero,hp:target.hp,ult:target.ult,alive:target.alive});
           if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:target.id,attackerHero:p.hero,targetHero:target.hero,attackerTeam:p.team,targetTeam:target.team});
         }
+        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
         send(ws,{type:'combatResult',hit:totalDamage>0,damage:totalDamage,killed:killedAny,ult:p.ult});
         if(totalDamage)broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});
         return;
