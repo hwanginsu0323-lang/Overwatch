@@ -1635,7 +1635,7 @@ function eclipseSlash(){
  sfx(fin?420:720,fin?.2:.1,'sawtooth',.1,fin?1.3:.6);swingFx();
 }
 function riftCut(){
- castK='eclipseRift';castT=.82;
+ castK='eclipseRift';castT=.82;lunge=17;iframe=Math.max(iframe,.28);
  const P=player.position.clone(),f=forward().setY(0).normalize(),C=P.clone().addScaledVector(f,6.5).setY(0);
  // 기존 타격 판정과 피해량은 유지한다.
  for(const t of targets){if(!t.userData.alive)continue;const v=t.position.clone().sub(P).setY(0),d=v.length();if(d<7.2&&(d<1||v.normalize().dot(f)>.3)){hitBot(t,30,P,.6,.2,0);addUlt(5)}}
@@ -2612,7 +2612,7 @@ function animateOriginal(){
    if(dash.kind==='frost'){targets.forEach(t=>{if(t.userData.alive&&!dash.hit.has(t)&&t.position.distanceTo(player.position)<2.6){dash.hit.add(t);hitBot(t,40,player.position.clone().addScaledVector(dash.dir,-1),1.1,0,1.5);spawnBurst(t.position.clone().setY(1.2),0x6fe0ff,20,5)}});if(Math.random()<.7)spawnBurst(player.position.clone().setY(1),0x6fe0ff,3,1.5)}
    if(dash.t<=0){if(dash.kind==='drakeLeap'){const land=player.position.clone().setY(.08);ring(land,0x087fff,.28,9,.55,true);ring(land.clone().setY(.1),0x55eaff,.18,5.8,.42,true);spawnBurst(land.clone().add(new THREE.Vector3(0,.45,0)),0x078bff,48,7.5);spawnBurst(land.clone().add(new THREE.Vector3(0,.3,0)),0xbafaff,24,5.5);for(let k=0;k<16;k++){const a=k/16*Math.PI*2,v=new THREE.Vector3(Math.cos(a)*3.8,1.2+Math.random()*2.2,Math.sin(a)*3.8);part(land.clone().add(new THREE.Vector3(0,.2,0)),v,k%3===0?0xffffff:0x20cfff,.72,.12)}for(const t of targets){if(!t.userData.alive)continue;const dist=Math.hypot(t.position.x-land.x,t.position.z-land.z);if(dist<4.4){hitBot(t,68,land,3.1,.32,.55);spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.1,0)),0x48eaff,18,3.5)}}shake=.95;hitstop=.07;fovP=7;flash('#8deeff');toast('용의 강습!');sfx(78,.42,'sawtooth',.2,.48);}else if(dash.kind==='frogBurrow'){const p=player.position.clone();ring(p.clone().setY(.07),0xbaff62,.3,5.8,.48,true);spawnBurst(p.clone().add(new THREE.Vector3(0,.3,0)),0xbaff62,34,5.5);spawnBurst(p.clone().add(new THREE.Vector3(0,.2,0)),0x70dfff,18,4);shake=.62;fovP=8;flash('#baff62');toast('잠복 돌파!');sfx(145,.22,'sawtooth',.18,.7);if(viewModel)viewModel.visible=true;}else if(dash.kind==='genjiLeap'){const land=player.position.clone().setY(.12);ring(land,0x58f29a,.45,7,.42,true);spawnBurst(land.clone().setY(.6),0xbaffd5,28,5);shake=.55;flash('#baffd5');}else if(dash.kind==='frog'){frogLandFx();}else if(!['frost','genji','volt','voltBlink'].includes(dash.kind))landFx(dash.kind);locomotionVelocity.set(0,0,0);dash=null}}
   else{const hasMove=move.lengthSq()>.001;if(hasMove)move.normalize().multiplyScalar((chosen==='frost'?8:chosen==='genji'?8.5:chosen==='volt'?7.5:6)*gm);locomotionVelocity.lerp(move,1-Math.exp(-dt*(hasMove?13:9)));player.position.addScaledVector(locomotionVelocity,dt);localMoveBlend+=((hasMove?1:0)-localMoveBlend)*(1-Math.exp(-dt*(hasMove?9:11)));localMovePhase+=dt*(6.5+locomotionVelocity.length()*.48);}
-  if(lunge>0){player.position.addScaledVector(forward(),lunge*dt);lunge=Math.max(0,lunge-dt*28)}
+  if(lunge>0){const lf=forward();if(chosen==='eclipse'&&castK==='eclipseRift')lf.y=0;player.position.addScaledVector(lf.normalize(),lunge*dt);lunge=Math.max(0,lunge-dt*28)}
   if(pend){pend.t-=dt;if(pend.t<=0){const f=pend.f;pend=null;f()}}iframe=Math.max(0,iframe-dt);
   player.position.x=THREE.MathUtils.clamp(player.position.x,-38,38);player.position.z=THREE.MathUtils.clamp(player.position.z,-38,38);
   player.rotation.y=yaw;
