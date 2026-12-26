@@ -1122,7 +1122,15 @@ function showRemoteEvent(m){
   }else if(action==='skill1'&&hero==='eclipse'){
   rangeFx(10,0xff315e,.22);beam(-5,10,.12,.8,0xffffff,1.3);ring(.9,.1,.1,.95,0xff315e);for(let i=0;i<12;i++)burst((Math.random()-.5)*1.1,.35+Math.random()*1.6,-Math.random()*10,.1,.9,i%3?0xff315e:0xffffff);
  }else if(action==='skill3'&&hero==='eclipse'){
-  for(let i=0;i<3;i++){const z=-3.8-i*2.1;slash(z,1.15+i*.12,.98,i===2?0xffffff:0xff315e);ring(1.05+i*.18,.075,1.25,.9,i===2?0xffffff:0xff315e).position.z=z;burst(0,1.25,z,.22,.9,0xffffff)}rangeFx(9,0xff315e,.12);
+  for(let i=0;i<3;i++){
+   const z=-3.5-i*2.3,arc=new THREE.Group();
+   const pts=[new THREE.Vector3(-1.85,-.9,0),new THREE.Vector3(-1.05,-.34,0),new THREE.Vector3(-.2,.1,0),new THREE.Vector3(.72,.53,0),new THREE.Vector3(1.65,.92,0)];
+   const curve=new THREE.CatmullRomCurve3(pts);
+   arc.add(new THREE.Mesh(new THREE.TubeGeometry(curve,28,.105,7,false),mat(0xff174f,.95)));
+   arc.add(new THREE.Mesh(new THREE.TubeGeometry(curve,28,.027,6,false),mat(0xffffff,1)));
+   arc.position.set(0,1.25,z);arc.scale.set(.08,.08,1);g.add(arc);
+   for(let k=0;k<4;k++)burst((Math.random()-.5)*.7,1.25+(Math.random()-.5)*.7,z,.055,.9,k%2?0xffffff:0xff6688);
+  }
  }else if(action==='skill2'){
   if(hero==='drake'){beam(-5.25,10.5,1.05,.38,0x087bff,1.35);beam(-5.1,9.8,.62,.68,0x13cfff,1.35);beam(-4.8,8.8,.28,.92,0xeaffff,1.35);ring(.95,.09,.08,.9,0x8ff5ff);for(let i=0;i<18;i++)burst((Math.random()-.5)*2,.4+Math.random()*1.5,-Math.random()*10,.12,.9,0x65dcff)}
   else if(hero==='genji'){ring(1.35,.12,1.25,1);ring(1.8,.045,1.25,.85,0xbaffd5);const shield=new THREE.Mesh(new THREE.SphereGeometry(1.65,20,14,0,Math.PI*2,0,Math.PI),mat(0x58f29a,.22));shield.position.y=1.1;g.add(shield)}
@@ -2006,33 +2014,45 @@ function bladeVault(){
  const dir=forward().setY(0).normalize(),origin=player.position.clone();
  const makeCut=(distance,index)=>{
   const g=new THREE.Group();
-  for(let k=0;k<4;k++){
-   const m=new THREE.Mesh(new THREE.TorusGeometry(1.05-k*.13,.075-k*.014,8,64,Math.PI*(1.05+k*.12)),new THREE.MeshBasicMaterial({color:k===2?0xffffff:(k%2?0xff829b:0xff174f),transparent:true,opacity:.98-k*.12,emissive:0xff174f,emissiveIntensity:2.8,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-   m.rotation.z=(k-1.5)*.16;g.add(m);
-  }
-  g.position.copy(origin).addScaledVector(dir,distance).add(new THREE.Vector3(0,1.28,0));
-  g.rotation.y=yaw;g.scale.set(.18,.18,1);scene.add(g);
-  fx.push({mesh:g,vel:new THREE.Vector3(),life:.42,max:.42,update:(q,dt)=>{const t=1-q.life/q.max;q.mesh.scale.set(1.1+t*.85,1.1+t*.5,1);q.mesh.rotation.z+=dt*(index%2?2.8:-2.8);q.mesh.traverse(o=>{if(o.material?.transparent)o.material.opacity=Math.max(0,(o.material.userData.base??(o.material.userData.base=o.material.opacity))*(q.life/q.max));});}});
+  // 얇은 초승달형 검광: 붉은 외곽과 흰 중심선을 겹쳐 한 번의 날카로운 발도처럼 보이게 한다.
+  const points=[new THREE.Vector3(-1.9,-.92,0),new THREE.Vector3(-1.15,-.38,0),new THREE.Vector3(-.25,.08,0),new THREE.Vector3(.65,.48,0),new THREE.Vector3(1.45,.82,0),new THREE.Vector3(1.9,1.02,0)];
+  const curve=new THREE.CatmullRomCurve3(points);
+  const outer=new THREE.Mesh(new THREE.TubeGeometry(curve,32,.105,8,false),new THREE.MeshBasicMaterial({color:0xff174f,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
+  const core=new THREE.Mesh(new THREE.TubeGeometry(curve,32,.027,6,false),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending}));
+  g.add(outer,core);
+  const glint=new THREE.Mesh(new THREE.SphereGeometry(.12,8,8),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
+  glint.position.copy(points[5]);g.add(glint);
+  g.position.copy(origin).addScaledVector(dir,distance).add(new THREE.Vector3(0,1.25,0));
+  g.rotation.y=yaw;g.scale.set(.08,.08,1);scene.add(g);
+  fx.push({mesh:g,vel:new THREE.Vector3(),life:.34,max:.34,update:(q,dt)=>{
+   const t=1-q.life/q.max;
+   q.mesh.scale.set(.08+t*.95,.08+t*.95,1);
+   q.mesh.rotation.z=Math.sin(t*Math.PI)*.035;
+   q.mesh.traverse(o=>{if(o.material?.transparent)o.material.opacity=(o.material.color.getHex()===0xffffff?1:.9)*(q.life/q.max);});
+  }});
+  // 칼끝에서만 짧은 불꽃이 튀어 과한 원형 폭발을 피한다.
+  const tip=origin.clone().addScaledVector(dir,distance).add(new THREE.Vector3(0,2.2,0));
+  spawnBurst(tip,index===2?0xffffff:0xff315e,7,2.1);
  };
- // 제자리에서 세 번의 발도를 서로 다른 거리로 겹쳐 전방을 가른다.
- castT=.82;castK='eclipseTriple';shake=.55;hitstop=.045;fovP=Math.max(fovP,4);
- [3.8,5.9,8].forEach((distance,i)=>setTimeout(()=>{
+ castT=.82;castK='eclipseTriple';shake=.38;hitstop=.04;fovP=Math.max(fovP,3);
+ [3.5,5.8,8.1].forEach((distance,i)=>setTimeout(()=>{
   if(!running||chosen!=='eclipse')return;
   makeCut(distance,i);
-  const center=origin.clone().addScaledVector(dir,distance).add(new THREE.Vector3(0,1.25,0));
-  spawnBurst(center,i===2?0xffffff:0xff315e,18,4.2);
-  ring(center.clone().setY(.08),0xff315e,.18,3.6,.34,true);
   if(i===2){
    for(const t of targets){
     if(!t.userData.alive)continue;
     const rel=t.position.clone().sub(origin).setY(0),along=rel.dot(dir),across=Math.abs(rel.dot(new THREE.Vector3(-dir.z,0,dir.x)));
-    if(along>.5&&along<9.5&&across<2.15){hitBot(t,38,origin,0,.25,0);addUlt(5);spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.1,0)),0xffffff,24,5.2);}
+    if(along>.5&&along<9.5&&across<2.15){hitBot(t,38,origin,0,.25,0);addUlt(5);spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.1,0)),0xffffff,16,3.2);}
    }
-   flash('#ff527b');shake=.8;hitstop=.075;toast('삼연 단절!');sfx(190,.24,'sawtooth',.13,2.2);
+   flash('#ff527b');shake=.62;hitstop=.065;toast('삼연 단절!');sfx(240,.2,'sawtooth',.11,1.9);
   }
- },i*125));
- const arc=new THREE.Mesh(new THREE.TorusGeometry(1,.075,10,64,Math.PI*1.35),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,emissive:0xff174f,emissiveIntensity:3,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
- arc.position.set(.12,-.03,-1.25);arc.rotation.set(.1,-.25,-.85);arc.scale.set(2.1,1.55,1);camera.add(arc);fx.push({mesh:arc,vel:new THREE.Vector3(),life:.28,max:.28,expand:true,grow:2});
+ },i*135));
+ // 1인칭 검광: 화면을 덮는 고리 대신 짧고 선명한 사선 한 줄.
+ const handArc=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-.82,-.42,0),new THREE.Vector3(-.35,-.12,0),new THREE.Vector3(.08,.18,0),new THREE.Vector3(.52,.42,0),new THREE.Vector3(.82,.56,0)
+ ]),24,.035,6,false),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
+ handArc.position.set(.12,-.02,-1.18);handArc.rotation.set(.12,-.18,-.2);handArc.scale.set(.1,.1,1);camera.add(handArc);
+ fx.push({mesh:handArc,vel:new THREE.Vector3(),life:.3,max:.3,update:q=>{const t=1-q.life/q.max;q.mesh.scale.set(.1+t*1.25,.1+t*1.25,1);q.mesh.material.opacity=q.life/q.max;}});
 }
 
 function eclipseUlt(){
