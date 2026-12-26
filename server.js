@@ -267,6 +267,29 @@ wss.on('connection', ws => {
         send(ws,{type:'combatResult',hit:false,ult:p.ult});
         return;
       }
+      if(m.action==='skill2'&&hero==='eclipse'){
+        const center={x:clamp(pos.x+dir.x*7.2,-36,36),z:clamp(pos.z+dir.z*7.2,-36,36)};
+        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
+        let totalDamage=0,killedAny=false;
+        for(const target of room.players){
+          if(target.id===p.id||target.team===p.team||!target.alive)continue;
+          const current=positionAt(target,now),dx=current.x-center.x,dz=current.z-center.z,d=Math.hypot(dx,dz);
+          if(d>7.5||target.defensiveUntil>now)continue;
+          const pull=Math.min(3.8,Math.max(0,d-2.25)),len=d||1;
+          target.position.x=clamp(current.x-dx/len*pull,-38,38);
+          target.position.z=clamp(current.z-dz/len*pull,-38,38);
+          recordPosition(target,now);
+          const damage=22;target.hp=Math.max(0,target.hp-damage);totalDamage+=damage;p.ult=clamp(p.ult+damage*.18,0,100);
+          const killed=target.hp<=0;
+          if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;killedAny=true;}
+          broadcast(room,{type:'state',playerId:target.id,team:target.team,position:target.position,yaw:target.yaw,hero:target.hero,hp:target.hp,ult:target.ult,alive:target.alive});
+          broadcast(room,{type:'hit',attackerId:p.id,targetId:target.id,damage,hp:target.hp,killed,attackerUlt:p.ult,targetTeam:target.team,attackerTeam:p.team});
+          if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:target.id,attackerHero:p.hero,targetHero:target.hero,attackerTeam:p.team,targetTeam:target.team});
+        }
+        send(ws,{type:'combatResult',hit:totalDamage>0,damage:totalDamage,killed:killedAny,ult:p.ult});
+        if(totalDamage)broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});
+        return;
+      }
       const a={x:pos.x,z:pos.z},b={x:pos.x+dir.x,z:pos.z+dir.z};
       const lagMs=clamp((ws.rttMs||120)*.5+65,65,220);
       const enemies=room.players.filter(q=>q.id!==p.id&&q.alive).map(q=>({...q,position:positionAt(q,now-lagMs),realPlayer:q}));
