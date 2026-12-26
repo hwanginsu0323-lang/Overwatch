@@ -103,7 +103,7 @@ function makeMatches() {
       const room = { id: Math.random().toString(36).slice(2, 9).toUpperCase(), size, players: [] };
       group.forEach((p, i) => {
         const count=size*2,angle=Math.PI*2*i/count,x=Math.sin(angle)*14,z=Math.cos(angle)*14,yaw=Math.atan2(x,z),spawn={x,z};
-        const player = { ws:p.ws,id:p.id,team:i,hero:p.hero||'frost',position:{...spawn},spawn,spawnYaw:yaw,yaw,hp:maxHpFor(p.hero),ult:0,kills:0,deaths:0,alive:true,lastAction:{},lastState:performance.now(),respawnAt:0,pulledBy:null,defensiveUntil:0,voltNodes:[],voltFieldUntil:0,voltFieldNextTick:0,voltUltUntil:0,voltUltNextTick:0,positionHistory:[{time:performance.now(),x:spawn.x,z:spawn.z}] };
+        const player = { ws:p.ws,id:p.id,team:i%2,hero:p.hero||'frost',position:{...spawn},spawn,spawnYaw:yaw,yaw,hp:maxHpFor(p.hero),ult:0,kills:0,deaths:0,alive:true,lastAction:{},lastState:performance.now(),respawnAt:0,pulledBy:null,defensiveUntil:0,voltNodes:[],voltFieldUntil:0,voltFieldNextTick:0,voltUltUntil:0,voltUltNextTick:0,positionHistory:[{time:performance.now(),x:spawn.x,z:spawn.z}] };
         room.players.push(player); p.ws.roomId = room.id; p.ws.playerId = p.id; p.ws.team = player.team;
       });
       rooms.set(room.id, room);
