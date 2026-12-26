@@ -891,7 +891,26 @@ function buildHeroMotionRig(model){
   else if(y>.88&&y<1.83&&ax<.4){group=rig.torso;pivot=group.position;}
   if(group){model.remove(mesh);mesh.position.sub(pivot);group.add(mesh);}
  }
- groups.forEach(g=>model.add(g));rig.baseY=model.position.y;rig.baseZ=model.rotation.z;model.userData.motionRig=rig;return rig;
+ groups.forEach(g=>model.add(g));
+ // 원격 캐릭터의 손을 별도 관절로 구성: 손바닥, 손가락 4개, 엄지, 손목 보호대
+ const heroType=model.userData.heroType||'frost';
+ const gloveColors={frost:0x9feaff,genji:0x9caeaa,volt:0x35cfff,novar:0x9b72e8,drake:0x176fbd,eclipse:0x25202e,frog:0x477d43,titan:0x8b929b};
+ const glove=new THREE.MeshStandardMaterial({color:gloveColors[heroType]??0x7b8794,metalness:.42,roughness:.38});
+ const palmMat=new THREE.MeshStandardMaterial({color:heroType==='frog'?0x3a8b50:0x9aa8b8,metalness:.18,roughness:.58});
+ for(const [arm,side] of [[rig.leftArm,-1],[rig.rightArm,1]]){
+  const hand=new THREE.Group();hand.position.set(0,-.43,-.015);arm.add(hand);
+  const palm=new THREE.Mesh(new THREE.BoxGeometry(.19,.22,.105),palmMat);palm.position.set(0,-.025,-.015);palm.castShadow=true;hand.add(palm);
+  const cuff=new THREE.Mesh(new THREE.TorusGeometry(.105,.035,7,16),glove);cuff.rotation.x=Math.PI/2;cuff.position.y=.075;hand.add(cuff);
+  for(let finger=0;finger<4;finger++){
+   const x=(finger-1.5)*.052,len=finger===1||finger===2?.145:.12;
+   const digit=new THREE.Mesh(new THREE.CapsuleGeometry(.025,len*.48,3,6),glove);
+   digit.position.set(x,-.18,-.018);digit.rotation.z=(finger-1.5)*-.075;digit.castShadow=true;hand.add(digit);
+   const tip=new THREE.Mesh(new THREE.SphereGeometry(.025,7,6),palmMat);tip.position.set(x,-.18-len*.43,-.018);hand.add(tip);
+  }
+  const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.03,.09,3,6),glove);thumb.position.set(side*.13,-.055,-.015);thumb.rotation.z=side*-.72;thumb.castShadow=true;hand.add(thumb);
+  rig[side<0?'leftHand':'rightHand']=hand;
+ }
+ rig.baseY=model.position.y;rig.baseZ=model.rotation.z;model.userData.motionRig=rig;return rig;
 }
 function animateHeroMotion(model,speed,dt){
  const rig=model?.userData?.motionRig;if(!rig)return;
@@ -912,8 +931,8 @@ function animateHeroMotion(model,speed,dt){
  model.position.y=rig.baseY+Math.abs(Math.sin(rig.phase*2))*.035*amount;
  model.rotation.z=rig.baseZ-side*.012*amount;
 }
-function addRemotePlayer(p){if(!scene||p.playerId===netPlayerId||remotePlayers.has(p.playerId))return;const g=new THREE.Group();const teamColor=0xff6262;const oldWeapon=weapon;const avatar=makeHero(['frost','titan','genji','volt','frog'].includes(p.hero)?p.hero:'frost',false);weapon=oldWeapon;avatar.userData.heroAvatar=true;avatar.scale.setScalar(.78);buildHeroMotionRig(avatar);g.add(avatar);const ring=new THREE.Mesh(new THREE.TorusGeometry(.62,.045,8,24),new THREE.MeshBasicMaterial({color:teamColor,transparent:true,opacity:.95}));ring.rotation.x=Math.PI/2;ring.position.y=.07;g.add(ring);const marker=new THREE.Mesh(new THREE.ConeGeometry(.13,.28,5),new THREE.MeshBasicMaterial({color:teamColor}));marker.position.set(0,2.45,0);g.add(marker);scene.add(g);const start=new THREE.Vector3(p.position?.x??0,0,p.position?.z??0);g.position.copy(start);g.rotation.y=p.yaw||0;remotePlayers.set(p.playerId,{group:g,avatar,data:p,lastSeen:performance.now(),targetPosition:start.clone(),targetYaw:p.yaw||0});}
-function updateRemotePlayer(p){let r=remotePlayers.get(p.playerId);if(!r){addRemotePlayer(p);r=remotePlayers.get(p.playerId);if(!r)return}if(r.group.parent!==scene)scene.add(r.group);if(r.data&&r.data.hero!==p.hero){const oldWeapon=weapon;if(r.avatar)r.group.remove(r.avatar);const avatar=makeHero(['frost','titan','genji','volt','frog'].includes(p.hero)?p.hero:'frost',false);weapon=oldWeapon;avatar.userData.heroAvatar=true;avatar.scale.setScalar(.78);buildHeroMotionRig(avatar);r.group.add(avatar);r.avatar=avatar}r.data={...r.data,...p};r.lastSeen=performance.now();r.group.visible=true;if(p.position){if(!r.targetPosition)r.targetPosition=new THREE.Vector3(r.group.position.x,0,r.group.position.z);r.targetPosition.set(p.position.x??0,0,p.position.z??0);}if(Number.isFinite(p.liftY))r.targetLiftY=p.liftY;else r.targetLiftY=0;if(Number.isFinite(p.yaw))r.targetYaw=p.yaw;}
+function addRemotePlayer(p){if(!scene||p.playerId===netPlayerId||remotePlayers.has(p.playerId))return;const g=new THREE.Group();const teamColor=0xff6262;const oldWeapon=weapon;const avatar=makeHero(['frost','titan','genji','volt','frog','novar','drake','eclipse'].includes(p.hero)?p.hero:'frost',false);weapon=oldWeapon;avatar.userData.heroAvatar=true;avatar.userData.heroType=p.hero;avatar.scale.setScalar(.78);buildHeroMotionRig(avatar);g.add(avatar);const ring=new THREE.Mesh(new THREE.TorusGeometry(.62,.045,8,24),new THREE.MeshBasicMaterial({color:teamColor,transparent:true,opacity:.95}));ring.rotation.x=Math.PI/2;ring.position.y=.07;g.add(ring);const marker=new THREE.Mesh(new THREE.ConeGeometry(.13,.28,5),new THREE.MeshBasicMaterial({color:teamColor}));marker.position.set(0,2.45,0);g.add(marker);scene.add(g);const start=new THREE.Vector3(p.position?.x??0,0,p.position?.z??0);g.position.copy(start);g.rotation.y=p.yaw||0;remotePlayers.set(p.playerId,{group:g,avatar,data:p,lastSeen:performance.now(),targetPosition:start.clone(),targetYaw:p.yaw||0});}
+function updateRemotePlayer(p){let r=remotePlayers.get(p.playerId);if(!r){addRemotePlayer(p);r=remotePlayers.get(p.playerId);if(!r)return}if(r.group.parent!==scene)scene.add(r.group);if(r.data&&r.data.hero!==p.hero){const oldWeapon=weapon;if(r.avatar)r.group.remove(r.avatar);const avatar=makeHero(['frost','titan','genji','volt','frog','novar','drake','eclipse'].includes(p.hero)?p.hero:'frost',false);weapon=oldWeapon;avatar.userData.heroAvatar=true;avatar.scale.setScalar(.78);buildHeroMotionRig(avatar);r.group.add(avatar);r.avatar=avatar}r.data={...r.data,...p};r.lastSeen=performance.now();r.group.visible=true;if(p.position){if(!r.targetPosition)r.targetPosition=new THREE.Vector3(r.group.position.x,0,r.group.position.z);r.targetPosition.set(p.position.x??0,0,p.position.z??0);}if(Number.isFinite(p.liftY))r.targetLiftY=p.liftY;else r.targetLiftY=0;if(Number.isFinite(p.yaw))r.targetYaw=p.yaw;}
 function removeRemotePlayer(id){const r=remotePlayers.get(id);if(r){scene.remove(r.group);remotePlayers.delete(id)}}
 function clearRemotePlayers(){for(const id of remotePlayers.keys())removeRemotePlayer(id)}
 function showRemoteEvent(m){
