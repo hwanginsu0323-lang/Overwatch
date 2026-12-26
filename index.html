@@ -1679,7 +1679,22 @@ function eclipseUlt(){
  iframe=4.2;banner('차원 연속 참격');slowT=.5;flash('#16051f');shake=.7;fovP=10;
  sfx(58,.8,'sawtooth',.18,3);
  const makeRift=(pos)=>{
-  portal(pos,1.15);ghost(pos,.5);
+  // 궁극기 전용 포털과 잔상: 다른 스킬 내부 함수에 의존하지 않도록 독립 생성
+  const gate=new THREE.Group();
+  for(let n=0;n<4;n++){
+   const m=new THREE.Mesh(new THREE.TorusGeometry(.78+n*.14,.045-n*.006,8,48),new THREE.MeshBasicMaterial({color:n===2?0xffffff:0xff315e,transparent:true,opacity:.95,emissive:0xff174f,emissiveIntensity:2.8,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+   m.rotation.y=(n-1.5)*.12;gate.add(m);
+  }
+  const slit=new THREE.Mesh(new THREE.PlaneGeometry(.1,2.45),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));
+  gate.add(slit);gate.position.copy(pos).add(new THREE.Vector3(0,1.15,0));gate.scale.set(.12,1.15,1);scene.add(gate);
+  fx.push({mesh:gate,vel:new THREE.Vector3(),life:.42,max:.42,update:(q,dt)=>{const k=1-q.life/q.max;q.mesh.scale.set(.12+k*.95,1.15+k*.45,1);q.mesh.rotation.z+=dt*2.4;q.mesh.traverse(o=>{if(o.material?.transparent)o.material.opacity=Math.max(0,(o.material.userData.base??(o.material.userData.base=o.material.opacity))*(q.life/q.max));});}});
+  const ghostGroup=new THREE.Group();
+  for(let n=0;n<3;n++){
+   const m=new THREE.Mesh(new THREE.CapsuleGeometry(.34+n*.07,.9,4,8),new THREE.MeshBasicMaterial({color:n===1?0xffffff:0xff3355,transparent:true,opacity:.42*(1-n*.2),emissive:0xff174f,emissiveIntensity:1.8,depthWrite:false,blending:THREE.AdditiveBlending}));
+   ghostGroup.add(m);
+  }
+  ghostGroup.position.copy(pos).setY(1.05);scene.add(ghostGroup);
+  fx.push({mesh:ghostGroup,vel:new THREE.Vector3(),life:.38,max:.38,expand:true,grow:.8});
   const ringMesh=new THREE.Mesh(new THREE.TorusGeometry(.85,.075,8,56),new THREE.MeshBasicMaterial({color:0xff315e,transparent:true,opacity:1,emissive:0xff174f,emissiveIntensity:3,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
   ringMesh.position.copy(pos).setY(.12);ringMesh.rotation.x=Math.PI/2;ringMesh.scale.set(.25,.25,1);scene.add(ringMesh);
   fx.push({mesh:ringMesh,vel:new THREE.Vector3(),life:.38,max:.38,expand:true,grow:5});
