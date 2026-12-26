@@ -980,6 +980,21 @@ function buildHeroMotionRig(model){
   }
   const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.03,.09,3,6),glove);thumb.position.set(side*.13,-.055,-.015);thumb.rotation.z=side*-.72;thumb.castShadow=true;hand.add(thumb);
   rig[side<0?'leftHand':'rightHand']=hand;
+  // Eclipse 원격 아바타 전용 카타나: 손 관절에 부착해 휘두를 때 팔과 함께 회전
+  if(heroType==='eclipse'&&side>0){
+   const sword=new THREE.Group();sword.position.set(0,-.055,-.12);sword.rotation.x=-.08;hand.add(sword);
+   const blade=new THREE.Mesh(new THREE.BoxGeometry(.075,.045,1.08),new THREE.MeshStandardMaterial({color:0xdce4ef,metalness:.94,roughness:.16,emissive:0x5c1729,emissiveIntensity:.28}));
+   blade.position.z=-.62;sword.add(blade);
+   const edge=new THREE.Mesh(new THREE.BoxGeometry(.018,.012,1.02),new THREE.MeshBasicMaterial({color:0xffffff}));
+   edge.position.set(-.039,.012,-.62);sword.add(edge);
+   const guard=new THREE.Mesh(new THREE.BoxGeometry(.24,.055,.12),new THREE.MeshStandardMaterial({color:0x9d1735,metalness:.82,roughness:.22}));
+   guard.position.z=-.13;sword.add(guard);
+   const grip=new THREE.Mesh(new THREE.CylinderGeometry(.045,.05,.28,8),new THREE.MeshStandardMaterial({color:0x17131b,metalness:.48,roughness:.48}));
+   grip.rotation.x=Math.PI/2;grip.position.z=.045;sword.add(grip);
+   const pommel=new THREE.Mesh(new THREE.SphereGeometry(.065,8,6),new THREE.MeshStandardMaterial({color:0xff3355,emissive:0x8d102e,emissiveIntensity:.7}));
+   pommel.position.z=.19;sword.add(pommel);
+   rig.sword=sword;
+  }
   // 영웅별 실루엣을 만드는 팔 장갑과 어깨 장식 (원격 아바타 전용)
   const armorColors={
    frost:[0x263e59,0x9feaff,0x5bd5ff],
@@ -1040,7 +1055,7 @@ function animateHeroMotion(model,speed,dt,weightOverride){
  if(hero==='novar'){lx*=.55;rx*=.55;legL*=.42;legR*=.42;torsoX=-.015*amount;}
  if(hero==='eclipse'){lx*=.88;rx*=.88;legL*=.9;legR*=.9;}
  // 스킬 발동 시 영웅별 고유 준비/시전 자세를 짧게 섞는다.
- let pose=0,pa=0,pl=0,pr=0,pt=0,plz=0,prz=0;
+ let pose=0,pa=0,pl=0,pr=0,pt=0,plz=0,prz=0,pry=0;
  if(rig.poseAction){
   const elapsed=(performance.now()-rig.poseStarted)*.001,dur=rig.poseDuration||.6;
   if(elapsed<dur){const t=elapsed/dur;pose=Math.sin(Math.PI*Math.min(1,t))*(1-t*.28);}
@@ -1064,11 +1079,31 @@ function animateHeroMotion(model,speed,dt,weightOverride){
   if(hero==='frog')pt+=.08*pose;
   plz=(hero==='genji'||hero==='eclipse'?-.18:.06)*pose;prz=-plz;
   if(hero==='novar'){plz=-.22*pose;prz=.22*pose;}
+  // Eclipse는 검을 든 오른팔이 실제 검기 타이밍에 맞춰 연속 발도한다.
+  if(hero==='eclipse'&&rig.poseAction&&(['attack','skill1','skill3','ult'].includes(act))){
+   const elapsed=Math.max(0,(performance.now()-rig.poseStarted)*.001),t=THREE.MathUtils.clamp(elapsed/dur,0,1);
+   if(act==='skill3'){
+    const beat=t*3,phase=beat-Math.floor(beat),swing=Math.sin(Math.PI*phase);
+    const direction=Math.floor(beat)%2===0?1:-1;
+    pl=(-.18-1.12*swing)*pose;
+    prz=direction*(.12+.78*swing)*pose;
+    pry=direction*.28*swing*pose;
+    pt=-.08*pose-.12*swing*pose;
+    pr=-.12*swing*pose;
+   }else{
+    const swing=Math.sin(Math.PI*t);
+    pl=(-.22-(act==='ult'?1.45:1.05)*swing)*pose;
+    prz=(act==='ult'?.72:.58)*swing*pose;
+    pry=.22*swing*pose;
+    pt=-.08*pose-.12*swing*pose;
+   }
+  }
  }
  set(rig.leftArm,'x',lx+pa+.018*Math.sin(now*1.5));
  set(rig.rightArm,'x',rx+pl-.018*Math.sin(now*1.5));
  set(rig.leftArm,'z',lz+plz);
  set(rig.rightArm,'z',rz+prz);
+ set(rig.rightArm,'y',pry);
  set(rig.leftLeg,'x',legL+(hero==='titan'?-.12:0)*pose);
  set(rig.rightLeg,'x',legR+(hero==='titan'?.18:0)*pose);
  set(rig.torso,'x',torsoX+pt);
