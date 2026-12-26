@@ -1581,21 +1581,40 @@ function eclipseSlash(){
  sendNetEvent('attack',{comboPhase:combo});
  const f=forward().setY(0).normalize(),origin=player.position.clone();
  if(fin){
-  // 3타째: 전방으로 뻗어 나가는 붉은 공간 참격
+  // 3타째: 얇은 고리 대신 칼날 실루엣이 분명한 다층 초승달 참격
   const g=new THREE.Group();
-  const outer=new THREE.Mesh(new THREE.TorusGeometry(1.05,.095,10,48,Math.PI*1.42),new THREE.MeshBasicMaterial({color:0xff244f,transparent:true,opacity:.96,emissive:0xff173f,emissiveIntensity:2.5,side:THREE.DoubleSide,depthWrite:false}));
-  const core=new THREE.Mesh(new THREE.TorusGeometry(.94,.027,8,48,Math.PI*1.35),new THREE.MeshBasicMaterial({color:0xffe5ed,transparent:true,opacity:.98,emissive:0xffffff,emissiveIntensity:1.7,side:THREE.DoubleSide,depthWrite:false}));
-  g.add(outer,core);g.position.copy(origin).add(new THREE.Vector3(0,1.45,0)).addScaledVector(f,1.45);g.rotation.y=Math.atan2(-f.x,-f.z);g.scale.set(1.55,1.25,1);scene.add(g);
-  waves.push({g,dir:f.clone(),life:.82,hit:new Set(),dmg:damage,sp:24});
-  hitstop=.045;shake=Math.max(shake,.28);flash('#ff7895');toast('공간 참격!');
+  const layers=[
+   [1.12,.105,0xff1748,.98,2.8,Math.PI*1.18],
+   [.98,.052,0xff5578,.98,2.2,Math.PI*1.12],
+   [.84,.022,0xfff1f5,1,2.4,Math.PI*1.08],
+   [1.28,.018,0xff8ba5,.88,1.7,Math.PI*.92],
+   [.68,.014,0xffffff,.95,2.8,Math.PI*.82]
+  ];
+  for(let i=0;i<layers.length;i++){
+   const [rad,tube,col,op,glow,arcLen]=layers[i];
+   const m=new THREE.Mesh(new THREE.TorusGeometry(rad,tube,10,64,arcLen),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,emissive:col,emissiveIntensity:glow,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+   m.rotation.z=(i%2?-.13:.13);m.rotation.x=(i-2)*.045;g.add(m);
+  }
+  // 칼날 중심의 날카로운 백색 섬광과 양옆으로 갈라지는 잔광
+  const streakMat=new THREE.MeshBasicMaterial({color:0xffdce5,transparent:true,opacity:.95,emissive:0xff5578,emissiveIntensity:2,depthWrite:false,blending:THREE.AdditiveBlending});
+  for(let i=0;i<3;i++){
+   const streak=new THREE.Mesh(new THREE.BoxGeometry(i===1?1.85:1.35,.026,.025),streakMat.clone());
+   streak.position.set((i-1)*.13,(i-1)*.12,.035+i*.012);streak.rotation.z=(i-1)*-.16;g.add(streak);
+  }
+  g.position.copy(origin).add(new THREE.Vector3(0,1.45,0)).addScaledVector(f,1.25);g.rotation.y=Math.atan2(-f.x,-f.z);g.scale.set(1.48,1.12,1);scene.add(g);
+  waves.push({g,dir:f.clone(),life:.9,hit:new Set(),dmg:damage,sp:27});
+  for(let i=0;i<12;i++){const a=(i/12)*Math.PI*2,side=new THREE.Vector3(Math.cos(a),Math.sin(a),0);part(g.position.clone(),side.multiplyScalar(2.5+Math.random()*2).applyAxisAngle(new THREE.Vector3(0,1,0),g.rotation.y),i%3===0?0xffffff:0xff315e,.48,.09)}
+  hitstop=.055;shake=Math.max(shake,.34);flash('#ff7895');toast('공간 참격!');
  }else{
   for(const t of targets){if(!t.userData.alive)continue;const v=t.position.clone().sub(origin).setY(0),d=v.length();if(d<4.8&&(d<1.1||v.normalize().dot(f)>.22)){hitBot(t,damage,origin,1.15,.18,0);addUlt(6)}}
   toast('참격!');
  }
- const arc=new THREE.Mesh(new THREE.TorusGeometry(1.02,.055,10,64,Math.PI*1.42),new THREE.MeshBasicMaterial({color:empowered?0xffffff:fin?0xff7895:0xff3355,transparent:true,opacity:.98,emissive:0xff173f,emissiveIntensity:2.4,side:THREE.DoubleSide,depthWrite:false}));
- arc.position.set(combo===1?.18:-.16,.02,-1.28);arc.rotation.set(combo===1?-.08:.12,combo===1?-.32:.3,combo===1?-.95:.95);arc.scale.set(2.05,1.48,1);camera.add(arc);fx.push({mesh:arc,vel:new THREE.Vector3(),life:.25,max:.25,expand:true,grow:1.65});
- const edge=new THREE.Mesh(new THREE.TorusGeometry(1.02,.018,8,56,Math.PI*1.28),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.98,emissive:0xffd8e1,emissiveIntensity:1.9,side:THREE.DoubleSide,depthWrite:false}));
- edge.position.copy(arc.position);edge.position.z-=.035;edge.rotation.copy(arc.rotation);edge.scale.set(1.9,1.36,1);camera.add(edge);fx.push({mesh:edge,vel:new THREE.Vector3(),life:.16,max:.16,expand:true,grow:1.45});
+ const arc=new THREE.Mesh(new THREE.TorusGeometry(1.02,.085,12,72,Math.PI*1.5),new THREE.MeshBasicMaterial({color:empowered?0xffffff:fin?0xff7895:0xff3355,transparent:true,opacity:1,emissive:0xff173f,emissiveIntensity:3.2,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+ arc.position.set(combo===1?.18:-.16,.02,-1.28);arc.rotation.set(combo===1?-.08:.12,combo===1?-.32:.3,combo===1?-.95:.95);arc.scale.set(2.15,1.58,1);camera.add(arc);fx.push({mesh:arc,vel:new THREE.Vector3(),life:.32,max:.32,expand:true,grow:1.85});
+ const edge=new THREE.Mesh(new THREE.TorusGeometry(1.02,.025,10,72,Math.PI*1.42),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,emissive:0xffd8e1,emissiveIntensity:2.8,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+ edge.position.copy(arc.position);edge.position.z-=.045;edge.rotation.copy(arc.rotation);edge.scale.set(2.02,1.42,1);camera.add(edge);fx.push({mesh:edge,vel:new THREE.Vector3(),life:.23,max:.23,expand:true,grow:1.65});
+ const echo=new THREE.Mesh(new THREE.TorusGeometry(.98,.018,8,64,Math.PI*1.25),new THREE.MeshBasicMaterial({color:0xff9db2,transparent:true,opacity:.9,emissive:0xff315e,emissiveIntensity:2,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+ echo.position.copy(arc.position);echo.position.x+=combo===1?-.12:.12;echo.position.z+=.025;echo.rotation.copy(arc.rotation);echo.scale.set(1.82,1.25,1);camera.add(echo);fx.push({mesh:echo,vel:new THREE.Vector3(),life:.2,max:.2,expand:true,grow:1.8});
  sfx(fin?420:720,fin?.2:.1,'sawtooth',.1,fin?1.3:.6);swingFx();
 }
 function riftCut(){
@@ -2460,7 +2479,7 @@ function animateOriginal(){
   for(const t of targets){if(!t.userData.alive)continue;const center=t.position.clone().add(new THREE.Vector3(0,1.15,0)),d=center.distanceTo(impact);if(d<=b.blastRadius){const dmg=d<.8?b.damage:Math.round(b.damage*.55);hitBot(t,dmg,impact,0,.18,.05);addUlt(5)}}
   shake=Math.max(shake,.16);flash('#73eaff');sfx(155,.14,'sawtooth',.1,2.1);b.l=0;
  }
-}else if(b.kind==='genji'){const prev=b.g.position.clone();b.g.position.addScaledVector(b.dir,32*dt);b.g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),b.dir);b.g.rotateZ(performance.now()*.012);if(!b.visualOnly){for(const t of targets){if(!t.userData.alive||b.hit.has(t))continue;const center=t.position.clone().add(new THREE.Vector3(0,1.15,0));const seg=b.g.position.clone().sub(prev),len2=seg.lengthSq()||.001,along=THREE.MathUtils.clamp(center.clone().sub(prev).dot(seg)/len2,0,1),closest=prev.clone().addScaledVector(seg,along);if(center.distanceTo(closest)<.85){b.hit.add(t);hitBot(t,b.damage||35,b.g.position,1.1,.25,0);spawnBurst(center,0x58f29a,20,4);ring(center,0xbaffd5,.18,.85,.16,true);toast('명중! '+(b.damage||35)+' 피해');b.l=0;break;}}}}else if(b.kind==='voltOrb'){b.g.position.addScaledVector(b.dir,b.speed*dt);b.g.rotation.x+=dt*4;b.g.rotation.y+=dt*5;for(const t of targets){if(!t.userData.alive||b.hit.has(t))continue;const p=t.position.clone().add(new THREE.Vector3(0,1.15,0));if(p.distanceTo(b.g.position)<1.25){b.hit.add(t);hitBot(t,b.damage,b.g.position,1.1,.55,.35);createVoltArc(b.g.position,p,3);spawnBurst(p,0x8af0ff,34,6);ring(p.clone().setY(.08),0x25cfff,.15,2.1,.32,true);b.l=0;addUlt(7);break}}}else if(b.kind==='voltRail'){const prev=b.g.position.clone();b.g.position.addScaledVector(b.dir,b.speed*dt);b.g.rotation.y+=dt*8;b.g.rotation.z+=dt*5;for(const t of targets){if(!t.userData.alive||b.hit.has(t))continue;const p=t.position.clone().add(new THREE.Vector3(0,1.15,0));if(distanceToSegment(p,prev,b.g.position)<1.18){b.hit.add(t);b.hits++;hitBot(t,68,b.g.position,1.8,.55,.75);createVoltArc(p.clone().add(new THREE.Vector3(-.7,.2,0)),p.clone().add(new THREE.Vector3(.8,1.1,0)),4);spawnBurst(p,0xd8fbff,42,7.5);ring(p.clone().setY(.08),0x25cfff,.22,3.8,.42,true);shake=Math.max(shake,.38);addUlt(7);toast('관통 명중! 68 피해');if(b.hits>=3)b.l=0;}}}else if(b.kind==='volt'){b.l=0;}if(b.l<=0){scene.remove(b.g);return false}return true});waves=waves.filter(w=>{w.g.position.addScaledVector(w.dir,w.sp*dt);w.life-=dt;const wp=w.g.position.clone().setY(0);targets.forEach(t=>{if(t.userData.alive&&!w.hit.has(t)&&t.position.distanceTo(wp)<2.6){w.hit.add(t);hitBot(t,w.dmg,w.g.position,1.6,.3,1.5);spawnBurst(t.position.clone().setY(1.3),w.dmg>38?0x9fefff:0xffa13a,22,6)}});w.g.children.forEach((c,i)=>c.material.opacity=Math.min([.9,.5,.25][i],w.life*2));if(w.life<=0){scene.remove(w.g);return false}return true});
+}else if(b.kind==='genji'){const prev=b.g.position.clone();b.g.position.addScaledVector(b.dir,32*dt);b.g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),b.dir);b.g.rotateZ(performance.now()*.012);if(!b.visualOnly){for(const t of targets){if(!t.userData.alive||b.hit.has(t))continue;const center=t.position.clone().add(new THREE.Vector3(0,1.15,0));const seg=b.g.position.clone().sub(prev),len2=seg.lengthSq()||.001,along=THREE.MathUtils.clamp(center.clone().sub(prev).dot(seg)/len2,0,1),closest=prev.clone().addScaledVector(seg,along);if(center.distanceTo(closest)<.85){b.hit.add(t);hitBot(t,b.damage||35,b.g.position,1.1,.25,0);spawnBurst(center,0x58f29a,20,4);ring(center,0xbaffd5,.18,.85,.16,true);toast('명중! '+(b.damage||35)+' 피해');b.l=0;break;}}}}else if(b.kind==='voltOrb'){b.g.position.addScaledVector(b.dir,b.speed*dt);b.g.rotation.x+=dt*4;b.g.rotation.y+=dt*5;for(const t of targets){if(!t.userData.alive||b.hit.has(t))continue;const p=t.position.clone().add(new THREE.Vector3(0,1.15,0));if(p.distanceTo(b.g.position)<1.25){b.hit.add(t);hitBot(t,b.damage,b.g.position,1.1,.55,.35);createVoltArc(b.g.position,p,3);spawnBurst(p,0x8af0ff,34,6);ring(p.clone().setY(.08),0x25cfff,.15,2.1,.32,true);b.l=0;addUlt(7);break}}}else if(b.kind==='voltRail'){const prev=b.g.position.clone();b.g.position.addScaledVector(b.dir,b.speed*dt);b.g.rotation.y+=dt*8;b.g.rotation.z+=dt*5;for(const t of targets){if(!t.userData.alive||b.hit.has(t))continue;const p=t.position.clone().add(new THREE.Vector3(0,1.15,0));if(distanceToSegment(p,prev,b.g.position)<1.18){b.hit.add(t);b.hits++;hitBot(t,68,b.g.position,1.8,.55,.75);createVoltArc(p.clone().add(new THREE.Vector3(-.7,.2,0)),p.clone().add(new THREE.Vector3(.8,1.1,0)),4);spawnBurst(p,0xd8fbff,42,7.5);ring(p.clone().setY(.08),0x25cfff,.22,3.8,.42,true);shake=Math.max(shake,.38);addUlt(7);toast('관통 명중! 68 피해');if(b.hits>=3)b.l=0;}}}else if(b.kind==='volt'){b.l=0;}if(b.l<=0){scene.remove(b.g);return false}return true});waves=waves.filter(w=>{w.g.position.addScaledVector(w.dir,w.sp*dt);w.life-=dt;const wp=w.g.position.clone().setY(0);targets.forEach(t=>{if(t.userData.alive&&!w.hit.has(t)&&t.position.distanceTo(wp)<2.6){w.hit.add(t);hitBot(t,w.dmg,w.g.position,1.6,.3,1.5);spawnBurst(t.position.clone().setY(1.3),w.dmg>38?0x9fefff:0xffa13a,22,6)}});w.g.children.forEach((c,i)=>{if(c.material){const base=c.material.userData?.baseOpacity??(i===0?.98:i===1?.9:.82);c.material.opacity=Math.min(base,w.life*2.2);if(c.material.emissiveIntensity!==undefined)c.material.emissiveIntensity=1.2+Math.max(0,w.life)*1.8;}});if(w.life<=0){scene.remove(w.g);return false}return true});
  anim=anim.filter(a=>{a.t+=dt;const k=a.t-a.d;if(k<=0)return true;const g=Math.min(1,k/.12),f=k>.7?Math.max(0,1-(k-.7)/.4):1;a.m.scale.y=a.h*g*f+.01;a.m.position.y=a.m.scale.y/2;a.m.material.opacity=.95*f;if(k>1.1){scene.remove(a.m);return false}return true});
  window.__heroStage='프레임:렌더링';updateNovarUltPreview();updateEclipse(dt);window.__heroStage='프레임:렌더링';updateNovarUltPreview();updateNovarGravityField(dt);updateFx(dt);renderer.render(scene,camera);
 }
