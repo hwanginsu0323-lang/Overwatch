@@ -1030,10 +1030,16 @@ function showRemoteEvent(m){
   else if(hero==='volt'){const node=new THREE.Group();node.position.set(0,.12,-5.5);g.add(node);const base=new THREE.Mesh(new THREE.CylinderGeometry(.55,.7,.22,8),mat(0x17283b,1));base.position.y=.12;node.add(base);const core=new THREE.Mesh(new THREE.OctahedronGeometry(.42,1),mat(0x65e6ff,1));core.position.y=.75;node.add(core);ring(.7,.045,.25,1,0x25cfff)}
   else{ring(.55,.08,1.25,.95,0xffd08a);burst(0,1.25,-.9,.28,.95,0xffa34d)}
  }else if(action==='skill2'&&hero==='eclipse'){
-   const makeGate=(x,z,rot)=>{const gate=new THREE.Group();for(let i=0;i<4;i++){const o=new THREE.Mesh(new THREE.TorusGeometry(1.05+i*.16,.055-i*.008,8,56),mat(i===2?0xffffff:0xff315e,.9-i*.1));o.scale.set(1,1.65,1);o.rotation.z=(i-1.5)*.08;gate.add(o)}const slit=new THREE.Mesh(new THREE.PlaneGeometry(.12,2.8),mat(0xffffff,.95));gate.add(slit);gate.position.set(x,1.35,z);gate.rotation.y=rot;gate.scale.set(.95,1.15,1);g.add(gate)};
-   makeGate(0,0,Math.PI);const dest=m.destination||{x:m.position.x-Math.sin(g.rotation.y)*8.5,z:m.position.z-Math.cos(g.rotation.y)*8.5};
-   const remoteGate=new THREE.Group();for(let i=0;i<4;i++){const o=new THREE.Mesh(new THREE.TorusGeometry(1.05+i*.16,.055-i*.008,8,56),mat(i===2?0xffffff:0xff315e,.9-i*.1));o.scale.set(1,1.65,1);remoteGate.add(o)}remoteGate.position.set(dest.x-g.position.x,1.35,dest.z-g.position.z);remoteGate.rotation.y=g.rotation.y;g.add(remoteGate);
-   const line=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,8.5,8,1,true),mat(0xff5577,.65));line.position.set((dest.x-g.position.x)/2,1.35,(dest.z-g.position.z)/2);line.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dest.x-g.position.x,0,dest.z-g.position.z).normalize());g.add(line);
+   const blade=new THREE.Group();
+   for(let i=0;i<3;i++){
+    const arc=new THREE.Mesh(new THREE.TorusGeometry(1.05-i*.16,.095-i*.022,10,56,Math.PI*1.28),mat(i===2?0xffffff:i===1?0xff6f91:0xff174f,.95));
+    arc.rotation.z=-.38+i*.12;arc.position.z=(i-1)*.055;arc.scale.set(1.55-i*.12,1.05-i*.08,1);blade.add(arc);
+   }
+   const edge=new THREE.Mesh(new THREE.BoxGeometry(2.5,.045,.035),mat(0xffffff,.98));edge.rotation.z=-.36;edge.position.set(0,.05,.1);blade.add(edge);
+   blade.position.set(0,1.25,-2.1);blade.rotation.y=0;g.add(blade);
+   const trail=new THREE.Mesh(new THREE.CylinderGeometry(.08,.28,5.8,8,1,true),mat(0xff315e,.28));
+   trail.rotation.x=Math.PI/2;trail.position.set(0,1.25,-5.4);g.add(trail);
+   ring(1.35,.055,1.25,.85,0xffffff);
   }else if(action==='skill1'&&hero==='eclipse'){
   rangeFx(10,0xff315e,.22);beam(-5,10,.12,.8,0xffffff,1.3);ring(.9,.1,.1,.95,0xff315e);for(let i=0;i<12;i++)burst((Math.random()-.5)*1.1,.35+Math.random()*1.6,-Math.random()*10,.1,.9,i%3?0xff315e:0xffffff);
  }else if(action==='skill3'&&hero==='eclipse'){
