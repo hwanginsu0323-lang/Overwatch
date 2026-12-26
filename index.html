@@ -916,7 +916,7 @@ function connectOnline(){
   if(m.type==='hit'){applyNetHit(m)}
   if(m.type==='heal'&&m.playerId===netPlayerId){hp=Math.min(250,Number(m.hp)||hp);spawnBurst(player.position.clone().add(new THREE.Vector3(0,1,0)),0xbaff62,7,1.5);}
   if(m.type==='kill'){if(m.attackerId===netPlayerId&&m.resetSkill1&&chosen==='genji'){skillCd[0]=0;toast('처치 성공 · 질풍참 초기화!');}showKillFeed(m)}
-  if(m.type==='combatResult'){if(Number.isFinite(m.ult))ult=m.ult;if(m.hit)toast('명중! '+m.damage+' 피해');}
+  if(m.type==='combatResult'){if(Number.isFinite(m.ult))ult=m.ult;if(m.hit)toast(m.headshot?'HEADSHOT! '+m.damage+' 피해':'명중! '+m.damage+' 피해');}
   if(m.type==='scoreboard'||m.type==='roomSnapshot'){updateTeamHud(m.players||[]);(m.players||[]).forEach(p=>{if(p.playerId!==netPlayerId)updateRemotePlayer(p)})}
   if(m.type==='respawn'){applyNetRespawn(m)}
   if(m.type==='leave'){const r=remotePlayers.get(m.playerId);if(r){r.data.disconnected=true;r.group.visible=true;toast('상대 연결이 끊겼습니다. 마지막 위치를 표시합니다.');}}
@@ -1175,8 +1175,8 @@ function showNetProjectile(m){
 }
 function moveNetProjectile(m){const g=netProjectiles.get(m.id);if(g&&m.position)g.position.set(m.position.x,m.position.y??1.45,m.position.z);}
 function removeNetProjectile(m){const g=netProjectiles.get(m.id);if(g){const p=g.position.clone();scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});netProjectiles.delete(m.id);spawnBurst(p,0x58f29a,12,2.8);ring(p,0xbaffd5,.12,.75,.12,true);}}
-function sendNetEvent(action,extra={}){if(netMode&&player&&performance.now()>=netDeadUntil)netSend({type:'event',action,hero:chosen,ultActive:ultTime>0,position:{x:player.position.x,z:player.position.z},yaw,...extra});}
-function applyNetHit(m){if(m.targetId===netPlayerId){hp=Math.max(0,m.hp);toast(m.killed?'전투 불능!':'피격! -'+m.damage+' HP');if(m.killed){netDeadUntil=performance.now()+3500;$('respawnOverlay').style.display='flex';$('respawnTimer').textContent='부활 중... 3.5';keys={};dash=null;pend=null;}}const r=remotePlayers.get(m.targetId);if(r){r.data.hp=m.hp;r.data.alive=!m.killed;r.group.userData.hp=m.hp;r.group.visible=true;r.group.position.y=0;r.group.rotation.z=0;if(m.killed){r.group.userData.downedUntil=performance.now()+3500;}}if(m.attackerId===netPlayerId&&Number.isFinite(m.attackerUlt))ult=m.attackerUlt;}
+function sendNetEvent(action,extra={}){if(netMode&&player&&performance.now()>=netDeadUntil)netSend({type:'event',action,hero:chosen,ultActive:ultTime>0,position:{x:player.position.x,z:player.position.z},yaw,pitch,...extra});}
+function applyNetHit(m){if(m.targetId===netPlayerId){hp=Math.max(0,m.hp);toast(m.killed?'전투 불능!':(m.headshot?'헤드샷 피격!':'피격! -'+m.damage+' HP'));if(m.killed){netDeadUntil=performance.now()+3500;$('respawnOverlay').style.display='flex';$('respawnTimer').textContent='부활 중... 3.5';keys={};dash=null;pend=null;}}const r=remotePlayers.get(m.targetId);if(r){r.data.hp=m.hp;r.data.alive=!m.killed;r.group.userData.hp=m.hp;r.group.visible=true;r.group.position.y=0;r.group.rotation.z=0;if(m.killed){r.group.userData.downedUntil=performance.now()+3500;}}if(m.attackerId===netPlayerId&&Number.isFinite(m.attackerUlt))ult=m.attackerUlt;}
 function applyNetRespawn(m){
  if(m.playerId===netPlayerId){
   hp=m.hp||200;netDeadUntil=0;$('respawnOverlay').style.display='none';
