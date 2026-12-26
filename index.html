@@ -111,6 +111,19 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 
 /* 모든 영웅 카드는 동일한 2열 그리드에 배치 */
 .heroPick>.hero{grid-column:auto !important; width:100% !important; min-width:0;}
+
+#ravenScopeOverlay{position:fixed;inset:0;z-index:45;display:none;pointer-events:none;color:#8ffaf0}
+#ravenScopeOverlay.active{display:block}
+#ravenScopeOverlay .scope-vignette{position:absolute;inset:0;background:radial-gradient(circle at center,transparent 0 24%,rgba(0,7,13,.28) 30%,rgba(0,4,9,.92) 72%);}
+#ravenScopeOverlay .scope-circle{position:absolute;width:min(76vw,76vh);height:min(76vw,76vh);max-width:620px;max-height:620px;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid rgba(116,245,235,.62);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.75),0 0 22px rgba(38,225,216,.12);}
+#ravenScopeOverlay .scope-cross-h,#ravenScopeOverlay .scope-cross-v{position:absolute;left:50%;top:50%;background:rgba(142,255,245,.78);box-shadow:0 0 5px #42e8e0;transform:translate(-50%,-50%)}
+#ravenScopeOverlay .scope-cross-h{width:72%;height:1px}#ravenScopeOverlay .scope-cross-v{height:72%;width:1px}
+#ravenScopeOverlay .scope-dot{position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid #bffff9;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 7px #42e8e0}
+#ravenScopeOverlay .scope-tick{position:absolute;width:12px;height:1px;background:#a5fff6;left:50%;top:50%;transform-origin:left center}
+#ravenScopeOverlay .t1{transform:rotate(0deg) translateX(45px)}#ravenScopeOverlay .t2{transform:rotate(90deg) translateX(45px)}#ravenScopeOverlay .t3{transform:rotate(180deg) translateX(45px)}#ravenScopeOverlay .t4{transform:rotate(270deg) translateX(45px)}
+#ravenScopeOverlay .scope-label{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);font:600 10px/1 monospace;letter-spacing:2px;text-shadow:0 0 8px #42e8e0;white-space:nowrap}
+#ravenScopeOverlay .scope-edge{position:absolute;inset:0;border:10px solid rgba(3,10,16,.72);}
+@media(max-width:700px){#ravenScopeOverlay .scope-circle{width:min(82vw,72vh);height:min(82vw,72vh)}#ravenScopeOverlay .scope-label{font-size:8px;letter-spacing:1px}}
 </style>
 </head>
 <body>
@@ -379,6 +392,17 @@ function makeViewModel(type){
   const rail=new THREE.Mesh(new THREE.BoxGeometry(.045,.045,1.08),cyan);rail.position.set(0,.12,-.84);rifle.add(rail);
   const optic=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.25,12),armor);optic.rotation.x=Math.PI/2;optic.position.set(0,.16,-.25);rifle.add(optic);
   const lens=new THREE.Mesh(new THREE.TorusGeometry(.085,.018,6,20),cyan);lens.position.set(0,.16,-.39);rifle.add(lens);
+  // 저격총의 개머리판, 탄창, 손잡이, 방아쇠 가드와 냉각 슬롯
+  const stock=new THREE.Mesh(new THREE.BoxGeometry(.16,.2,.48),armor);stock.position.set(0,-.045,.34);rifle.add(stock);
+  const cheek=new THREE.Mesh(new THREE.BoxGeometry(.19,.055,.3),silver);cheek.position.set(0,.075,.27);rifle.add(cheek);
+  const mag=new THREE.Mesh(new THREE.BoxGeometry(.12,.28,.2),armor);mag.position.set(0,-.2,-.22);mag.rotation.x=-.12;rifle.add(mag);
+  const grip=new THREE.Mesh(new THREE.BoxGeometry(.12,.27,.16),armor);grip.position.set(0,-.2,.02);grip.rotation.x=-.18;rifle.add(grip);
+  const guard=new THREE.Mesh(new THREE.TorusGeometry(.105,.014,5,18),silver);guard.position.set(0,-.12,-.02);guard.scale.set(.72,1,.55);rifle.add(guard);
+  for(let k=0;k<4;k++){const vent=new THREE.Mesh(new THREE.BoxGeometry(.012,.025,.24),cyan);vent.position.set(.105,-.015,-.48+k*.12);rifle.add(vent)}
+  const scopeRear=new THREE.Mesh(new THREE.TorusGeometry(.09,.018,6,20),silver);scopeRear.position.set(0,.16,.085);rifle.add(scopeRear);
+  const scopeGlass=new THREE.Mesh(new THREE.CircleGeometry(.069,24),new THREE.MeshBasicMaterial({color:0x42e8e0,transparent:true,opacity:.32}));scopeGlass.position.set(0,.16,.096);rifle.add(scopeGlass);
+  const overlay=document.getElementById('ravenScopeOverlay');
+  if(!overlay){const el=document.createElement('div');el.id='ravenScopeOverlay';el.innerHTML='<div class="scope-vignette"></div><div class="scope-circle"><i class="scope-cross-h"></i><i class="scope-cross-v"></i><i class="scope-dot"></i><b class="scope-tick t1"></b><b class="scope-tick t2"></b><b class="scope-tick t3"></b><b class="scope-tick t4"></b><span class="scope-label">RAVEN // PRECISION SYSTEM</span></div><div class="scope-edge"></div>';document.body.appendChild(el);}
   bladeG=dagG=hamG=shurikenG=null;weapon=null;barrier=new THREE.Group();barrier.visible=false;V.add(barrier);return;
  }
  if(type==='novar'){
@@ -649,6 +673,7 @@ function swAmt(p){return p<.25?-.3*ease(p/.25):p<.5?-.3+1.3*eo((p-.25)/.25):1-ea
 function ap(g,T,n,k,dt){g.rotation.set(sm(n+'a',T.rx,k,dt),sm(n+'b',T.ry,k,dt),sm(n+'c',T.rz,k,dt));g.position.set(sm(n+'d',T.px,k,dt),sm(n+'e',T.py,k,dt),sm(n+'f',T.pz,k,dt))}
 function updateViewModel(dt){
  if(!viewModel)return;
+ const ravenScoped=chosen==='raven'&&(window.ravenFocusUntil||0)>performance.now();const scopeHud=document.getElementById('ravenScopeOverlay');if(scopeHud)scopeHud.classList.toggle('active',ravenScoped);
  // 모든 영웅의 프레임 업데이트에서 barrier가 반드시 유효하도록 방어적으로 보장
  if(!barrier){
   barrier=new THREE.Group();
