@@ -157,6 +157,16 @@ wss.on('connection', ws => {
       const dir=m.direction&&Number.isFinite(Number(m.direction.x))&&Number.isFinite(Number(m.direction.z))
         ?(()=>{const n=Math.hypot(Number(m.direction.x),Number(m.direction.z))||1;return{x:Number(m.direction.x)/n,z:Number(m.direction.z)/n}})()
         :{x:-Math.sin(yaw),z:-Math.cos(yaw)};
+      const aimPitch=clamp(Number.isFinite(Number(m.pitch))?Number(m.pitch):0,-1.25,1.25);
+      const aim3={x:dir.x*Math.cos(aimPitch),y:-Math.sin(aimPitch),z:dir.z*Math.cos(aimPitch)};
+      const rayHitsHead=targetPos=>{
+        const ox=pos.x,oy=1.58,oz=pos.z,cx=targetPos.x,cy=1.98,cz=targetPos.z;
+        const tx=cx-ox,ty=cy-oy,tz=cz-oz;
+        const along=tx*aim3.x+ty*aim3.y+tz*aim3.z;
+        if(along<0||along>85)return false;
+        const dx=tx-aim3.x*along,dy=ty-aim3.y*along,dz=tz-aim3.z*along;
+        return dx*dx+dy*dy+dz*dz<=.42*.42;
+      };
       const distanceToSegment=(q,a,b)=>{const vx=b.x-a.x,vz=b.z-a.z,l2=vx*vx+vz*vz||.001,t=clamp(((q.x-a.x)*vx+(q.z-a.z)*vz)/l2,0,1);return Math.hypot(q.x-(a.x+vx*t),q.z-(a.z+vz*t));};
       const c={
         attack:{damage:hero==='volt'?14:hero==='drake'?24:hero==='genji'?(m.ultActive?(m.comboPhase===3?60:44):26):hero==='titan'?(m.comboPhase===3?48:30):m.comboPhase===3?45:30,cd:{novar:550,frost:340,titan:450,genji:m.ultActive?400:420,volt:220,drake:480}[hero]||400},
@@ -277,7 +287,7 @@ wss.on('connection', ws => {
       }
       if(m.action==='skill2'&&hero==='drake'){
         const hits=room.players.filter(q=>q.id!==p.id&&q.team!==p.team&&q.alive).map(target=>({target,q:positionAt(target,now)})).filter(({q})=>{const dx=q.x-pos.x,dz=q.z-pos.z,d=Math.hypot(dx,dz);return d>0&&d<=11.5&&(dx*dir.x+dz*dir.z)/d>=Math.cos(.34)});let totalDamage=0,killedAny=false;
-        for(const {target} of hits){if(target.defensiveUntil>now)continue;const damage=25;target.hp=Math.max(0,target.hp-damage);totalDamage+=damage;p.ult=clamp(p.ult+damage*.18,0,100);const killed=target.hp<=0;if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;killedAny=true;}broadcast(room,{type:'hit',attackerId:p.id,targetId:target.id,damage,hp:target.hp,killed,attackerUlt:p.ult,targetTeam:target.team,attackerTeam:p.team});broadcast(room,{type:'state',playerId:target.id,team:target.team,position:target.position,yaw:target.yaw,hero:target.hero,hp:target.hp,ult:target.ult,alive:target.alive});if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:target.id,attackerHero:p.hero,targetHero:target.hero,attackerTeam:p.team,targetTeam:target.team});}
+        for(const {target} of hits){if(target.defensiveUntil>now)continue;const damage=25;target.hp=Math.max(0,target.hp-damage);totalDamage+=damage;p.ult=clamp(p.ult+damage*.18,0,100);const killed=target.hp<=0;if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;killedAny=true;}broadcast(room,{type:'hit',attackerId:p.id,targetId:target.id,damage,headshot:!!headshot,hp:target.hp,killed,attackerUlt:p.ult,targetTeam:target.team,attackerTeam:p.team});broadcast(room,{type:'state',playerId:target.id,team:target.team,position:target.position,yaw:target.yaw,hero:target.hero,hp:target.hp,ult:target.ult,alive:target.alive});if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:target.id,attackerHero:p.hero,targetHero:target.hero,attackerTeam:p.team,targetTeam:target.team});}
         broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});send(ws,{type:'combatResult',hit:totalDamage>0,damage:totalDamage,killed:killedAny,ult:p.ult});if(totalDamage)broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});return;
       }
       if(m.action==='skill2'&&hero==='eclipse'){
@@ -410,7 +420,8 @@ wss.on('connection', ws => {
           if(target.hero==='genji')applyPeriodicDamage(room,target,p,25,now);
           continue;
         }
-        const damage=hit.damage;
+        const headshot=m.action==='attack'&&['frost','genji','volt'].includes(hero)&&rayHitsHead(hit.q.position);
+        const damage=headshot?Math.round(hit.damage*1.8):hit.damage;
         target.hp=Math.max(0,target.hp-damage);totalDamage+=damage;
         p.ult=clamp(p.ult+damage*.18,0,100);
         const killed=target.hp<=0;if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;killedAny=true;if(p.hero==='genji')delete p.lastAction.skill1;}
@@ -418,7 +429,7 @@ wss.on('connection', ws => {
         if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:target.id,attackerHero:p.hero,targetHero:target.hero,attackerTeam:p.team,targetTeam:target.team,resetSkill1:p.hero==='genji'});
       }
       if(!totalDamage){send(ws,{type:'combatResult',hit:false,blocked:true,ult:p.ult});return;}
-      send(ws,{type:'combatResult',hit:true,damage:totalDamage,killed:killedAny,ult:p.ult});
+      send(ws,{type:'combatResult',hit:true,damage:totalDamage,headshot:hits.some(hit=>m.action==='attack'&&['frost','genji','volt'].includes(hero)&&rayHitsHead(hit.q.position)),killed:killedAny,ult:p.ult});
       broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});
     }
   });
