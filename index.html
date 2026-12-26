@@ -965,6 +965,7 @@ function buildHeroMotionRig(model){
  groups.forEach(g=>model.add(g));
  // 원격 캐릭터의 손을 별도 관절로 구성: 손바닥, 손가락 4개, 엄지, 손목 보호대
  const heroType=model.userData.heroType||'frost';
+ if(heroType==='raven'){const oldRifle=model.children.find(o=>o.userData?.ravenWeapon);if(oldRifle)model.remove(oldRifle);}
  const gloveColors={frost:0x9feaff,genji:0x9caeaa,volt:0x35cfff,novar:0x9b72e8,drake:0x176fbd,eclipse:0x25202e,frog:0x477d43,titan:0x8b929b,raven:0x9aaebc};
  const glove=new THREE.MeshStandardMaterial({color:gloveColors[heroType]??0x7b8794,metalness:.42,roughness:.38});
  const palmMat=new THREE.MeshStandardMaterial({color:heroType==='frog'?0x3a8b50:0x9aa8b8,metalness:.18,roughness:.58});
