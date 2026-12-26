@@ -556,7 +556,7 @@ setInterval(()=>{
    if(owner.hp>before)send(owner.ws,{type:'heal',playerId:owner.id,hp:owner.hp,amount:owner.hp-before});
   }else if(owner.frogRegenUntil&&owner.frogRegenUntil<=now){owner.frogRegenUntil=0;owner.frogRegenNextTick=0;}
   owner.voltNodes=(owner.voltNodes||[]).filter(n=>n.expires>now);
-  const enemies=room.players.filter(q=>q.id!==owner.id&&q.alive);
+  const enemies=room.players.filter(q=>q.id!==owner.id&&q.team!==owner.team&&q.alive);
   if(owner.novarField&&owner.novarField.expires>now&&now>=owner.novarField.nextTick){owner.novarField.nextTick=now+850;for(const target of enemies){if(Math.hypot(target.position.x-owner.novarField.x,target.position.z-owner.novarField.z)>6||target.defensiveUntil>now)continue;target.novarLiftStart=now;target.novarLiftDuration=650;target.novarLiftUntil=now+650;send(target.ws,{type:'novarLift',targetId:target.id,ownerId:owner.id,position:target.position,duration:650});}}else if(owner.novarField&&owner.novarField.expires<=now)owner.novarField=null;
   if(owner.voltFieldUntil>now&&owner.voltNodes.length===2&&now>=owner.voltFieldNextTick){
    owner.voltFieldNextTick=now+700;
