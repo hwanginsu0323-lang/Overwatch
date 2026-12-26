@@ -1031,7 +1031,7 @@ function showRemoteEvent(m){
   else if(hero==='volt'){const node=new THREE.Group();node.position.set(0,.12,-5.5);g.add(node);const base=new THREE.Mesh(new THREE.CylinderGeometry(.55,.7,.22,8),mat(0x17283b,1));base.position.y=.12;node.add(base);const core=new THREE.Mesh(new THREE.OctahedronGeometry(.42,1),mat(0x65e6ff,1));core.position.y=.75;node.add(core);ring(.7,.045,.25,1,0x25cfff)}
   else{ring(.55,.08,1.25,.95,0xffd08a);burst(0,1.25,-.9,.28,.95,0xffa34d)}
  }else if(action==='skill2'&&hero==='eclipse'){
-   // 원격 플레이어의 공허 단절: 얇은 균열이 잠시 빛난 뒤 양쪽으로 벌어진다.
+   // 원격 플레이어의 공허 낙인: 검은 공간 균열이 붉은 파동과 함께 찢어진다.
    const seam=new THREE.Group();
    const line=new THREE.Mesh(new THREE.BoxGeometry(.055,2.7,.08),mat(0xff174f,.95));seam.add(line);
    const core=new THREE.Mesh(new THREE.BoxGeometry(.018,2.35,.095),mat(0xffffff,1));core.position.z=-.05;seam.add(core);
@@ -1870,49 +1870,56 @@ function riftCut(){
 }
 function eclipseMoonSlash(){
  const dir=forward().setY(0).normalize(),origin=player.position.clone(),center=origin.clone().addScaledVector(dir,5.8);
- // 공중에 얇은 균열을 먼저 새기고, 짧은 지연 뒤 좌우로 찢어지며 폭발한다.
  const g=new THREE.Group();
- const seamMat=new THREE.MeshBasicMaterial({color:0xff174f,transparent:true,opacity:.0,emissive:0xff174f,emissiveIntensity:3.2,depthWrite:false,blending:THREE.AdditiveBlending});
- const core=new THREE.Mesh(new THREE.BoxGeometry(.055,2.65,.075),seamMat);g.add(core);
- const whiteMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,emissive:0xffffff,emissiveIntensity:3.8,depthWrite:false,blending:THREE.AdditiveBlending});
- const white=new THREE.Mesh(new THREE.BoxGeometry(.018,2.35,.09),whiteMat);white.position.z=-.045;g.add(white);
- for(let i=0;i<7;i++){
-  const shard=new THREE.Mesh(new THREE.BoxGeometry(.035,.22+Math.random()*.42,.045),new THREE.MeshBasicMaterial({color:i%2?0xff6688:0xffffff,transparent:true,opacity:0,emissive:0xff315e,emissiveIntensity:2,depthWrite:false,blending:THREE.AdditiveBlending}));
-  shard.position.set((Math.random()-.5)*.34,(i-3)*.34,.02);shard.rotation.z=(Math.random()-.5)*.8;g.add(shard);
+ const black=new THREE.Mesh(new THREE.PlaneGeometry(2.7,3.15),new THREE.MeshBasicMaterial({color:0x080611,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));
+ g.add(black);
+ const core=new THREE.Mesh(new THREE.BoxGeometry(.045,2.8,.12),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,emissive:0xffffff,emissiveIntensity:5,depthWrite:false,blending:THREE.AdditiveBlending}));g.add(core);
+ const edgeA=new THREE.Mesh(new THREE.BoxGeometry(.12,3.25,.09),new THREE.MeshBasicMaterial({color:0xff174f,transparent:true,opacity:0,emissive:0xff174f,emissiveIntensity:3,depthWrite:false,blending:THREE.AdditiveBlending}));edgeA.position.x=-.13;g.add(edgeA);
+ const edgeB=edgeA.clone();edgeB.position.x=.13;g.add(edgeB);
+ const arcs=[];
+ for(let side of [-1,1]){
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(1.15,.045,8,48,Math.PI*.78),new THREE.MeshBasicMaterial({color:side<0?0xff174f:0xffffff,transparent:true,opacity:0,emissive:0xff174f,emissiveIntensity:2.5,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  arc.position.x=side*.7;arc.rotation.z=side*.4;g.add(arc);arcs.push(arc);
  }
- g.position.copy(center).add(new THREE.Vector3(0,1.45,0));g.rotation.y=Math.atan2(-dir.x,-dir.z);g.scale.set(.12,.12,1);scene.add(g);
- let timer=.28,burstDone=false;
- fx.push({mesh:g,vel:new THREE.Vector3(),life:.72,max:.72,update:(q,dt)=>{
+ const shards=[];
+ for(let i=0;i<12;i++){
+  const m=new THREE.Mesh(new THREE.OctahedronGeometry(.09+Math.random()*.11,0),new THREE.MeshBasicMaterial({color:i%3?0xff315e:0xffffff,transparent:true,opacity:0,emissive:0xff174f,emissiveIntensity:2,depthWrite:false,blending:THREE.AdditiveBlending}));
+  m.position.set((Math.random()-.5)*2.4,(Math.random()-.5)*2.7,.12);g.add(m);shards.push(m);
+ }
+ g.position.copy(center).add(new THREE.Vector3(0,1.45,0));g.rotation.y=Math.atan2(-dir.x,-dir.z);g.scale.set(.18,.18,1);scene.add(g);
+ let timer=.24,burstDone=false;
+ fx.push({mesh:g,vel:new THREE.Vector3(),life:.78,max:.78,update:(q,dt)=>{
   timer-=dt;const age=1-q.life/q.max;
   if(timer>0){
-   const pulse=.25+.75*(.5+.5*Math.sin(age*42));
-   q.mesh.scale.set(.12+pulse*.12,.12+pulse*.12,1);
-   seamMat.opacity=.35*pulse;whiteMat.opacity=.72*pulse;
-   q.mesh.children.slice(2).forEach((o,i)=>o.material.opacity=.25*pulse);
+   const pulse=.35+.65*(.5+.5*Math.sin(age*48));
+   q.mesh.scale.set(.18+pulse*.08,.18+pulse*.08,1);
+   black.material.opacity=.28*pulse;core.material.opacity=.9*pulse;edgeA.material.opacity=.75*pulse;edgeB.material.opacity=.75*pulse;
+   arcs.forEach(o=>o.material.opacity=.7*pulse);
   }else{
-   const k=Math.min(1,(.28-timer)/.16);
-   q.mesh.scale.set(.12+k*2.6,.12+k*.24,1);
-   q.mesh.position.addScaledVector(dir,dt*1.8);
-   seamMat.opacity=Math.max(0,.95*(1-k*.35));whiteMat.opacity=Math.max(0,1-k*.55);
-   q.mesh.children.slice(2).forEach((o,i)=>{o.material.opacity=Math.max(0,.9*(1-k));o.position.x+=(i%2?1:-1)*dt*(2.5+k*5);});
+   const k=Math.min(1,(-timer)/.2);
+   q.mesh.scale.set(.18+k*2.35,.18+k*.24,1);
+   black.material.opacity=Math.max(0,.28*(1-k));
+   core.material.opacity=Math.max(0,1-k*.8);edgeA.material.opacity=Math.max(0,.95-k);edgeB.material.opacity=Math.max(0,.95-k);
+   arcs.forEach((o,i)=>{o.material.opacity=Math.max(0,.9*(1-k));o.position.x+=(i?1:-1)*dt*3.8;o.rotation.z+=(i?1:-1)*dt*2.4;});
+   shards.forEach((o,i)=>{o.material.opacity=Math.max(0,.95-k);o.position.x+=(i%2?1:-1)*dt*(3+k*7);o.position.y+=(i%3-1)*dt*2.2;o.rotation.x+=dt*5;o.rotation.y+=dt*4;});
    if(!burstDone){
     burstDone=true;
-    const impact=center.clone().add(new THREE.Vector3(0,0,0));
+    const impact=center.clone();
     waves.push({g:new THREE.Group(),dir:new THREE.Vector3(),life:.18,hit:new Set(),dmg:48,sp:0});
     const w=waves[waves.length-1];w.g.position.copy(impact);
-    ring(impact.clone().setY(.08),0xff174f,.2,3.2,.32,true);
-    spawnBurst(impact.clone().add(new THREE.Vector3(0,1.35,0)),0xff174f,28,6);
-    spawnBurst(impact.clone().add(new THREE.Vector3(0,1.35,0)),0xffffff,18,5);
-    flash('#ff315e');shake=Math.max(shake,.72);hitstop=.055;sfx(145,.24,'sawtooth',.17,.22);
+    ring(impact.clone().setY(.08),0xff174f,.18,3.8,.3,true);
+    spawnBurst(impact.clone().add(new THREE.Vector3(0,1.4,0)),0xff174f,34,7);
+    spawnBurst(impact.clone().add(new THREE.Vector3(0,1.4,0)),0xffffff,22,6);
+    flash('#ff315e');shake=Math.max(shake,.9);hitstop=.075;sfx(105,.3,'sawtooth',.2,.28);
    }
   }
  }});
  castK='eclipseMoon';castT=.42;attackAnim=1;attackDur=.42;iframe=Math.max(iframe,.1);
  const view=new THREE.Group();
- const v1=new THREE.Mesh(new THREE.BoxGeometry(.045,1.8,.035),new THREE.MeshBasicMaterial({color:0xff315e,transparent:true,opacity:.9,emissive:0xff174f,emissiveIntensity:2,depthWrite:false,blending:THREE.AdditiveBlending}));
- const v2=new THREE.Mesh(new THREE.BoxGeometry(.018,1.55,.04),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,emissive:0xffffff,emissiveIntensity:2,depthWrite:false,blending:THREE.AdditiveBlending}));
- view.add(v1,v2);view.position.set(0,.05,-1.25);view.rotation.z=.12;camera.add(view);fx.push({mesh:view,vel:new THREE.Vector3(),life:.2,max:.2,expand:true,grow:1.5});
- flash('#ff527b');toast('공허 단절!');sfx(470,.16,'sawtooth',.12,2.4);
+ const blade=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.12),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,emissive:0xff174f,emissiveIntensity:3,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+ view.add(blade);view.position.set(0,.02,-1.35);view.rotation.z=-.18;camera.add(view);
+ fx.push({mesh:view,vel:new THREE.Vector3(),life:.22,max:.22,expand:true,grow:1.7});
+ flash('#ff527b');toast('공허 낙인!');sfx(470,.16,'sawtooth',.12,2.4);
 }
 function bladeVault(){
  const f=forward().setY(0).normalize(),from=player.position.clone(),dest=from.clone().addScaledVector(f,-8);
@@ -2357,7 +2364,7 @@ function genjiPhantomFlurry(){
   const impactRing=new THREE.Mesh(new THREE.TorusGeometry(.48,.14,12,64),mat(white,.95));
   impactRing.position.copy(center);impactRing.rotation.x=Math.PI/2;scene.add(impactRing);
   fx.push({mesh:impactRing,life:.34,max:.34,expand:true,grow:7.5});
-  toast(hits?'월광참 적중!':'월광참!');
+  toast(hits?'공허 낙인 적중!':'공허 낙인!');
   shake=Math.max(shake,hits?1.05:.72);hitstop=Math.max(hitstop,.19);fovP=Math.max(fovP,13);
   sfx(92,.48,'sawtooth',.28,.42);setTimeout(()=>sfx(260,.16,'triangle',.12,1.8),65);
  },850);
@@ -2725,19 +2732,19 @@ function ultimate(){if(!running||ult<100)return;combatCastFeedback(2.1);const no
 }
 function choose(type){
  chosen=type;
- const mobileNames=type==='eclipse'?{attack:'참격',skill1:'섬광 발도',skill2:'월광참',skill3:'역섬',ult:'차원 연속 참격'}:type==='drake'?{attack:'용염탄',skill1:'용의 강습',skill2:'화염 브레스',skill3:'용의 포효',ult:'청룡 강림'}:type==='novar'?{attack:'중력 구체',skill1:'반중력 지대',skill2:'궤도 폭격',skill3:'중력 구체',ult:'중력 지배'}:type==='frog'?{attack:'혀 후려치기',skill1:'늪지 도약',skill2:'물감옥',skill3:'잠복 사냥',ult:'늪의 지배자'}:type==='volt'?{attack:'전류 사슬',skill1:'자기장 붕괴',skill2:'플라즈마 방전',skill3:'뇌전 구체',ult:'천뢰 강하'}:type==='genji'?{attack:'표창',skill1:'질풍참',skill2:'튕겨내기',skill3:'월광참',ult:'용검'}:type==='titan'?{attack:'공격',skill1:'사슬 해머',skill2:'철벽 방어',skill3:'반동 도약',ult:'대지 분쇄'}:{attack:'공격',skill1:'빙결 사격',skill2:'빙벽',skill3:'빙결 파편',ult:'서리 용의 강림'};
+ const mobileNames=type==='eclipse'?{attack:'참격',skill1:'섬광 발도',skill2:'공허 낙인',skill3:'역섬',ult:'차원 연속 참격'}:type==='drake'?{attack:'용염탄',skill1:'용의 강습',skill2:'화염 브레스',skill3:'용의 포효',ult:'청룡 강림'}:type==='novar'?{attack:'중력 구체',skill1:'반중력 지대',skill2:'궤도 폭격',skill3:'중력 구체',ult:'중력 지배'}:type==='frog'?{attack:'혀 후려치기',skill1:'늪지 도약',skill2:'물감옥',skill3:'잠복 사냥',ult:'늪의 지배자'}:type==='volt'?{attack:'전류 사슬',skill1:'자기장 붕괴',skill2:'플라즈마 방전',skill3:'뇌전 구체',ult:'천뢰 강하'}:type==='genji'?{attack:'표창',skill1:'질풍참',skill2:'튕겨내기',skill3:'공허 낙인',ult:'용검'}:type==='titan'?{attack:'공격',skill1:'사슬 해머',skill2:'철벽 방어',skill3:'반동 도약',ult:'대지 분쇄'}:{attack:'공격',skill1:'빙결 사격',skill2:'빙벽',skill3:'빙결 파편',ult:'서리 용의 강림'};
  document.querySelectorAll('#mobile [data-act]').forEach(b=>{b.textContent=mobileNames[b.dataset.act]||b.textContent;});$('pickFrost').classList.toggle('active',type==='frost');$('pickTitan').classList.toggle('active',type==='titan');$('pickGenji').classList.toggle('active',type==='genji');$('pickVolt').classList.toggle('active',type==='volt');$('pickFrog').classList.toggle('active',type==='frog');$('pickNovar').classList.toggle('active',type==='novar');$('pickDrake').classList.toggle('active',type==='drake');$('pickEclipse').classList.toggle('active',type==='eclipse');
 }
 function startOriginal(){
  window.__heroStage='start:초기화';
  $('menu').style.display='none';$('hud').style.display='block';$('changeHeroBtn').style.display='block';$('mobile').style.display=matchMedia('(max-width:700px), (pointer:coarse)').matches?'block':'none';$('help').style.display=innerWidth>700?'block':'none';running=true;locomotionVelocity.set(0,0,0);localMoveBlend=0;localMovePhase=0;hp=chosen==='frog'?250:chosen==='eclipse'?190:chosen==='frost'?200:chosen==='genji'?200:chosen==='volt'?225:chosen==='drake'?225:300;ult=0;kills=0;equip=1;castT=0;shieldTime=0;genjiComboPhase=0;genjiDeflectPulse=0;genjiDrawT=0;dash=null;pend=null;iframe=0;if(viewModel)viewModel.visible=true;combo=0;frostComboPhase=0;slideT=0;waves.forEach(w=>scene.remove(w.g));waves=[];if(aura){scene.remove(aura);aura=null}if(chain){scene.remove(chain.head);scene.remove(chain.link);chain=null}if(zone){scene.remove(zone.dome);scene.remove(zone.core);zone.rocks.forEach(o=>scene.remove(o.r));zone=null}if(frostDragon){scene.remove(frostDragon.g);frostDragon=null}skillCd=[0,0,0];ultTime=0;frogRegenT=0;frogRegenFxTick=0;eclipseMark=0;eclipseUltBusy=false;eclipseRifts.forEach(r=>scene.remove(r.g));eclipseRifts=[];
  if(player){window.__heroStage='start:기존 영웅 정리';if(voltMagnet){scene.remove(voltMagnet.group);voltMagnet=null}clearVoltNodes();voltUltActive=0;bolts=bolts.filter(b=>{if(b.kind==='volt'||b.kind==='arc'){scene.remove(b.g);return false}return true});scene.remove(player);window.__heroStage='start:영웅 모델 생성';player=makeHero(chosen);player.position.set(0,0,13);player.visible=false;makeViewModel(chosen);window.__heroStage='start:훈련 로봇 초기화';targets.forEach(t=>{t.userData.hp=100;t.userData.bar.scale.x=1;t.userData.alive=!netMode;t.visible=!netMode})}
- $('mobileAttack').textContent=chosen==='eclipse'?'참격':$('mobileAttack').textContent;$('mobileSkill1').textContent=chosen==='eclipse'?'섬광 발도':chosen==='novar'?'반중력 지대':chosen==='frog'?'늪지 도약':chosen==='volt'?'자기장 붕괴':chosen==='genji'?'질풍참':chosen==='frost'?'빙결 돌진':'사슬 해머';$('mobileSkill2').textContent=chosen==='eclipse'?'월광참':chosen==='novar'?'궤도 폭격':chosen==='frog'?'물감옥':chosen==='volt'?'플라즈마 방전':chosen==='genji'?'튕겨내기':chosen==='frost'?'서리 방벽':'철벽 방어';$('mobileSkill3').textContent=chosen==='eclipse'?'차원 후퇴':chosen==='drake'?'용의 포효':chosen==='novar'?'중력 장벽':chosen==='frog'?'잠복 사냥':chosen==='volt'?'뇌전 구체':chosen==='genji'?'월광참':chosen==='titan'?'반동 도약':'빙결 파편';$('mobileSkill3').setAttribute('aria-label',chosen==='drake'?'용의 포효':chosen==='novar'?'중력 장벽':chosen==='frog'?'잠복 사냥':chosen==='genji'?'월광참':chosen==='volt'?'뇌전 구체':chosen==='titan'?'반동 도약':'빙결 파편');
+ $('mobileAttack').textContent=chosen==='eclipse'?'참격':$('mobileAttack').textContent;$('mobileSkill1').textContent=chosen==='eclipse'?'섬광 발도':chosen==='novar'?'반중력 지대':chosen==='frog'?'늪지 도약':chosen==='volt'?'자기장 붕괴':chosen==='genji'?'질풍참':chosen==='frost'?'빙결 돌진':'사슬 해머';$('mobileSkill2').textContent=chosen==='eclipse'?'공허 낙인':chosen==='novar'?'궤도 폭격':chosen==='frog'?'물감옥':chosen==='volt'?'플라즈마 방전':chosen==='genji'?'튕겨내기':chosen==='frost'?'서리 방벽':'철벽 방어';$('mobileSkill3').textContent=chosen==='eclipse'?'차원 후퇴':chosen==='drake'?'용의 포효':chosen==='novar'?'중력 장벽':chosen==='frog'?'잠복 사냥':chosen==='volt'?'뇌전 구체':chosen==='genji'?'공허 낙인':chosen==='titan'?'반동 도약':'빙결 파편';$('mobileSkill3').setAttribute('aria-label',chosen==='drake'?'용의 포효':chosen==='novar'?'중력 장벽':chosen==='frog'?'잠복 사냥':chosen==='genji'?'공허 낙인':chosen==='volt'?'뇌전 구체':chosen==='titan'?'반동 도약':'빙결 파편');
  if(chosen==='drake'||chosen==='eclipse'){
-  const labels=chosen==='drake'?{attack:'용염탄',skill1:'용의 강습',skill2:'화염 브레스',skill3:'용의 포효',ult:'청룡 강림'}:{attack:'참격',skill1:'섬광 발도',skill2:'월광참',skill3:'역섬',ult:'차원 연속 참격'};
+  const labels=chosen==='drake'?{attack:'용염탄',skill1:'용의 강습',skill2:'화염 브레스',skill3:'용의 포효',ult:'청룡 강림'}:{attack:'참격',skill1:'섬광 발도',skill2:'공허 낙인',skill3:'역섬',ult:'차원 연속 참격'};
   for(const [key,label] of Object.entries(labels)){const el=$('mobile'+key[0].toUpperCase()+key.slice(1));if(el){el.textContent=label;el.setAttribute('aria-label',label);}}
  }$('heroName').textContent=chosen==='eclipse'?'ECLIPSE':chosen==='drake'?'DRAKE':chosen==='novar'?'NOVAR':chosen==='frog'?'KROX':chosen==='frost'?'BOREAS':chosen==='genji'?'GENJI':chosen==='volt'?'VOLT':'GRANITE';
- $('skillbar').innerHTML=chosen==='eclipse'?'<div class="skill"><b>SHIFT</b>섬광 발도</div><div class="skill"><b>E</b>월광참</div><div class="skill"><b>Q</b>차원 연속 참격</div><div class="skill"><b>F</b>차원 후퇴</div><div class="skill"><b>기본</b>참격</div>':chosen==='drake'?'<div class="skill"><b>SHIFT</b>용의 강습</div><div class="skill"><b>E</b>화염 브레스</div><div class="skill"><b>F</b>용의 포효</div><div class="skill"><b>Q</b>청룡 강림</div><div class="skill"><b>기본</b>용염탄</div>':chosen==='novar'?'<div class="skill"><b>SHIFT</b>반중력 지대</div><div class="skill"><b>E</b>궤도 폭격</div><div class="skill"><b>Q</b>중력 지배</div><div class="skill"><b>기본</b>중력 구체</div>':chosen==='frog'?'<div class="skill"><b>SHIFT</b>늪지 도약</div><div class="skill"><b>E</b>물감옥</div><div class="skill"><b>Q</b>늪의 지배자</div><div class="skill"><b>F</b>잠복 사냥</div>':chosen==='volt'?'<div class="skill"><b>SHIFT</b>자기장 붕괴</div><div class="skill"><b>E</b>플라즈마 방전</div><div class="skill"><b>Q</b>천뢰 강하</div><div class="skill"><b>F</b>뇌전 구체</div>':chosen==='frost'?'<div class="skill"><b>SHIFT</b>빙결 돌진</div><div class="skill"><b>E</b>서리 방벽</div><div class="skill"><b>Q</b>서리 용의 강림</div><div class=\"skill\"><b>F</b>빙결 파편</div>':chosen==='genji'?'<div class="skill"><b>SHIFT</b>질풍참</div><div class="skill"><b>E</b>튕겨내기</div><div class="skill"><b>Q</b>용검</div><div class=\"skill\"><b>F</b>월광참</div>':'<div class="skill"><b>SHIFT</b>사슬 해머</div><div class="skill"><b>E</b>철벽 방어</div><div class="skill"><b>Q</b>대지 분쇄</div><div class=\"skill\"><b>F</b>반동 도약</div>'; 
+ $('skillbar').innerHTML=chosen==='eclipse'?'<div class="skill"><b>SHIFT</b>섬광 발도</div><div class="skill"><b>E</b>공허 낙인</div><div class="skill"><b>Q</b>차원 연속 참격</div><div class="skill"><b>F</b>차원 후퇴</div><div class="skill"><b>기본</b>참격</div>':chosen==='drake'?'<div class="skill"><b>SHIFT</b>용의 강습</div><div class="skill"><b>E</b>화염 브레스</div><div class="skill"><b>F</b>용의 포효</div><div class="skill"><b>Q</b>청룡 강림</div><div class="skill"><b>기본</b>용염탄</div>':chosen==='novar'?'<div class="skill"><b>SHIFT</b>반중력 지대</div><div class="skill"><b>E</b>궤도 폭격</div><div class="skill"><b>Q</b>중력 지배</div><div class="skill"><b>기본</b>중력 구체</div>':chosen==='frog'?'<div class="skill"><b>SHIFT</b>늪지 도약</div><div class="skill"><b>E</b>물감옥</div><div class="skill"><b>Q</b>늪의 지배자</div><div class="skill"><b>F</b>잠복 사냥</div>':chosen==='volt'?'<div class="skill"><b>SHIFT</b>자기장 붕괴</div><div class="skill"><b>E</b>플라즈마 방전</div><div class="skill"><b>Q</b>천뢰 강하</div><div class="skill"><b>F</b>뇌전 구체</div>':chosen==='frost'?'<div class="skill"><b>SHIFT</b>빙결 돌진</div><div class="skill"><b>E</b>서리 방벽</div><div class="skill"><b>Q</b>서리 용의 강림</div><div class=\"skill\"><b>F</b>빙결 파편</div>':chosen==='genji'?'<div class="skill"><b>SHIFT</b>질풍참</div><div class="skill"><b>E</b>튕겨내기</div><div class="skill"><b>Q</b>용검</div><div class=\"skill\"><b>F</b>공허 낙인</div>':'<div class="skill"><b>SHIFT</b>사슬 해머</div><div class="skill"><b>E</b>철벽 방어</div><div class="skill"><b>Q</b>대지 분쇄</div><div class=\"skill\"><b>F</b>반동 도약</div>'; 
  window.__heroStage='start:완료';
 }
 
