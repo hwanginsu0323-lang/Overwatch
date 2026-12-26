@@ -1586,7 +1586,7 @@ function eclipseSlash(){
   const outer=new THREE.Mesh(new THREE.TorusGeometry(1.05,.095,10,48,Math.PI*1.42),new THREE.MeshBasicMaterial({color:0xff244f,transparent:true,opacity:.96,emissive:0xff173f,emissiveIntensity:2.5,side:THREE.DoubleSide,depthWrite:false}));
   const core=new THREE.Mesh(new THREE.TorusGeometry(.94,.027,8,48,Math.PI*1.35),new THREE.MeshBasicMaterial({color:0xffe5ed,transparent:true,opacity:.98,emissive:0xffffff,emissiveIntensity:1.7,side:THREE.DoubleSide,depthWrite:false}));
   g.add(outer,core);g.position.copy(origin).add(new THREE.Vector3(0,1.45,0)).addScaledVector(f,1.45);g.rotation.y=Math.atan2(-f.x,-f.z);g.scale.set(1.55,1.25,1);scene.add(g);
-  waves.push({g,dir:f.clone(),life:.82,hit:new Set(),dmg,sp:24});
+  waves.push({g,dir:f.clone(),life:.82,hit:new Set(),dmg:damage,sp:24});
   hitstop=.045;shake=Math.max(shake,.28);flash('#ff7895');toast('공간 참격!');
  }else{
   for(const t of targets){if(!t.userData.alive)continue;const v=t.position.clone().sub(origin).setY(0),d=v.length();if(d<4.8&&(d<1.1||v.normalize().dot(f)>.22)){hitBot(t,damage,origin,1.15,.18,0);addUlt(6)}}
