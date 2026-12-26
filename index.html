@@ -622,7 +622,7 @@ function updateViewModel(dt){
 
  if(voltChargeActive){voltChargeT-=dt;if(voltChargeT<=0){voltChargeActive=false;voltChargeT=0;fireVoltPlasma();}}
  const t=performance.now()*.001,mvg=localMoveBlend>.06,fr=chosen==='frost',gj=chosen==='genji';
- equip=Math.max(0,equip-dt*2.6);genjiDrawT=Math.max(0,genjiDrawT-dt);genjiDashRoll=Math.max(0,genjiDashRoll-dt);genjiDeflectPulse=Math.max(0,genjiDeflectPulse-dt);castT=Math.max(0,castT-dt*(castK==='titanUlt'||castK==='genjiFlurry'||castK==='eclipseRift'?1:castK==='u'?1.2:3));
+ equip=Math.max(0,equip-dt*2.6);genjiDrawT=Math.max(0,genjiDrawT-dt);genjiDashRoll=Math.max(0,genjiDashRoll-dt);genjiDeflectPulse=Math.max(0,genjiDeflectPulse-dt);castT=Math.max(0,castT-dt*(castK==='titanUlt'||castK==='genjiFlurry'||castK==='eclipseRift'||castK==='eclipseUltSlash'?1:castK==='u'?1.2:3));
  const e=equip*equip,p=attackAnim>0?1-attackAnim:1;attackAnim=Math.max(0,attackAnim-dt/attackDur);
  let vx=Math.sin(localMovePhase)*.014*localMoveBlend,vy=-(Math.abs(Math.sin(localMovePhase*2))*.018*localMoveBlend+Math.sin(t*1.6)*.004)-e*.7,vz=castK==='dash'?castT*.18:0,rx=-castT*(castK==='u'?.35:.2),ry=0,rz=keys.KeyA?.04:keys.KeyD?-.04:0;
  const swx=Math.max(-50,Math.min(50,swayX)),swy=Math.max(-50,Math.min(50,swayY));swayX*=Math.pow(.0005,dt);swayY*=Math.pow(.0005,dt);ry-=swx*.0022;rx-=swy*.0018;
@@ -693,6 +693,17 @@ function updateViewModel(dt){
   Hm.rx+=-.95*raise-.22*hold;Hm.ry+=-.38*raise;Hm.rz+=1.05*raise;
   Hm.px+=.22*raise;Hm.py+=.22*raise;Hm.pz+=.18*raise;
   rx-=.12*raise;ry+=.08*raise;rz-=.04*raise;fovP=Math.max(fovP,2.8*hold);
+ }if(castK==='eclipseUltSlash'){
+  // 순간이동 직후 실제 검격: 칼을 뒤로 당겼다가 전신을 비틀어 강하게 수평으로 베고 관성으로 회수
+  const q=1-THREE.MathUtils.clamp(c/.42,0,1),wind=1-smooth01(0,.24,q),cut=smooth01(.18,.43,q)*(1-smooth01(.58,.88,q)),follow=smooth01(.62,.98,q);
+  Hm.rx+=-.42*wind-.62*cut+.18*follow;
+  Hm.ry+=-.24*wind+.2*cut;
+  Hm.rz+=.78*wind-2.05*cut+.52*follow;
+  Hm.px+=.16*wind-.42*cut+.2*follow;
+  Hm.py+=.12*wind-.06*cut-.04*follow;
+  Hm.pz+=.16*wind-.34*cut+.2*follow;
+  rx-=.16*wind+.12*cut;ry+=.12*wind-.2*cut;rz-=.08*cut;vz-=.2*cut;
+  fovP=Math.max(fovP,3.8*cut);shake=Math.max(shake,.22*cut);
  }if(castK==='dash'){if(fr){B.rx+=c*.6;Dg.rx+=c*.6}else Hm.rx+=c*.7}if(castK==='u'){if(fr){B.rx-=c*1.1;Dg.rx-=c*1.1}else Hm.rx+=c*.9}if(castK==='titanUlt'){const phase=1-THREE.MathUtils.clamp(c/1.05,0,1),prep=1-smooth01(0,.34,phase),hold=smooth01(.27,.4,phase)*(1-smooth01(.58,.8,phase)),slam=smooth01(.68,.98,phase);/* 낮게 웅크리며 해머를 어깨 뒤로 당긴 뒤, 잠깐 버티고 전신으로 내리친다. */Hm.rx+=-1.62*prep+.12*hold+2.95*slam;Hm.ry+=-.12*prep+.08*slam;Hm.rz+=.42*prep-.18*slam;Hm.px-=.28*prep;Hm.py-=.34*prep-.1*hold;Hm.pz-=.42*prep+.18*hold;rx+=.24*prep-.3*slam;ry-=.08*prep;rz+=.035*prep;vz-=.1*prep;fovP=Math.max(fovP,4.2*prep)}if(castK==='throw'){Hm.rx-=c*1.1;Hm.pz-=c*.25}}
  if(shieldTime>0){if(fr){B.rx=-.3;B.rz=.95;B.px=.3;Dg.rx=-.3;Dg.rz=-.95;Dg.px=-.28}else if(!gj){Hm.rx=-.2;Hm.rz=-1.25;Hm.px=.2;Hm.py=-.15;Hm.pz=-.9}}
  const k=p<1?26:14;
@@ -1779,14 +1790,21 @@ function eclipseUlt(){
   if(step>=sequence.length){
    // 마지막에는 현재 위치에서 전방으로 거대한 공간 절단을 발사
    const f=forward().setY(0).normalize(),finishPos=player.position.clone().addScaledVector(f,5);
+   // 최종 일섬: 겹친 수평·대각 검광과 수직 균열이 한꺼번에 터진다.
    const finish=new THREE.Group();
-   for(let k=0;k<5;k++){
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(14-k*1.1,.48-k*.06),new THREE.MeshBasicMaterial({color:k===2?0xffffff:k%2?0xff8eaa:0xff174f,transparent:true,opacity:.98-k*.12,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-    m.rotation.z=-.3;m.position.z=(k-2)*.04;finish.add(m);
+   for(let k=0;k<9;k++){
+    const vertical=k===6||k===7,diag=k===3||k===4;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(vertical?5.2:diag?12:15,vertical? .22:diag?.22:.34),new THREE.MeshBasicMaterial({color:k===2||k===7?0xffffff:k%2?0xff9bb5:0xff174f,transparent:true,opacity:.98-k*.055,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+    m.rotation.z=vertical?Math.PI/2:diag?(k===3?.48:-.48):-.16;
+    m.position.z=(k-4)*.035;finish.add(m);
    }
-   finish.position.copy(finishPos).add(new THREE.Vector3(0,1.8,0));finish.rotation.y=Math.atan2(-f.x,-f.z);scene.add(finish);
-   fx.push({mesh:finish,vel:new THREE.Vector3(),life:.48,max:.48,update:(q,dt)=>{q.mesh.scale.setScalar(1+dt*5);q.mesh.traverse(o=>{if(o.material?.transparent)o.material.opacity=Math.max(0,(o.material.userData.base??(o.material.userData.base=o.material.opacity))*(q.life/q.max));});}});
-   ring(finishPos.clone().setY(.16),0xff315e,.25,9,.5);spawnBurst(finishPos.clone().setY(1.2),0xff315e,55,10);
+   finish.position.copy(finishPos).add(new THREE.Vector3(0,1.8,0));finish.rotation.y=Math.atan2(-f.x,-f.z);finish.scale.set(.18,.18,1);scene.add(finish);
+   fx.push({mesh:finish,vel:new THREE.Vector3(),life:.72,max:.72,update:(q,dt)=>{const p=1-q.life/q.max;q.mesh.scale.set(.18+p*1.65,.18+p*1.35,1);q.mesh.traverse(o=>{if(o.material?.transparent)o.material.opacity=Math.max(0,(o.material.userData.base??(o.material.userData.base=o.material.opacity))*(q.life/q.max));});}});
+   ring(finishPos.clone().setY(.16),0xff315e,.25,11,.62);
+   const verticalRing=new THREE.Mesh(new THREE.TorusGeometry(2.1,.065,8,64),new THREE.MeshBasicMaterial({color:0xffb5ca,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));
+   verticalRing.position.copy(finishPos).add(new THREE.Vector3(0,1.7,0));verticalRing.rotation.y=Math.atan2(-f.x,-f.z);scene.add(verticalRing);
+   fx.push({mesh:verticalRing,vel:new THREE.Vector3(),life:.58,max:.58,expand:true,grow:3.4});
+   spawnBurst(finishPos.clone().setY(1.2),0xff315e,75,12);
    flash('#ffffff');shake=2.2;hitstop=.16;slowT=.45;fovP=16;sfx(86,.55,'sawtooth',.25,.28);
    setTimeout(()=>{yaw=startYaw;eclipseUltBusy=false;},420);
    return;
@@ -1805,7 +1823,7 @@ function eclipseUlt(){
   }
   makeRift(from);player.position.copy(dest);yaw=angle;makeRift(dest);
   const slashPos=t&&t.userData.alive?t.position.clone().add(new THREE.Vector3(0,1.2,0)):dest.clone().add(new THREE.Vector3(0,1.2,0));
-  makeSlash(slashPos,angle);flash('#ff456f');shake=Math.max(shake,.9);hitstop=.07;
+  castK='eclipseUltSlash';castT=.42;attackAnim=1;attackDur=.42;makeSlash(slashPos,angle);flash('#ff456f');shake=Math.max(shake,.9);hitstop=.07;
   if(t&&t.userData.alive){hitBot(t,54,dest,0,1.1,.15);addUlt(3);spawnBurst(slashPos,0xff315e,22,5);}
   step++;sfx(260+step*55,.13,'sawtooth',.13,1.8);
   setTimeout(strikeNext,marked.length?235:250);
