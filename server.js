@@ -181,7 +181,7 @@ wss.on('connection', ws => {
         const requested=m.target&&Number.isFinite(Number(m.target.x))&&Number.isFinite(Number(m.target.z))?{x:Number(m.target.x),z:Number(m.target.z)}:{x:pos.x+dir.x*24,z:pos.z+dir.z*24};
         const vx=requested.x-pos.x,vz=requested.z-pos.z,vd=Math.hypot(vx,vz)||1,scale=Math.min(1,range/vd);
         const center={x:clamp(pos.x+vx*scale,-36,36),z:clamp(pos.z+vz*scale,-36,36)};
-        for(const target of room.players){if(target.id===p.id||!target.alive)continue;const qpos=positionAt(target,now-lagMs),dist=Math.hypot(qpos.x-center.x,qpos.z-center.z);if(dist>radius||target.defensiveUntil>now)continue;
+        for(const target of room.players){if(target.id===p.id||target.team===p.team||!target.alive)continue;const qpos=positionAt(target,now-lagMs),dist=Math.hypot(qpos.x-center.x,qpos.z-center.z);if(dist>radius||target.defensiveUntil>now)continue;
           target.hp=Math.max(0,target.hp-65);totalDamage+=65;target.novarLiftStart=now;target.novarLiftUntil=now+2200;target.novarLiftDuration=2200;
           const killed=target.hp<=0;if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;target.novarLiftUntil=0;}
           broadcast(room,{type:'novarUltLift',targetId:target.id,ownerId:p.id,position:target.position,duration:2200});
@@ -452,7 +452,7 @@ setInterval(()=>{
   const wall=novarBarrierBlocks(room,ox,oz,b.x,b.z,b.team,now);if(wall){broadcast(room,{type:'projectileHit',id,blocked:true,position:{x:b.x,y:b.y??1.4,z:b.z}});waterCages.delete(id);continue;}
   const vx=b.x-ox,vz=b.z-oz,l2=vx*vx+vz*vz||.001;let hit=null,best=Infinity;
   const queryAt=now-clamp((owner.ws.rttMs||120)*.5+65,65,220);
-  for(const q of room.players){if(q.id===owner.id||!q.alive||q.pulledBy)continue;const qp=positionAt(q,queryAt),t=clamp(((qp.x-ox)*vx+(qp.z-oz)*vz)/l2,0,1),d=Math.hypot(qp.x-(ox+vx*t),qp.z-(oz+vz*t));if(d<1.12&&t<best){hit=q;best=t;}}
+  for(const q of room.players){if(q.id===owner.id||q.team===owner.team||!q.alive||q.pulledBy)continue;const qp=positionAt(q,queryAt),t=clamp(((qp.x-ox)*vx+(qp.z-oz)*vz)/l2,0,1),d=Math.hypot(qp.x-(ox+vx*t),qp.z-(oz+vz*t));if(d<1.12&&t<best){hit=q;best=t;}}
   broadcast(room,{type:'projectileMove',id,position:{x:b.x,z:b.z}});
   if(hit){
    hit.hp=Math.max(0,hit.hp-18);owner.ult=clamp(owner.ult+18*.18,0,100);
