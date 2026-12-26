@@ -1367,7 +1367,13 @@ try {
    }catch(err){
     if(err?.name!=='SecurityError') console.warn('Pointer lock request failed:',err);
    }
-  } else if(innerWidth>700) attack();
+  }
+ });
+ // Pointer Lock 상태에서는 click 이벤트가 브라우저마다 누락될 수 있어
+ // 실제 좌클릭(pointerdown)에서 사격을 처리한다.
+ document.addEventListener('mousedown',e=>{
+  if(!running||innerWidth<=700||e.button!==0)return;
+  if(document.pointerLockElement===renderer.domElement){e.preventDefault();attack();}
  });
  document.addEventListener('mousemove',e=>{if(running&&document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0025;swayX+=e.movementX;swayY+=e.movementY;pitch=Math.max(-.65,Math.min(.65,pitch-e.movementY*.002));}});
  document.addEventListener('keydown',e=>{if(running&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='ShiftLeft'||e.code==='ShiftRight')skill1();if(e.code==='KeyE')skill2();if(e.code==='KeyF')skill3();if(e.code==='KeyQ')ultimate();if(e.code==='Escape'&&running)showMenu();});
