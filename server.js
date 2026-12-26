@@ -173,8 +173,8 @@ wss.on('connection', ws => {
       p.lastAction[m.action]=now;if(m.action==='ult')p.ult=0;
       if(m.action==='ult'&&hero==='frog'){p.frogRegenUntil=now+3200;p.frogRegenNextTick=now+250;}
       if(m.action==='attack'&&hero==='drake'){
-        const id=Math.random().toString(36).slice(2,10),projectile={id,roomId:room.id,ownerId:p.id,team:p.team,x:pos.x+dir.x*.9,z:pos.z+dir.z*.9,dx:dir.x,dz:dir.z,damage:28,speed:27,maxRange:23,radius:1.35,expires:now+1900,lastAt:now,traveled:0,hero:'drake'};
-        projectiles.set(id,projectile);broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});broadcast(room,{type:'projectile',id,ownerId:p.id,team:p.team,hero:'drake',position:{x:projectile.x,y:1.35,z:projectile.z},direction:dir,damage:28});send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
+        const id=Math.random().toString(36).slice(2,10),projectile={id,roomId:room.id,ownerId:p.id,team:p.team,x:pos.x+dir.x*.9,z:pos.z+dir.z*.9,dx:dir.x,dz:dir.z,damage:24,speed:27,maxRange:23,radius:1.35,expires:now+1900,lastAt:now,traveled:0,hero:'drake'};
+        projectiles.set(id,projectile);broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});broadcast(room,{type:'projectile',id,ownerId:p.id,team:p.team,hero:'drake',position:{x:projectile.x,y:1.35,z:projectile.z},direction:dir,damage:24});send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
       }
       if(m.action==='ult'&&hero==='novar'){
         const radius=9,range=28,lagMs=clamp((ws.rttMs||120)*.5+65,65,220);let totalDamage=0;
