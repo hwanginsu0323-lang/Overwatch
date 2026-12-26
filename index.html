@@ -1656,7 +1656,23 @@ function eclipseUlt(){
  eclipseUltBusy=true;
  const origin=player.position.clone(),dir=forward().setY(0).normalize();
  const enemies=targets.filter(t=>t.userData.alive&&t.position.distanceTo(origin)<22).sort((a,b)=>a.position.distanceTo(origin)-b.position.distanceTo(origin)).slice(0,8);
- iframe=3.8;banner('시간 정지');slowT=.35;flash('#d9c9ff');shake=.45;sfx(62,.9,'sawtooth',.2,4);
+ iframe=3.8;banner('시간 정지');slowT=.35;flash('#d9c9ff');shake=.65;fovP=10;sfx(62,.9,'sawtooth',.2,4);
+ // 거대한 시간의 시계판: 바깥 테두리, 안쪽 눈금, 회전하는 룬
+ const dial=new THREE.Group();dial.position.copy(origin).add(new THREE.Vector3(0,.09,0));
+ for(let k=0;k<3;k++){
+  const tor=new THREE.Mesh(new THREE.TorusGeometry(3.4+k*.72,.045-k*.008,8,96),new THREE.MeshBasicMaterial({color:k===1?0xffffff:0x9d75ff,transparent:true,opacity:.9,emissive:0x5424a5,emissiveIntensity:2,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  tor.rotation.x=Math.PI/2;dial.add(tor);
+ }
+ for(let k=0;k<32;k++){
+  const a=k/32*Math.PI*2,major=k%4===0;
+  const tick=new THREE.Mesh(new THREE.BoxGeometry(major?.13:.055,major?.12:.07,major?.72:.36),new THREE.MeshBasicMaterial({color:major?0xffffff:0xc5a9ff,transparent:true,opacity:.9,emissive:0x7545bd,emissiveIntensity:1.6,depthWrite:false}));
+  tick.position.set(Math.cos(a)*4.55,.14,Math.sin(a)*4.55);tick.rotation.y=-a;dial.add(tick);
+ }
+ scene.add(dial);fx.push({mesh:dial,vel:new THREE.Vector3(),life:1.8,max:1.8,expand:true,grow:1.2});
+ for(let k=0;k<8;k++){
+  const a=k/8*Math.PI*2,beam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.16,5.8,8,1,true),new THREE.MeshBasicMaterial({color:k%2?0xff315e:0xb99aff,transparent:true,opacity:.55,emissive:0x6f2a9e,emissiveIntensity:2,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  beam.position.copy(origin).add(new THREE.Vector3(Math.cos(a)*4.2,2.9,Math.sin(a)*4.2));scene.add(beam);fx.push({mesh:beam,vel:new THREE.Vector3(),life:1.25,max:1.25,expand:true,grow:.5});
+ }
  // 시간 정지의 중심을 알리는 검붉은 구체와 파동
  const core=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),new THREE.MeshBasicMaterial({color:0x100817,transparent:true,opacity:.48,side:THREE.DoubleSide,depthWrite:false}));
  core.position.copy(origin).add(new THREE.Vector3(0,1.3,0));core.scale.set(.2,.2,.2);scene.add(core);
@@ -1680,6 +1696,17 @@ function eclipseUlt(){
    shard.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);scene.add(shard);
    fx.push({mesh:shard,vel:new THREE.Vector3(),life:1.8,max:1.8,expand:true,grow:1.4});
   }
+  // 적을 감싸는 수직 시간 감옥과 세 겹의 공전 고리
+  const cage=new THREE.Group();cage.position.copy(t.position);
+  for(let q=0;q<3;q++){
+   const hoop=new THREE.Mesh(new THREE.TorusGeometry(.8+q*.16,.025,6,40),new THREE.MeshBasicMaterial({color:q===1?0xffffff:0xbda1ff,transparent:true,opacity:.9,emissive:0x7138c8,emissiveIntensity:2,side:THREE.DoubleSide,depthWrite:false}));
+   hoop.rotation.set(q*.85, q*1.05, q*.4);hoop.position.y=.55+q*.55;cage.add(hoop);
+  }
+  for(let q=0;q<4;q++){
+   const ray=new THREE.Mesh(new THREE.CylinderGeometry(.018,.055,3.2,6,1,true),new THREE.MeshBasicMaterial({color:q%2?0xff416b:0xd9c7ff,transparent:true,opacity:.75,emissive:0x7c2b9f,emissiveIntensity:2,depthWrite:false}));
+   const a=q*Math.PI/2;ray.position.set(Math.cos(a)*.72,1.2,Math.sin(a)*.72);cage.add(ray);
+  }
+  scene.add(cage);fx.push({mesh:cage,vel:new THREE.Vector3(),life:1.8,max:1.8,expand:true,grow:.35});
   frozen.push({target:t,position:p,index});
  });
  spawnBurst(core.position,0x9d6bff,38,5);flash('#bba5ff');
@@ -1694,6 +1721,11 @@ function eclipseUlt(){
     const blade=new THREE.Mesh(new THREE.PlaneGeometry(3.8-k*.42,.07+k*.018),new THREE.MeshBasicMaterial({color:k===2?0xffffff:k%2?0xff9db8:0xff174f,transparent:true,opacity:.98-k*.08,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
     blade.position.set((k-2)*.08,(k-2)*.16,0);blade.rotation.z=(k-2)*.13;slashGroup.add(blade);
    }
+   // 서로 다른 축으로 교차하는 거대 참격 세 줄
+   for(let q=0;q<3;q++){
+    const cross=new THREE.Mesh(new THREE.PlaneGeometry(5.4-q*.7,.11),new THREE.MeshBasicMaterial({color:q===1?0xffffff:0xff315e,transparent:true,opacity:.95-q*.16,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+    cross.rotation.set(q*.9,(q-1)*.7,(q-1)*.72);cross.position.y=(q-1)*.24;slashGroup.add(cross);
+   }
    slashGroup.position.copy(p);slashGroup.rotation.y=Math.atan2(-(p.x-origin.x),-(p.z-origin.z));scene.add(slashGroup);
    fx.push({mesh:slashGroup,vel:new THREE.Vector3(),life:.48,max:.48,expand:true,grow:1.5});
    spawnBurst(p,0xff315e,24,5);spawnBurst(p,0xe5d9ff,12,3);
@@ -1705,7 +1737,15 @@ function eclipseUlt(){
    const r=new THREE.Mesh(new THREE.TorusGeometry(.7+k*.42,.055,8,64),new THREE.MeshBasicMaterial({color:k%2?0xffffff:0xff315e,transparent:true,opacity:.98,emissive:0xff174f,emissiveIntensity:2.4,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
    r.position.copy(release).setY(.12+k*.035);r.rotation.x=Math.PI/2;scene.add(r);fx.push({mesh:r,vel:new THREE.Vector3(),life:.65,max:.65,expand:true,grow:6});
   }
-  flash('#ffffff');slowT=.42;hitstop=.12;shake=1.65;fovP=14;spawnBurst(release.clone().setY(1),0xff315e,58,10);
+  // 해방 순간 거대한 수직 균열 기둥과 바닥 파문
+  const pillar=new THREE.Mesh(new THREE.CylinderGeometry(1.1,3.6,9,32,1,true),new THREE.MeshBasicMaterial({color:0xff315e,transparent:true,opacity:.24,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  pillar.position.copy(release).setY(4.5);scene.add(pillar);fx.push({mesh:pillar,vel:new THREE.Vector3(),life:.55,max:.55,expand:true,grow:2.5});
+  for(let q=0;q<12;q++){
+   const a=q/12*Math.PI*2,shard=new THREE.Mesh(new THREE.TetrahedronGeometry(.22+Math.random()*.16),new THREE.MeshBasicMaterial({color:q%2?0xff426f:0xe5d9ff,transparent:true,opacity:1,emissive:0x9b285f,emissiveIntensity:2}));
+   shard.position.copy(release).add(new THREE.Vector3(Math.cos(a)*(.8+Math.random()),1+Math.random()*2,Math.sin(a)*(.8+Math.random())));scene.add(shard);
+   fx.push({mesh:shard,vel:new THREE.Vector3(Math.cos(a)*3,2+Math.random()*3,Math.sin(a)*3),life:.6,max:.6});
+  }
+  flash('#ffffff');slowT=.42;hitstop=.16;shake=2.3;fovP=18;spawnBurst(release.clone().setY(1),0xff315e,88,12);
   sfx(75,.65,'sawtooth',.3,.35);eclipseUltBusy=false;
  },1450);
 }
