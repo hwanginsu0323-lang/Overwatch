@@ -1657,7 +1657,17 @@ function eclipseUlt(){
  const origin=player.position.clone(),dir=forward().setY(0).normalize();
  const enemies=targets.filter(t=>t.userData.alive&&t.position.distanceTo(origin)<22).sort((a,b)=>a.position.distanceTo(origin)-b.position.distanceTo(origin)).slice(0,8);
  iframe=3.8;banner('시간 정지');slowT=.35;flash('#d9c9ff');shake=.65;fovP=10;sfx(62,.9,'sawtooth',.2,4);
- // 거대한 시간의 시계판: 바깥 테두리, 안쪽 눈금, 회전하는 룬
+ // 그룹형 이펙트도 자전·팽창·페이드가 되도록 직접 애니메이션
+ const animateGroup=(mesh,life,spin,grow=0)=>fx.push({mesh,life,max:life,update:(f,dt)=>{
+  f.mesh.rotation.y+=dt*spin;f.mesh.rotation.z+=dt*spin*.23;
+  if(grow)f.mesh.scale.multiplyScalar(1+dt*grow);
+  const alpha=Math.max(0,f.life/f.max);
+  f.mesh.traverse(o=>{if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m.transparent)m.opacity=Math.min(m.opacity,alpha*(m.userData.baseOpacity??(m.userData.baseOpacity=m.opacity)));});}});
+ }});
+ // 시간의 균열이 전장을 덮고, 중앙의 시계판이 빠르게 회전한다.
+ const veil=new THREE.Mesh(new THREE.SphereGeometry(10,32,24),new THREE.MeshBasicMaterial({color:0x10051d,transparent:true,opacity:.2,side:THREE.BackSide,depthWrite:false}));
+ veil.position.copy(origin).add(new THREE.Vector3(0,2,0));scene.add(veil);
+ fx.push({mesh:veil,vel:new THREE.Vector3(),life:1.55,max:1.55,update:(f,dt)=>{f.mesh.material.opacity=.2*Math.max(0,f.life/f.max);}});
  const dial=new THREE.Group();dial.position.copy(origin).add(new THREE.Vector3(0,.09,0));
  for(let k=0;k<3;k++){
   const tor=new THREE.Mesh(new THREE.TorusGeometry(3.4+k*.72,.045-k*.008,8,96),new THREE.MeshBasicMaterial({color:k===1?0xffffff:0x9d75ff,transparent:true,opacity:.9,emissive:0x5424a5,emissiveIntensity:2,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
@@ -1668,7 +1678,7 @@ function eclipseUlt(){
   const tick=new THREE.Mesh(new THREE.BoxGeometry(major?.13:.055,major?.12:.07,major?.72:.36),new THREE.MeshBasicMaterial({color:major?0xffffff:0xc5a9ff,transparent:true,opacity:.9,emissive:0x7545bd,emissiveIntensity:1.6,depthWrite:false}));
   tick.position.set(Math.cos(a)*4.55,.14,Math.sin(a)*4.55);tick.rotation.y=-a;dial.add(tick);
  }
- scene.add(dial);fx.push({mesh:dial,vel:new THREE.Vector3(),life:1.8,max:1.8,expand:true,grow:1.2});
+ scene.add(dial);animateGroup(dial,1.8,2.8,.18);
  for(let k=0;k<8;k++){
   const a=k/8*Math.PI*2,beam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.16,5.8,8,1,true),new THREE.MeshBasicMaterial({color:k%2?0xff315e:0xb99aff,transparent:true,opacity:.55,emissive:0x6f2a9e,emissiveIntensity:2,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
   beam.position.copy(origin).add(new THREE.Vector3(Math.cos(a)*4.2,2.9,Math.sin(a)*4.2));scene.add(beam);fx.push({mesh:beam,vel:new THREE.Vector3(),life:1.25,max:1.25,expand:true,grow:.5});
@@ -1706,7 +1716,7 @@ function eclipseUlt(){
    const ray=new THREE.Mesh(new THREE.CylinderGeometry(.018,.055,3.2,6,1,true),new THREE.MeshBasicMaterial({color:q%2?0xff416b:0xd9c7ff,transparent:true,opacity:.75,emissive:0x7c2b9f,emissiveIntensity:2,depthWrite:false}));
    const a=q*Math.PI/2;ray.position.set(Math.cos(a)*.72,1.2,Math.sin(a)*.72);cage.add(ray);
   }
-  scene.add(cage);fx.push({mesh:cage,vel:new THREE.Vector3(),life:1.8,max:1.8,expand:true,grow:.35});
+  scene.add(cage);animateGroup(cage,1.8,4.2,.08);
   frozen.push({target:t,position:p,index});
  });
  spawnBurst(core.position,0x9d6bff,38,5);flash('#bba5ff');
@@ -1727,12 +1737,23 @@ function eclipseUlt(){
     cross.rotation.set(q*.9,(q-1)*.7,(q-1)*.72);cross.position.y=(q-1)*.24;slashGroup.add(cross);
    }
    slashGroup.position.copy(p);slashGroup.rotation.y=Math.atan2(-(p.x-origin.x),-(p.z-origin.z));scene.add(slashGroup);
-   fx.push({mesh:slashGroup,vel:new THREE.Vector3(),life:.48,max:.48,expand:true,grow:1.5});
+   animateGroup(slashGroup,.48,9,2.2);
    spawnBurst(p,0xff315e,24,5);spawnBurst(p,0xe5d9ff,12,3);
    hitBot(t,48,p,1.5,.45,.1);addUlt(2);
   });
-  // 시간이 다시 흐르는 순간 중심에서 충격파가 퍼진다.
+  // 해방 직전 화면을 가르는 초대형 X자 공간 절단
   const release=player.position.clone().setY(.08);
+  const execution=new THREE.Group();
+  for(let q=0;q<2;q++){
+   const cut=new THREE.Mesh(new THREE.PlaneGeometry(18,.42),new THREE.MeshBasicMaterial({color:q?0xffffff:0xff174f,transparent:true,opacity:q?.9:.72,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+   cut.rotation.z=q?-.72:.72;execution.add(cut);
+  }
+  execution.position.copy(release).add(new THREE.Vector3(0,2.1,0));execution.rotation.y=Math.atan2(-dir.x,-dir.z);scene.add(execution);animateGroup(execution,.42,0,3.8);
+  // 시간이 깨지는 듯한 거대한 원형 파동을 연속 방출
+  for(let q=0;q<3;q++){
+   const wave=new THREE.Mesh(new THREE.TorusGeometry(1,.12,10,96),new THREE.MeshBasicMaterial({color:q===1?0xffffff:0xff315e,transparent:true,opacity:.95,emissive:0xff174f,emissiveIntensity:2.8,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+   wave.position.copy(release).setY(.35+q*.22);wave.rotation.x=Math.PI/2;scene.add(wave);fx.push({mesh:wave,vel:new THREE.Vector3(),life:.72+q*.08,max:.8,expand:true,grow:9+q*2});
+  }
   for(let k=0;k<5;k++){
    const r=new THREE.Mesh(new THREE.TorusGeometry(.7+k*.42,.055,8,64),new THREE.MeshBasicMaterial({color:k%2?0xffffff:0xff315e,transparent:true,opacity:.98,emissive:0xff174f,emissiveIntensity:2.4,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
    r.position.copy(release).setY(.12+k*.035);r.rotation.x=Math.PI/2;scene.add(r);fx.push({mesh:r,vel:new THREE.Vector3(),life:.65,max:.65,expand:true,grow:6});
@@ -1745,7 +1766,7 @@ function eclipseUlt(){
    shard.position.copy(release).add(new THREE.Vector3(Math.cos(a)*(.8+Math.random()),1+Math.random()*2,Math.sin(a)*(.8+Math.random())));scene.add(shard);
    fx.push({mesh:shard,vel:new THREE.Vector3(Math.cos(a)*3,2+Math.random()*3,Math.sin(a)*3),life:.6,max:.6});
   }
-  flash('#ffffff');slowT=.42;hitstop=.16;shake=2.3;fovP=18;spawnBurst(release.clone().setY(1),0xff315e,88,12);
+  flash('#ffffff');slowT=.55;hitstop=.2;shake=3;fovP=22;spawnBurst(release.clone().setY(1),0xff315e,125,15);debris(release,28,0xff315e,8);cracks(release,8,0xff315e);
   sfx(75,.65,'sawtooth',.3,.35);eclipseUltBusy=false;
  },1450);
 }
