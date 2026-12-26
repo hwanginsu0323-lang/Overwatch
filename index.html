@@ -193,7 +193,7 @@ function makeHero(type,addToScene=true){
   box(g,.66,.9,.38,a,0,1.34,0);box(g,.72,.22,.42,b,0,1.82,0);sphere(g,.31,a,0,2.05,0);box(g,.48,.13,.07,d,0,2.05,-.27);box(g,.34,.045,.035,c,0,2.08,-.32);
   for(const side of [-1,1]){box(g,.36,.25,.34,b,side*.48,1.76,0);box(g,.2,.58,.24,a,side*.51,1.38,0);box(g,.23,.34,.25,b,side*.55,1.08,-.03);box(g,.27,.76,.29,a,side*.2,.55,.02);box(g,.3,.14,.32,d,side*.2,.15,-.02);sphere(g,.105,c,side*.2,.43,-.16);}
   box(g,.36,.17,.34,d,0,.83,.02);box(g,.48,.72,.24,d,0,1.52,.34);box(g,.34,.5,.08,c,0,1.55,.49);
-  const rifle=new THREE.Group();rifle.position.set(.38,1.28,-.28);g.add(rifle);box(rifle,.16,.17,1.05,a,0,0,-.36);box(rifle,.09,.1,1.28,b,0,.03,-.82);box(rifle,.07,.06,.92,c,0,.09,-.83);box(rifle,.23,.25,.3,d,0,-.02,-.08);cyl(rifle,.075,.075,.28,c,0,.16,-.24,Math.PI/2);return g;
+  const rifle=new THREE.Group();rifle.position.set(.38,1.28,-.28);rifle.userData.ravenWeapon=true;g.add(rifle);box(rifle,.16,.17,1.05,a,0,0,-.36);box(rifle,.09,.1,1.28,b,0,.03,-.82);box(rifle,.07,.06,.92,c,0,.09,-.83);box(rifle,.23,.25,.3,d,0,-.02,-.08);cyl(rifle,.075,.075,.28,c,0,.16,-.24,Math.PI/2);return g;
  }
  if(type==='frog'){
   const skin=new THREE.MeshStandardMaterial({color:0x247b45,roughness:.46}),deep=new THREE.MeshStandardMaterial({color:0x123c2b,roughness:.62}),belly=new THREE.MeshStandardMaterial({color:0xc5d78a,roughness:.7}),lime=new THREE.MeshStandardMaterial({color:0xb6f34b,emissive:0x426d12,emissiveIntensity:1.15}),eye=new THREE.MeshStandardMaterial({color:0xf4f0cf}),pupil=new THREE.MeshStandardMaterial({color:0x101b13}),claw=new THREE.MeshStandardMaterial({color:0x9abf55,roughness:.34});
@@ -965,7 +965,7 @@ function buildHeroMotionRig(model){
  groups.forEach(g=>model.add(g));
  // 원격 캐릭터의 손을 별도 관절로 구성: 손바닥, 손가락 4개, 엄지, 손목 보호대
  const heroType=model.userData.heroType||'frost';
- const gloveColors={frost:0x9feaff,genji:0x9caeaa,volt:0x35cfff,novar:0x9b72e8,drake:0x176fbd,eclipse:0x25202e,frog:0x477d43,titan:0x8b929b};
+ const gloveColors={frost:0x9feaff,genji:0x9caeaa,volt:0x35cfff,novar:0x9b72e8,drake:0x176fbd,eclipse:0x25202e,frog:0x477d43,titan:0x8b929b,raven:0x9aaebc};
  const glove=new THREE.MeshStandardMaterial({color:gloveColors[heroType]??0x7b8794,metalness:.42,roughness:.38});
  const palmMat=new THREE.MeshStandardMaterial({color:heroType==='frog'?0x3a8b50:0x9aa8b8,metalness:.18,roughness:.58});
  for(const [arm,side] of [[rig.leftArm,-1],[rig.rightArm,1]]){
@@ -980,6 +980,27 @@ function buildHeroMotionRig(model){
   }
   const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.03,.09,3,6),glove);thumb.position.set(side*.13,-.055,-.015);thumb.rotation.z=side*-.72;thumb.castShadow=true;hand.add(thumb);
   rig[side<0?'leftHand':'rightHand']=hand;
+  // Raven의 저격총을 오른손 관절에 부착해 조준과 반동 모션을 함께 움직인다.
+  if(heroType==='raven'&&side>0){
+   const rifle=new THREE.Group();rifle.position.set(0,-.07,-.24);rifle.rotation.x=-.035;hand.add(rifle);
+   const bodyMat=new THREE.MeshStandardMaterial({color:0x101923,metalness:.84,roughness:.23});
+   const steelMat=new THREE.MeshStandardMaterial({color:0x9aaebc,metalness:.92,roughness:.18});
+   const glowMat=new THREE.MeshStandardMaterial({color:0x45e5dc,emissive:0x087e80,emissiveIntensity:2.2,metalness:.25,roughness:.2});
+   const darkMat=new THREE.MeshStandardMaterial({color:0x050b12,metalness:.55,roughness:.32});
+   box(rifle,.2,.19,.48,bodyMat,0,.025,-.22);
+   box(rifle,.13,.14,.78,steelMat,0,.045,-.76);
+   box(rifle,.08,.08,.66,glowMat,0,.09,-.79);
+   box(rifle,.18,.2,.26,darkMat,0,-.055,.12);
+   box(rifle,.11,.32,.16,bodyMat,0,-.22,.02);
+   const scope=new THREE.Group();scope.position.set(0,.18,-.35);rifle.add(scope);
+   cyl(scope,.085,.085,.42,darkMat,0,0,-.13,Math.PI/2);
+   cyl(scope,.11,.11,.06,steelMat,0,0,-.34,Math.PI/2);
+   const lens=new THREE.Mesh(new THREE.CircleGeometry(.075,16),glowMat);lens.position.set(0,0,-.375);scope.add(lens);
+   const muzzle=new THREE.Mesh(new THREE.TorusGeometry(.075,.018,6,16),glowMat);muzzle.position.set(0,.045,-1.18);rifle.add(muzzle);
+   for(let k=-1;k<=1;k++){const rail=box(rifle,.025,.035,.58,k===0?steelMat:darkMat,k*.075,.13,-.62);rail.rotation.x=.02;}
+   const stock=box(rifle,.14,.17,.38,darkMat,0,-.025,.39);stock.rotation.x=-.08;
+   rig.rifle=rifle;
+  }
   // Eclipse 원격 아바타 전용 카타나: 손 관절에 부착해 휘두를 때 팔과 함께 회전
   if(heroType==='eclipse'&&side>0){
    const sword=new THREE.Group();sword.position.set(0,-.055,-.12);sword.rotation.x=-.08;hand.add(sword);
@@ -1004,7 +1025,8 @@ function buildHeroMotionRig(model){
    frog:[0x245b3b,0x76a94c,0xc4f36a],
    novar:[0x171d32,0x7950c7,0xc8a8ff],
    drake:[0x142b3d,0x176fbd,0x5deaff],
-   eclipse:[0x211927,0x7c233d,0xff5474]
+   eclipse:[0x211927,0x7c233d,0xff5474],
+   raven:[0x101923,0x9aaebc,0x45e5dc]
   };
   const palette=armorColors[heroType]||armorColors.frost;
   const armorMat=new THREE.MeshStandardMaterial({color:palette[0],metalness:.72,roughness:.3});
@@ -1071,7 +1093,8 @@ function animateHeroMotion(model,speed,dt,weightOverride){
    frog:{attack:[-.2,.15],skill1:[-.8,.35],skill2:[-.65,-.25],skill3:[-.35,-.35],ult:[-1.25,1.1]},
    novar:{attack:[-.35,.35],skill1:[-1.15,-.85],skill2:[-1.5,-1.5],skill3:[-1.35,1.35],ult:[-1.8,-1.8]},
    drake:{attack:[-.45,.15],skill1:[-1.25,.75],skill2:[-1.35,-1.35],skill3:[-1.1,1.1],ult:[-1.7,1.7]},
-   eclipse:{attack:[-.65,.18],skill1:[-1.5,.55],skill2:[-1.35,.65],skill3:[-1.2,.95],ult:[-2.0,.65]}
+   eclipse:{attack:[-.65,.18],skill1:[-1.5,.55],skill2:[-1.35,.65],skill3:[-1.2,.95],ult:[-2.0,.65]},
+   raven:{attack:[-.24,-.16],skill1:[-.72,-.48],skill2:[-.88,-.72],skill3:[-.32,.42],ult:[-1.05,-.82]}
   };
   const pair=(poses[hero]||poses.frost)[ultPose?'ult':skill?act:atk?'attack':'attack'];
   pa=pair[0]*pose;pl=pair[1]*pose;pt=(ultPose?-.22:skill?-.12:-.035)*pose;
@@ -1080,6 +1103,26 @@ function animateHeroMotion(model,speed,dt,weightOverride){
   plz=(hero==='genji'||hero==='eclipse'?-.18:.06)*pose;prz=-plz;
   if(hero==='novar'){plz=-.22*pose;prz=.22*pose;}
   // Eclipse는 검을 든 오른팔이 실제 검기 타이밍에 맞춰 연속 발도한다.
+  if(hero==='raven'&&rig.poseAction){
+   const t=THREE.MathUtils.clamp((performance.now()-rig.poseStarted)*.001/dur,0,1);
+   const pulse=Math.sin(Math.PI*t);
+   if(act==='attack'){
+    // 사격 순간 짧게 총구가 들리고, 어깨와 상체가 반동을 흡수한다.
+    pl=(-.16-.2*pulse)*pose;pr=(-.1-.12*pulse)*pose;
+    prz=.035*pulse;pry=-.045*pulse;pt=-.035*pose;
+   }else if(act==='skill1'||act==='skill2'){
+    // 관통탄/정밀 조준은 양손으로 총을 받치고 상체를 낮춘 저격 자세.
+    pa=(-.5-.18*pulse)*pose;pl=(-.78-.12*pulse)*pose;
+    plz=-.12*pose;prz=.045*pose;pt=-.18*pose;
+    if(act==='skill2')pry=.025*pulse;
+   }else if(act==='skill3'){
+    // 표식 지정 시 왼손을 잠깐 들어 스캐너를 조작하는 모션.
+    pa=-.72*pulse;pl=-.16*pose;plz=-.42*pulse;pt=-.08*pose;
+   }else if(act==='ult'){
+    // 궁극기 조준: 몸을 고정하고 총을 강하게 들어 올리는 자세.
+    pa=-.62*pose;pl=-1.02*pose;pt=-.24*pose;plz=-.1*pose;prz=.06*pose;
+   }
+  }
   if(hero==='eclipse'&&rig.poseAction&&(['attack','skill1','skill3','ult'].includes(act))){
    const elapsed=Math.max(0,(performance.now()-rig.poseStarted)*.001),t=THREE.MathUtils.clamp(elapsed/dur,0,1);
    if(act==='skill3'){
