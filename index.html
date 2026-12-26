@@ -1675,119 +1675,72 @@ function eclipseUlt(){
  eclipseUltBusy=true;
  const origin=player.position.clone(),dir=forward().setY(0).normalize();
  const enemies=targets.filter(t=>t.userData.alive&&t.position.distanceTo(origin)<22).sort((a,b)=>a.position.distanceTo(origin)-b.position.distanceTo(origin)).slice(0,8);
- iframe=3.8;banner('시간 정지');slowT=.35;flash('#d9c9ff');shake=.65;fovP=10;sfx(62,.9,'sawtooth',.2,4);
- // 그룹형 이펙트도 자전·팽창·페이드가 되도록 직접 애니메이션
- const animateGroup=(mesh,life,spin,grow=0)=>fx.push({mesh,life,max:life,update:(f,dt)=>{
-  f.mesh.rotation.y+=dt*spin;f.mesh.rotation.z+=dt*spin*.23;
+ iframe=3.8;banner('시간 정지');slowT=.45;flash('#d9c9ff');shake=.8;fovP=12;sfx(58,1.05,'sawtooth',.18,3.2);
+ const animateGroup=(mesh,life,spin=0,grow=0)=>fx.push({mesh,life,max:life,update:(f,dt)=>{
+  f.mesh.rotation.y+=dt*spin;
   if(grow)f.mesh.scale.multiplyScalar(1+dt*grow);
   const alpha=Math.max(0,f.life/f.max);
-  f.mesh.traverse(o=>{if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m.transparent)m.opacity=Math.min(m.opacity,alpha*(m.userData.baseOpacity??(m.userData.baseOpacity=m.opacity)));});}});
+  f.mesh.traverse(o=>{if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m.transparent)m.opacity=Math.min(m.opacity,alpha*(m.userData.baseOpacity??(m.userData.baseOpacity=m.opacity)));});}});
  }});
- // 시간의 균열이 전장을 덮고, 중앙의 시계판이 빠르게 회전한다.
- const veil=new THREE.Mesh(new THREE.SphereGeometry(10,32,24),new THREE.MeshBasicMaterial({color:0x10051d,transparent:true,opacity:.2,side:THREE.BackSide,depthWrite:false}));
+ // 화면과 전장을 한순간 어둡게 눌러 시간 정지의 순간을 강조
+ const veil=new THREE.Mesh(new THREE.SphereGeometry(11,24,18),new THREE.MeshBasicMaterial({color:0x09030f,transparent:true,opacity:.34,side:THREE.BackSide,depthWrite:false}));
  veil.position.copy(origin).add(new THREE.Vector3(0,2,0));scene.add(veil);
- fx.push({mesh:veil,vel:new THREE.Vector3(),life:1.55,max:1.55,update:(f,dt)=>{f.mesh.material.opacity=.2*Math.max(0,f.life/f.max);}});
- const dial=new THREE.Group();dial.position.copy(origin).add(new THREE.Vector3(0,.09,0));
+ fx.push({mesh:veil,vel:new THREE.Vector3(),life:1.35,max:1.35,update:f=>{f.mesh.material.opacity=.34*Math.max(0,f.life/f.max)}});
+ // 플레이어 발밑에서 퍼지는 단 하나의 거대한 시간 파동
+ const ground=new THREE.Group();ground.position.copy(origin).setY(.12);
  for(let k=0;k<3;k++){
-  const tor=new THREE.Mesh(new THREE.TorusGeometry(3.4+k*.72,.045-k*.008,8,96),new THREE.MeshBasicMaterial({color:k===1?0xffffff:0x9d75ff,transparent:true,opacity:.9,emissive:0x5424a5,emissiveIntensity:2,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-  tor.rotation.x=Math.PI/2;dial.add(tor);
+  const ringMesh=new THREE.Mesh(new THREE.TorusGeometry(1+k*.18,.055,8,96),new THREE.MeshBasicMaterial({color:k===1?0xffffff:0xa879ff,transparent:true,opacity:.95,emissive:0x7138c8,emissiveIntensity:2.2,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  ringMesh.rotation.x=Math.PI/2;ground.add(ringMesh);
  }
- for(let k=0;k<32;k++){
-  const a=k/32*Math.PI*2,major=k%4===0;
-  const tick=new THREE.Mesh(new THREE.BoxGeometry(major?.13:.055,major?.12:.07,major?.72:.36),new THREE.MeshBasicMaterial({color:major?0xffffff:0xc5a9ff,transparent:true,opacity:.9,emissive:0x7545bd,emissiveIntensity:1.6,depthWrite:false}));
-  tick.position.set(Math.cos(a)*4.55,.14,Math.sin(a)*4.55);tick.rotation.y=-a;dial.add(tick);
- }
- scene.add(dial);animateGroup(dial,1.8,2.8,.18);
- for(let k=0;k<8;k++){
-  const a=k/8*Math.PI*2,beam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.16,5.8,8,1,true),new THREE.MeshBasicMaterial({color:k%2?0xff315e:0xb99aff,transparent:true,opacity:.55,emissive:0x6f2a9e,emissiveIntensity:2,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-  beam.position.copy(origin).add(new THREE.Vector3(Math.cos(a)*4.2,2.9,Math.sin(a)*4.2));scene.add(beam);fx.push({mesh:beam,vel:new THREE.Vector3(),life:1.25,max:1.25,expand:true,grow:.5});
- }
- // 시간 정지의 중심을 알리는 검붉은 구체와 파동
- const core=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),new THREE.MeshBasicMaterial({color:0x100817,transparent:true,opacity:.48,side:THREE.DoubleSide,depthWrite:false}));
- core.position.copy(origin).add(new THREE.Vector3(0,1.3,0));core.scale.set(.2,.2,.2);scene.add(core);
- fx.push({mesh:core,vel:new THREE.Vector3(),life:1.55,max:1.55,expand:true,grow:15});
- for(let k=0;k<4;k++){
-  const r=new THREE.Mesh(new THREE.TorusGeometry(1+k*.35,.035,8,64),new THREE.MeshBasicMaterial({color:k%2?0xff315e:0xc7b5ff,transparent:true,opacity:.9,emissive:0x7b245f,emissiveIntensity:2,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-  r.position.copy(core.position);r.rotation.set(Math.PI/2,(k-1.5)*.16,0);scene.add(r);fx.push({mesh:r,vel:new THREE.Vector3(),life:1.45,max:1.45,expand:true,grow:12});
- }
- // 정지된 적 주변에 시간 파편을 고정해 둔다.
+ scene.add(ground);animateGroup(ground,1.2,1.8,5.2);
  const frozen=[];
  enemies.forEach((t,index)=>{
   if(!t.userData.alive)return;
-  t.userData.stun=Math.max(t.userData.stun||0,2.35);
-  const p=t.position.clone().add(new THREE.Vector3(0,1.2,0));
-  const ringMesh=new THREE.Mesh(new THREE.TorusGeometry(.72,.035,8,40),new THREE.MeshBasicMaterial({color:0xd9c7ff,transparent:true,opacity:.95,emissive:0x9d5cff,emissiveIntensity:2,side:THREE.DoubleSide,depthWrite:false}));
-  ringMesh.position.copy(p);ringMesh.rotation.x=Math.PI/2;scene.add(ringMesh);
-  fx.push({mesh:ringMesh,vel:new THREE.Vector3(),life:1.8,max:1.8,expand:true,grow:1.9});
-  for(let k=0;k<5;k++){
-   const shard=new THREE.Mesh(new THREE.OctahedronGeometry(.12+Math.random()*.1),new THREE.MeshBasicMaterial({color:k%2?0xff416b:0xd9c7ff,transparent:true,opacity:.9,emissive:0x6e235c,emissiveIntensity:1.5}));
-   const a=k/5*Math.PI*2;shard.position.copy(p).add(new THREE.Vector3(Math.cos(a)*(.85+Math.random()*.25),Math.sin(a*2)*.5,Math.sin(a)*(.85+Math.random()*.25)));
-   shard.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);scene.add(shard);
-   fx.push({mesh:shard,vel:new THREE.Vector3(),life:1.8,max:1.8,expand:true,grow:1.4});
+  t.userData.stun=Math.max(t.userData.stun||0,2.1);
+  const p=t.position.clone().add(new THREE.Vector3(0,1.25,0));
+  // 적을 감싸는 간결한 붉은 시간 균열
+  const mark=new THREE.Group();mark.position.copy(p);
+  for(let k=0;k<2;k++){
+   const cut=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.12),new THREE.MeshBasicMaterial({color:k?0xff315e:0xffffff,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+   cut.rotation.z=k?-.72:.72;mark.add(cut);
   }
-  // 적을 감싸는 수직 시간 감옥과 세 겹의 공전 고리
-  const cage=new THREE.Group();cage.position.copy(t.position);
-  for(let q=0;q<3;q++){
-   const hoop=new THREE.Mesh(new THREE.TorusGeometry(.8+q*.16,.025,6,40),new THREE.MeshBasicMaterial({color:q===1?0xffffff:0xbda1ff,transparent:true,opacity:.9,emissive:0x7138c8,emissiveIntensity:2,side:THREE.DoubleSide,depthWrite:false}));
-   hoop.rotation.set(q*.85, q*1.05, q*.4);hoop.position.y=.55+q*.55;cage.add(hoop);
-  }
-  for(let q=0;q<4;q++){
-   const ray=new THREE.Mesh(new THREE.CylinderGeometry(.018,.055,3.2,6,1,true),new THREE.MeshBasicMaterial({color:q%2?0xff416b:0xd9c7ff,transparent:true,opacity:.75,emissive:0x7c2b9f,emissiveIntensity:2,depthWrite:false}));
-   const a=q*Math.PI/2;ray.position.set(Math.cos(a)*.72,1.2,Math.sin(a)*.72);cage.add(ray);
-  }
-  scene.add(cage);animateGroup(cage,1.8,4.2,.08);
+  const halo=new THREE.Mesh(new THREE.TorusGeometry(.9,.035,8,48),new THREE.MeshBasicMaterial({color:0xbba0ff,transparent:true,opacity:.9,emissive:0x8b45d8,emissiveIntensity:2,side:THREE.DoubleSide,depthWrite:false}));
+  halo.rotation.x=Math.PI/2;mark.add(halo);scene.add(mark);animateGroup(mark,1.6,2.4,.35);
   frozen.push({target:t,position:p,index});
  });
- spawnBurst(core.position,0x9d6bff,38,5);flash('#bba5ff');
- toast('시간 정지 · 공간 고정');
- // 잠시 정적을 준 뒤 모든 표식에 동시 참격을 발동
+ spawnBurst(origin.clone().add(new THREE.Vector3(0,1.4,0)),0x9d6bff,28,4);
+ toast('시간 정지 · 모든 움직임 봉쇄');
+ // 정적 뒤, 표식이 찍힌 적들을 한 번에 베어낸다.
  setTimeout(()=>{
   if(!running||chosen!=='eclipse'){eclipseUltBusy=false;return}
-  frozen.forEach(({target:t,position:p,index})=>{
+  frozen.forEach(({target:t,position:p})=>{
    if(!t.userData.alive)return;
-   const slashGroup=new THREE.Group();
-   for(let k=0;k<5;k++){
-    const blade=new THREE.Mesh(new THREE.PlaneGeometry(3.8-k*.42,.07+k*.018),new THREE.MeshBasicMaterial({color:k===2?0xffffff:k%2?0xff9db8:0xff174f,transparent:true,opacity:.98-k*.08,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-    blade.position.set((k-2)*.08,(k-2)*.16,0);blade.rotation.z=(k-2)*.13;slashGroup.add(blade);
+   const slash=new THREE.Group();
+   for(let k=0;k<4;k++){
+    const blade=new THREE.Mesh(new THREE.PlaneGeometry(3.9-k*.48,.1+k*.025),new THREE.MeshBasicMaterial({color:k===1?0xffffff:k%2?0xff9ab5:0xff174f,transparent:true,opacity:.98-k*.12,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+    blade.position.set(0,(k-1.5)*.07,(k-1.5)*.035);blade.rotation.z=-.28+(k-1.5)*.08;slash.add(blade);
    }
-   // 서로 다른 축으로 교차하는 거대 참격 세 줄
-   for(let q=0;q<3;q++){
-    const cross=new THREE.Mesh(new THREE.PlaneGeometry(5.4-q*.7,.11),new THREE.MeshBasicMaterial({color:q===1?0xffffff:0xff315e,transparent:true,opacity:.95-q*.16,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-    cross.rotation.set(q*.9,(q-1)*.7,(q-1)*.72);cross.position.y=(q-1)*.24;slashGroup.add(cross);
-   }
-   slashGroup.position.copy(p);slashGroup.rotation.y=Math.atan2(-(p.x-origin.x),-(p.z-origin.z));scene.add(slashGroup);
-   animateGroup(slashGroup,.48,9,2.2);
-   spawnBurst(p,0xff315e,24,5);spawnBurst(p,0xe5d9ff,12,3);
-   hitBot(t,48,p,1.5,.45,.1);addUlt(2);
+   slash.position.copy(p);slash.rotation.y=Math.atan2(-(p.x-origin.x),-(p.z-origin.z));scene.add(slash);animateGroup(slash,.42,0,2.6);
+   spawnBurst(p,0xff315e,18,4);hitBot(t,48,p,1.5,.45,.1);addUlt(2);
   });
-  // 해방 직전 화면을 가르는 초대형 X자 공간 절단
-  const release=player.position.clone().setY(.08);
-  const execution=new THREE.Group();
-  for(let q=0;q<2;q++){
-   const cut=new THREE.Mesh(new THREE.PlaneGeometry(18,.42),new THREE.MeshBasicMaterial({color:q?0xffffff:0xff174f,transparent:true,opacity:q?.9:.72,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-   cut.rotation.z=q?-.72:.72;execution.add(cut);
-  }
-  execution.position.copy(release).add(new THREE.Vector3(0,2.1,0));execution.rotation.y=Math.atan2(-dir.x,-dir.z);scene.add(execution);animateGroup(execution,.42,0,3.8);
-  // 시간이 깨지는 듯한 거대한 원형 파동을 연속 방출
-  for(let q=0;q<3;q++){
-   const wave=new THREE.Mesh(new THREE.TorusGeometry(1,.12,10,96),new THREE.MeshBasicMaterial({color:q===1?0xffffff:0xff315e,transparent:true,opacity:.95,emissive:0xff174f,emissiveIntensity:2.8,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-   wave.position.copy(release).setY(.35+q*.22);wave.rotation.x=Math.PI/2;scene.add(wave);fx.push({mesh:wave,vel:new THREE.Vector3(),life:.72+q*.08,max:.8,expand:true,grow:9+q*2});
-  }
+  // 마지막은 플레이어가 바라보는 방향으로 화면을 가르는 초대형 단일 참격
+  const finish=new THREE.Group();
   for(let k=0;k<5;k++){
-   const r=new THREE.Mesh(new THREE.TorusGeometry(.7+k*.42,.055,8,64),new THREE.MeshBasicMaterial({color:k%2?0xffffff:0xff315e,transparent:true,opacity:.98,emissive:0xff174f,emissiveIntensity:2.4,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-   r.position.copy(release).setY(.12+k*.035);r.rotation.x=Math.PI/2;scene.add(r);fx.push({mesh:r,vel:new THREE.Vector3(),life:.65,max:.65,expand:true,grow:6});
+   const line=new THREE.Mesh(new THREE.PlaneGeometry(17-k*1.35,.5-k*.065),new THREE.MeshBasicMaterial({color:k===2?0xffffff:k%2?0xff7eaa:0xff174f,transparent:true,opacity:.96-k*.12,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+   line.position.z=(k-2)*.045;line.rotation.z=-.3;finish.add(line);
   }
-  // 해방 순간 거대한 수직 균열 기둥과 바닥 파문
-  const pillar=new THREE.Mesh(new THREE.CylinderGeometry(1.1,3.6,9,32,1,true),new THREE.MeshBasicMaterial({color:0xff315e,transparent:true,opacity:.24,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-  pillar.position.copy(release).setY(4.5);scene.add(pillar);fx.push({mesh:pillar,vel:new THREE.Vector3(),life:.55,max:.55,expand:true,grow:2.5});
-  for(let q=0;q<12;q++){
-   const a=q/12*Math.PI*2,shard=new THREE.Mesh(new THREE.TetrahedronGeometry(.22+Math.random()*.16),new THREE.MeshBasicMaterial({color:q%2?0xff426f:0xe5d9ff,transparent:true,opacity:1,emissive:0x9b285f,emissiveIntensity:2}));
-   shard.position.copy(release).add(new THREE.Vector3(Math.cos(a)*(.8+Math.random()),1+Math.random()*2,Math.sin(a)*(.8+Math.random())));scene.add(shard);
-   fx.push({mesh:shard,vel:new THREE.Vector3(Math.cos(a)*3,2+Math.random()*3,Math.sin(a)*3),life:.6,max:.6});
+  finish.position.copy(player.position).add(new THREE.Vector3(0,2.1,0)).addScaledVector(dir,5.5);
+  finish.rotation.y=Math.atan2(-dir.x,-dir.z);scene.add(finish);animateGroup(finish,.5,0,2.1);
+  // 참격이 지나간 자리에 붉은 균열과 충격파가 터진다.
+  const release=player.position.clone().addScaledVector(dir,5.5);
+  for(let k=0;k<3;k++){
+   const wave=new THREE.Mesh(new THREE.TorusGeometry(1,.09,8,80),new THREE.MeshBasicMaterial({color:k===1?0xffffff:0xff315e,transparent:true,opacity:.95,emissive:0xff174f,emissiveIntensity:2.4,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+   wave.position.copy(release).setY(.35+k*.16);wave.rotation.x=Math.PI/2;scene.add(wave);fx.push({mesh:wave,vel:new THREE.Vector3(),life:.62+k*.06,max:.68,expand:true,grow:10+k*2});
   }
-  flash('#ffffff');slowT=.55;hitstop=.2;shake=3;fovP=22;spawnBurst(release.clone().setY(1),0xff315e,125,15);debris(release,28,0xff315e,8);cracks(release,8,0xff315e);
-  sfx(75,.65,'sawtooth',.3,.35);eclipseUltBusy=false;
- },1450);
+  flash('#ffffff');slowT=.6;hitstop=.18;shake=2.4;fovP=18;
+  spawnBurst(release.clone().setY(1.2),0xff315e,72,11);debris(release,18,0xff315e,7);cracks(release,6,0xff315e);
+  sfx(82,.72,'sawtooth',.28,.3);eclipseUltBusy=false;
+ },1120);
 }
 function updateEclipse(dt){
  eclipseMark=Math.max(0,eclipseMark-dt);
