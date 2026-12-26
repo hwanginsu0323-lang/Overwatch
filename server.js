@@ -363,21 +363,23 @@ wss.on('connection', ws => {
         send(ws,{type:'combatResult',hit:totalDamage>0,damage:totalDamage,killed:killedAny,ult:p.ult});if(totalDamage)broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});return;
       }
       if(m.action==='skill3'&&hero==='eclipse'){
-        const start={x:pos.x,z:pos.z},dest={x:clamp(pos.x-dir.x*8,-38,38),z:clamp(pos.z-dir.z*8,-38,38)};
-        p.position.x=dest.x;p.position.z=dest.z;recordPosition(p,now);
-        broadcast(room,{type:'state',playerId:p.id,team:p.team,position:p.position,yaw,hero:p.hero,hp:p.hp,ult:p.ult,alive:p.alive});
-        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:start,destination:dest,yaw,direction:dir});
+        // 삼연 단절: 제자리에서 전방 9.5m를 베는 3연속 발도. 후퇴/순간이동 판정 없음.
+        const end={x:pos.x+dir.x*9.5,z:pos.z+dir.z*9.5};
+        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
         let totalDamage=0,killedAny=false;
         for(const target of room.players){
           if(target.id===p.id||target.team===p.team||!target.alive||target.defensiveUntil>now)continue;
-          const q=positionAt(target,now),d=Math.hypot(q.x-dest.x,q.z-dest.z);if(d>4.4)continue;
-          const damage=18;target.hp=Math.max(0,target.hp-damage);totalDamage+=damage;p.ult=clamp(p.ult+damage*.18,0,100);
-          const killed=target.hp<=0;if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;killedAny=true;}
+          const q=positionAt(target,now);
+          if(distanceToSegment(q,pos,end)>2.15)continue;
+          const damage=38;target.hp=Math.max(0,target.hp-damage);totalDamage+=damage;p.ult=clamp(p.ult+damage*.18,0,100);
+          const killed=target.hp<=0;
+          if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;killedAny=true;}
           broadcast(room,{type:'hit',attackerId:p.id,targetId:target.id,damage,hp:target.hp,killed,attackerUlt:p.ult,targetTeam:target.team,attackerTeam:p.team});
           broadcast(room,{type:'state',playerId:target.id,team:target.team,position:target.position,yaw:target.yaw,hero:target.hero,hp:target.hp,ult:target.ult,alive:target.alive});
           if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:target.id,attackerHero:p.hero,targetHero:target.hero,attackerTeam:p.team,targetTeam:target.team});
         }
-        send(ws,{type:'combatResult',hit:totalDamage>0,damage:totalDamage,killed:killedAny,ult:p.ult});if(totalDamage)broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});return;
+        send(ws,{type:'combatResult',hit:totalDamage>0,damage:totalDamage,killed:killedAny,ult:p.ult});
+        if(totalDamage)broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});return;
       }
       if(m.action==='ult'&&hero==='eclipse'){
         const enemies=room.players.filter(q=>q.id!==p.id&&q.team!==p.team&&q.alive).map(q=>({target:q,position:positionAt(q,now)})).filter(q=>Math.hypot(q.position.x-pos.x,q.position.z-pos.z)<=24).sort((a,b)=>Math.hypot(a.position.x-pos.x,a.position.z-pos.z)-Math.hypot(b.position.x-pos.x,b.position.z-pos.z)).slice(0,5);
@@ -392,6 +394,25 @@ wss.on('connection', ws => {
         }
         broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
         send(ws,{type:'combatResult',hit:totalDamage>0,damage:totalDamage,killed:killedAny,ult:p.ult});if(totalDamage)broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});return;
+      }
+      if(m.action==='skill3'&&hero==='titan'){
+        // 지각 붕괴: 제자리 중심 6.2m 충격파. 돌진 대신 근거리 광역 타격.
+        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
+        let totalDamage=0,killedAny=false;
+        for(const target of room.players){
+          if(target.id===p.id||target.team===p.team||!target.alive||target.defensiveUntil>now)continue;
+          const q=positionAt(target,now),dx=q.x-pos.x,dz=q.z-pos.z,d=Math.hypot(dx,dz);
+          if(d>6.2)continue;
+          const damage=34;target.hp=Math.max(0,target.hp-damage);totalDamage+=damage;p.ult=clamp(p.ult+damage*.18,0,100);
+          if(d>.001){const push=.72;target.position.x=clamp(target.position.x+dx/d*push,-38,38);target.position.z=clamp(target.position.z+dz/d*push,-38,38);recordPosition(target,now);}
+          const killed=target.hp<=0;
+          if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;killedAny=true;}
+          broadcast(room,{type:'hit',attackerId:p.id,targetId:target.id,damage,hp:target.hp,killed,attackerUlt:p.ult,targetTeam:target.team,attackerTeam:p.team});
+          broadcast(room,{type:'state',playerId:target.id,team:target.team,position:target.position,yaw:target.yaw,hero:target.hero,hp:target.hp,ult:target.ult,alive:target.alive});
+          if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:target.id,attackerHero:p.hero,targetHero:target.hero,attackerTeam:p.team,targetTeam:target.team});
+        }
+        send(ws,{type:'combatResult',hit:totalDamage>0,damage:totalDamage,killed:killedAny,ult:p.ult});
+        if(totalDamage)broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});return;
       }
       const a={x:pos.x,z:pos.z},b={x:pos.x+dir.x,z:pos.z+dir.z};
       const lagMs=clamp((ws.rttMs||120)*.5+65,65,220);
