@@ -2710,6 +2710,8 @@ function animateOriginal(){
   for(const t of targets){if(!t.userData.alive&&t.userData.respawnAt&&performance.now()>=t.userData.respawnAt){t.position.copy(t.userData.home);t.userData.hp=100;t.userData.bar.scale.x=1;t.userData.alive=true;t.userData.respawnAt=0;t.visible=true;t.scale.set(1,1,1);}}
    if(netDeadUntil>0){const left=Math.max(0,(netDeadUntil-performance.now())/1000);$('respawnTimer').textContent='부활 중... '+left.toFixed(1);}
   attackCd=Math.max(0,attackCd-dt);skillCd=skillCd.map(x=>Math.max(0,x-dt));ultTime=Math.max(0,ultTime-dt);shieldTime=Math.max(0,shieldTime-dt);
+  // 전투 중 시간 경과에 따른 기본 궁극기 충전: 약 143초에 100% (공격 충전과 중첩)
+  if(performance.now()>=netDeadUntil)ult=Math.min(100,ult+0.7*dt);
   if(chosen==='frog'&&frogRegenT>0){
    frogRegenT=Math.max(0,frogRegenT-dt);
    if(!netMode)hp=Math.min(250,hp+12*dt);
