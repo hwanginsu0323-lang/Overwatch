@@ -18,6 +18,23 @@ const hooks = new Map();
 const waterCages = new Map();
 const titanCharges = new Map();
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const ARENA_LIMIT=21.95;
+const ARENA_BLOCKS=[
+ {minX:-9.65,maxX:-6.35,minZ:-.675,maxZ:.675},
+ {minX:6.35,maxX:9.65,minZ:-.675,maxZ:.675},
+ {minX:-.675,maxX:.675,minZ:-9.65,maxZ:-6.35},
+ {minX:-.675,maxX:.675,minZ:6.35,maxZ:9.65}
+];
+function resolveArenaPoint(from,to){
+ const r=.58,inside=(x,z,b)=>x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r;
+ let x=clamp(to.x,-ARENA_LIMIT,ARENA_LIMIT),z=clamp(to.z,-ARENA_LIMIT,ARENA_LIMIT);
+ for(const b of ARENA_BLOCKS)if(inside(x,z,b)){
+  const canX=!ARENA_BLOCKS.some(o=>inside(x,from.z,o)),canZ=!ARENA_BLOCKS.some(o=>inside(from.x,z,o));
+  if(canX)z=from.z;else if(canZ)x=from.x;else{x=from.x;z=from.z;}
+ }
+ return {x:clamp(x,-ARENA_LIMIT,ARENA_LIMIT),z:clamp(z,-ARENA_LIMIT,ARENA_LIMIT)};
+}
+
 function novarBarrierBlocks(room,ox,oz,nx,nz,team,now){
  for(const owner of room.players){
   const b=owner.novarBarrier;if(!b||b.expires<=now||owner.team===team||!owner.alive)continue;
@@ -124,8 +141,10 @@ wss.on('connection', ws => {
       if(p.novarLiftUntil&&p.novarLiftUntil>now){const duration=p.novarLiftDuration||1500,elapsed=now-p.novarLiftStart,t=elapsed/duration,liftHeight=duration>1500?4.8:4.2,liftY=t<.28?liftHeight*t/.28:t<.58?liftHeight:liftHeight*(1-(t-.58)/.42);broadcast(room,{type:'state',playerId:p.id,team:p.team,position:p.position,yaw:p.yaw,hero:p.hero,hp:p.hp,ult:p.ult,alive:p.alive,liftY},ws);return;}else if(p.novarLiftUntil){p.novarLiftUntil=0;p.novarLiftStart=0;}
 
       const inNovarField=room.players.some(o=>o.id!==p.id&&o.novarField&&o.novarField.expires>now&&Math.hypot(p.position.x-o.novarField.x,p.position.z-o.novarField.z)<6);const maxStep=(inNovarField?30:65)*dt+1.5;
-      const dx=clamp(x,-38,38)-p.position.x,dz=clamp(z,-38,38)-p.position.z,dist=Math.hypot(dx,dz);
-      if(dist>maxStep&&dist>0){p.position.x+=dx/dist*maxStep;p.position.z+=dz/dist*maxStep;}else p.position={x:clamp(x,-38,38),z:clamp(z,-38,38)};
+      const requested={x:clamp(x,-ARENA_LIMIT,ARENA_LIMIT),z:clamp(z,-ARENA_LIMIT,ARENA_LIMIT)};
+      const dx=requested.x-p.position.x,dz=requested.z-p.position.z,dist=Math.hypot(dx,dz);
+      const stepped=dist>maxStep&&dist>0?{x:p.position.x+dx/dist*maxStep,z:p.position.z+dz/dist*maxStep}:requested;
+      p.position=resolveArenaPoint(p.position,stepped);
       recordPosition(p,now);
       broadcast(room,{type:'state',playerId:p.id,team:p.team,position:p.position,yaw:p.yaw,hero:p.hero,hp:p.hp,ult:p.ult,alive:p.alive},ws);
     } else if (m.type === 'event' && ws.roomId) {
@@ -133,7 +152,7 @@ wss.on('connection', ws => {
       const p=room.players.find(x=>x.ws===ws);if(!p||!p.alive)return;
       const hero=p.hero;
       const pos=m.position&&Number.isFinite(Number(m.position.x))&&Number.isFinite(Number(m.position.z))
-        ?{x:clamp(Number(m.position.x),-38,38),z:clamp(Number(m.position.z),-38,38)}:p.position;
+        ?{x:clamp(Number(m.position.x),-ARENA_LIMIT,ARENA_LIMIT),z:clamp(Number(m.position.z),-ARENA_LIMIT,ARENA_LIMIT)}:p.position;
       const yaw=Number.isFinite(Number(m.yaw))?Number(m.yaw):p.yaw;
       const dir=m.direction&&Number.isFinite(Number(m.direction.x))&&Number.isFinite(Number(m.direction.z))
         ?(()=>{const n=Math.hypot(Number(m.direction.x),Number(m.direction.z))||1;return{x:Number(m.direction.x)/n,z:Number(m.direction.z)/n}})()
@@ -186,7 +205,7 @@ wss.on('connection', ws => {
       if(m.action==='skill2'){const defenseMs=hero==='genji'?1200:hero==='frost'?1500:hero==='titan'?2000:0;if(defenseMs)p.defensiveUntil=p.defensiveUntil>now?0:now+defenseMs;}
       if(m.action==='ult'&&hero==='volt'&&p.voltNodes.length){p.voltUltUntil=now+2050;p.voltUltNextTick=now+350;}
       if(m.action==='skill1'&&hero==='volt'){
-        const node={x:clamp(pos.x+dir.x*5.5,-36,36),z:clamp(pos.z+dir.z*5.5,-36,36),expires:now+24000};
+        const node={x:clamp(pos.x+dir.x*5.5,-ARENA_LIMIT,ARENA_LIMIT),z:clamp(pos.z+dir.z*5.5,-ARENA_LIMIT,ARENA_LIMIT),expires:now+24000};
         if(p.voltNodes.length>=2)p.voltNodes.shift();p.voltNodes.push(node);
         broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
         send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
