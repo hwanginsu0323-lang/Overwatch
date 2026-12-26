@@ -909,6 +909,45 @@ function buildHeroMotionRig(model){
   }
   const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.03,.09,3,6),glove);thumb.position.set(side*.13,-.055,-.015);thumb.rotation.z=side*-.72;thumb.castShadow=true;hand.add(thumb);
   rig[side<0?'leftHand':'rightHand']=hand;
+  // 영웅별 실루엣을 만드는 팔 장갑과 어깨 장식 (원격 아바타 전용)
+  const armorColors={
+   frost:[0x263e59,0x9feaff,0x5bd5ff],
+   titan:[0x343b46,0xc28a43,0xffbd62],
+   genji:[0x263c3b,0x9be8c4,0x58f29a],
+   volt:[0x142d42,0x35cfff,0xd8fbff],
+   frog:[0x245b3b,0x76a94c,0xc4f36a],
+   novar:[0x171d32,0x7950c7,0xc8a8ff],
+   drake:[0x142b3d,0x176fbd,0x5deaff],
+   eclipse:[0x211927,0x7c233d,0xff5474]
+  };
+  const palette=armorColors[heroType]||armorColors.frost;
+  const armorMat=new THREE.MeshStandardMaterial({color:palette[0],metalness:.72,roughness:.3});
+  const trimMat=new THREE.MeshStandardMaterial({color:palette[1],metalness:.66,roughness:.26,emissive:palette[1],emissiveIntensity:.16});
+  const glowMat=new THREE.MeshStandardMaterial({color:palette[2],emissive:palette[2],emissiveIntensity:heroType==='frog'? .65:1.35,metalness:.25,roughness:.24});
+  const shoulder=new THREE.Mesh(new THREE.SphereGeometry(heroType==='titan'?.31:.245,12,9),armorMat);
+  shoulder.scale.set(side<0?1.12:1.02,.68,.92);shoulder.position.set(side*.015,-.015,.015);shoulder.castShadow=true;arm.add(shoulder);
+  const shoulderMark=new THREE.Mesh(new THREE.BoxGeometry(.17,.055,.19),trimMat);
+  shoulderMark.position.set(0,.035,-.205);shoulderMark.rotation.z=side*-.12;arm.add(shoulderMark);
+  const forearm=new THREE.Mesh(new THREE.BoxGeometry(.265,.39,.285),armorMat);
+  forearm.position.set(0,-.245,-.025);forearm.rotation.z=side*-.055;forearm.castShadow=true;arm.add(forearm);
+  const forePlate=new THREE.Mesh(new THREE.BoxGeometry(.215,.28,.045),trimMat);
+  forePlate.position.set(0,-.235,-.181);forePlate.rotation.z=side*-.055;arm.add(forePlate);
+  const wristGuard=new THREE.Mesh(new THREE.TorusGeometry(.132,.034,7,16),glowMat);
+  wristGuard.rotation.x=Math.PI/2;wristGuard.position.set(0,-.405,-.025);arm.add(wristGuard);
+  if(heroType==='frost'||heroType==='drake'||heroType==='eclipse'){
+   for(let k=0;k<2;k++){const fin=new THREE.Mesh(new THREE.ConeGeometry(.075,.28,5),k===0?glowMat:trimMat);fin.position.set(side*(.12+k*.035),-.015-k*.08,.11);fin.rotation.z=side*-.42;fin.rotation.x=.42;arm.add(fin)}
+  }else if(heroType==='volt'||heroType==='genji'){
+   const stripe=new THREE.Mesh(new THREE.BoxGeometry(.045,.3,.035),glowMat);stripe.position.set(side*.09,-.235,-.208);stripe.rotation.z=side*-.16;arm.add(stripe);
+   if(heroType==='volt'){const node=new THREE.Mesh(new THREE.OctahedronGeometry(.09,0),glowMat);node.position.set(0,-.12,.19);arm.add(node)}
+  }else if(heroType==='novar'){
+   const orbit=new THREE.Mesh(new THREE.TorusGeometry(.17,.018,6,20),glowMat);orbit.position.set(0,-.12,.08);orbit.rotation.y=.7;arm.add(orbit);
+  }else if(heroType==='titan'){
+   const rivet=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),glowMat);rivet.position.set(0,-.23,-.22);arm.add(rivet);
+   const sidePlate=new THREE.Mesh(new THREE.BoxGeometry(.09,.28,.22),trimMat);sidePlate.position.set(side*.17,-.22,0);arm.add(sidePlate);
+  }else if(heroType==='frog'){
+   const pad=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),trimMat);pad.scale.set(1,.62,.48);pad.position.set(0,-.2,-.19);arm.add(pad);
+   for(let j=-1;j<=1;j++){const spot=new THREE.Mesh(new THREE.SphereGeometry(.027,6,5),glowMat);spot.position.set(j*.07,-.2,-.265);arm.add(spot)}
+  }
  }
  rig.baseY=model.position.y;rig.baseZ=model.rotation.z;model.userData.motionRig=rig;return rig;
 }
@@ -932,7 +971,7 @@ function animateHeroMotion(model,speed,dt){
  model.rotation.z=rig.baseZ-side*.012*amount;
 }
 function addRemotePlayer(p){if(!scene||p.playerId===netPlayerId||remotePlayers.has(p.playerId))return;const g=new THREE.Group();const teamColor=0xff6262;const oldWeapon=weapon;const avatar=makeHero(['frost','titan','genji','volt','frog','novar','drake','eclipse'].includes(p.hero)?p.hero:'frost',false);weapon=oldWeapon;avatar.userData.heroAvatar=true;avatar.userData.heroType=p.hero;avatar.scale.setScalar(.78);buildHeroMotionRig(avatar);g.add(avatar);const ring=new THREE.Mesh(new THREE.TorusGeometry(.62,.045,8,24),new THREE.MeshBasicMaterial({color:teamColor,transparent:true,opacity:.95}));ring.rotation.x=Math.PI/2;ring.position.y=.07;g.add(ring);const marker=new THREE.Mesh(new THREE.ConeGeometry(.13,.28,5),new THREE.MeshBasicMaterial({color:teamColor}));marker.position.set(0,2.45,0);g.add(marker);scene.add(g);const start=new THREE.Vector3(p.position?.x??0,0,p.position?.z??0);g.position.copy(start);g.rotation.y=p.yaw||0;remotePlayers.set(p.playerId,{group:g,avatar,data:p,lastSeen:performance.now(),targetPosition:start.clone(),targetYaw:p.yaw||0});}
-function updateRemotePlayer(p){let r=remotePlayers.get(p.playerId);if(!r){addRemotePlayer(p);r=remotePlayers.get(p.playerId);if(!r)return}if(r.group.parent!==scene)scene.add(r.group);if(r.data&&r.data.hero!==p.hero){const oldWeapon=weapon;if(r.avatar)r.group.remove(r.avatar);const avatar=makeHero(['frost','titan','genji','volt','frog','novar','drake','eclipse'].includes(p.hero)?p.hero:'frost',false);weapon=oldWeapon;avatar.userData.heroAvatar=true;avatar.scale.setScalar(.78);buildHeroMotionRig(avatar);r.group.add(avatar);r.avatar=avatar}r.data={...r.data,...p};r.lastSeen=performance.now();r.group.visible=true;if(p.position){if(!r.targetPosition)r.targetPosition=new THREE.Vector3(r.group.position.x,0,r.group.position.z);r.targetPosition.set(p.position.x??0,0,p.position.z??0);}if(Number.isFinite(p.liftY))r.targetLiftY=p.liftY;else r.targetLiftY=0;if(Number.isFinite(p.yaw))r.targetYaw=p.yaw;}
+function updateRemotePlayer(p){let r=remotePlayers.get(p.playerId);if(!r){addRemotePlayer(p);r=remotePlayers.get(p.playerId);if(!r)return}if(r.group.parent!==scene)scene.add(r.group);if(r.data&&r.data.hero!==p.hero){const oldWeapon=weapon;if(r.avatar)r.group.remove(r.avatar);const avatar=makeHero(['frost','titan','genji','volt','frog','novar','drake','eclipse'].includes(p.hero)?p.hero:'frost',false);weapon=oldWeapon;avatar.userData.heroAvatar=true;avatar.userData.heroType=p.hero;avatar.scale.setScalar(.78);buildHeroMotionRig(avatar);r.group.add(avatar);r.avatar=avatar}r.data={...r.data,...p};r.lastSeen=performance.now();r.group.visible=true;if(p.position){if(!r.targetPosition)r.targetPosition=new THREE.Vector3(r.group.position.x,0,r.group.position.z);r.targetPosition.set(p.position.x??0,0,p.position.z??0);}if(Number.isFinite(p.liftY))r.targetLiftY=p.liftY;else r.targetLiftY=0;if(Number.isFinite(p.yaw))r.targetYaw=p.yaw;}
 function removeRemotePlayer(id){const r=remotePlayers.get(id);if(r){scene.remove(r.group);remotePlayers.delete(id)}}
 function clearRemotePlayers(){for(const id of remotePlayers.keys())removeRemotePlayer(id)}
 function showRemoteEvent(m){
