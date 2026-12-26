@@ -214,6 +214,10 @@ wss.on('connection', ws => {
         broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
         send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
       }
+      if(m.action==='skill3'&&hero==='volt'){
+        const id=Math.random().toString(36).slice(2,10),projectile={id,roomId:room.id,ownerId:p.id,team:p.team,x:pos.x+dir.x*.9,z:pos.z+dir.z*.9,dx:dir.x,dz:dir.z,damage:42,speed:25,maxRange:32,radius:1.05,expires:now+2200,lastAt:now,traveled:0,hero:'volt'};
+        projectiles.set(id,projectile);broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});broadcast(room,{type:'projectile',id,ownerId:p.id,team:p.team,hero:'volt',position:{x:projectile.x,y:1.45,z:projectile.z},direction:dir,damage:42});send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
+      }
       if(m.action==='skill2'&&hero==='volt'){
         if(p.voltNodes.length===2){p.voltFieldUntil=now+4500;p.voltFieldNextTick=now+350;}
         broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
@@ -392,7 +396,7 @@ wss.on('connection', ws => {
       if(m.action==='skill3'&&hero==='volt'){p.voltNodes=[];p.voltFieldUntil=0;p.voltUltUntil=0;}
       candidates.sort((x,y)=>x.score-y.score);
       broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});
-      const hits=candidates.slice(0,(m.action==='ult'&&['frost','titan','volt'].includes(hero))||(m.action==='skill3'&&hero==='volt')?6:(m.action==='skill3'&&hero==='genji')?3:1);
+      const hits=candidates.slice((m.action==='ult'&&['frost','titan','volt'].includes(hero))||(m.action==='skill3'&&hero==='volt')?0:0,(m.action==='ult'&&['frost','titan','volt'].includes(hero))||(m.action==='skill3'&&hero==='volt')?6:(m.action==='skill3'&&hero==='genji')?3:(m.action==='attack'&&hero==='genji'&&m.ultActive)?3:1);
       if(m.action==='attack'&&hero==='volt'&&hits.length){
         hits[0].damage=14;
         const first=hits[0].q,second=enemies.filter(q=>q!==first).map(q=>({q,d:Math.hypot(q.position.x-first.position.x,q.position.z-first.position.z)})).filter(x=>x.d<3.6).sort((a,b)=>a.d-b.d)[0];
