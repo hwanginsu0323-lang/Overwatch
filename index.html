@@ -289,7 +289,7 @@ function makeHero(type,addToScene=true){
   const cloth=box(g,.34,.62,.045,red,.2,1.42,.36);cloth.rotation.z=.22;
   return g;
  }
- if(type==='volt'){({color:0x17283b,metalness:.82,roughness:.24}),white=new THREE.MeshStandardMaterial({color:0xd8e8f4,metalness:.78,roughness:.22}),cyan=new THREE.MeshStandardMaterial({color:0x25cfff,emissive:0x087eae,emissiveIntensity:2.2}),dark=new THREE.MeshStandardMaterial({color:0x091522,metalness:.55,roughness:.3});
+ if(type==='volt'){const armor=new THREE.MeshStandardMaterial({color:0x17283b,metalness:.82,roughness:.24}),white=new THREE.MeshStandardMaterial({color:0xd8e8f4,metalness:.78,roughness:.22}),cyan=new THREE.MeshStandardMaterial({color:0x25cfff,emissive:0x087eae,emissiveIntensity:2.2}),dark=new THREE.MeshStandardMaterial({color:0x091522,metalness:.55,roughness:.3});
   box(g,.76,.92,.42,armor,0,1.32,0);box(g,.78,.22,.46,white,0,1.82,0);sphere(g,.32,armor,0,2.05,0);box(g,.48,.09,.08,cyan,0,2.07,-.29);box(g,.3,.07,.04,dark,0,1.97,-.32);box(g,.18,.58,.2,white,-.48,1.42,0);box(g,.28,.28,.3,cyan,-.52,1.68,-.02);box(g,.32,.32,.34,armor,-.52,1.13,-.02);box(g,.2,.62,.25,armor,.49,1.42,0);box(g,.28,.22,.3,white,.5,1.72,0);box(g,.28,.78,.3,armor,-.2,.55,0);box(g,.28,.78,.3,armor,.2,.55,0);box(g,.34,.16,.38,dark,0,.82,.02);for(let side of [-1,1]){box(g,.08,.42,.08,cyan,side*.39,1.05,-.2);box(g,.34,.22,.48,white,side*.53,1.88,0)}
   // Signature chest reactor, layered shoulder shells and exposed power spine
   const reactor=new THREE.Mesh(new THREE.TorusGeometry(.22,.055,8,28),cyan);reactor.position.set(0,1.43,-.245);g.add(reactor);
