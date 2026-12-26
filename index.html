@@ -622,7 +622,7 @@ function updateViewModel(dt){
 
  if(voltChargeActive){voltChargeT-=dt;if(voltChargeT<=0){voltChargeActive=false;voltChargeT=0;fireVoltPlasma();}}
  const t=performance.now()*.001,mvg=localMoveBlend>.06,fr=chosen==='frost',gj=chosen==='genji';
- equip=Math.max(0,equip-dt*2.6);genjiDrawT=Math.max(0,genjiDrawT-dt);genjiDashRoll=Math.max(0,genjiDashRoll-dt);genjiDeflectPulse=Math.max(0,genjiDeflectPulse-dt);castT=Math.max(0,castT-dt*(castK==='titanUlt'||castK==='genjiFlurry'?1:castK==='u'?1.2:3));
+ equip=Math.max(0,equip-dt*2.6);genjiDrawT=Math.max(0,genjiDrawT-dt);genjiDashRoll=Math.max(0,genjiDashRoll-dt);genjiDeflectPulse=Math.max(0,genjiDeflectPulse-dt);castT=Math.max(0,castT-dt*(castK==='titanUlt'||castK==='genjiFlurry'||castK==='eclipseRift'?1:castK==='u'?1.2:3));
  const e=equip*equip,p=attackAnim>0?1-attackAnim:1;attackAnim=Math.max(0,attackAnim-dt/attackDur);
  let vx=Math.sin(localMovePhase)*.014*localMoveBlend,vy=-(Math.abs(Math.sin(localMovePhase*2))*.018*localMoveBlend+Math.sin(t*1.6)*.004)-e*.7,vz=castK==='dash'?castT*.18:0,rx=-castT*(castK==='u'?.35:.2),ry=0,rz=keys.KeyA?.04:keys.KeyD?-.04:0;
  const swx=Math.max(-50,Math.min(50,swayX)),swy=Math.max(-50,Math.min(50,swayY));swayX*=Math.pow(.0005,dt);swayY*=Math.pow(.0005,dt);ry-=swx*.0022;rx-=swy*.0018;
@@ -687,7 +687,7 @@ function updateViewModel(dt){
   }
  }
  if(chosen==='volt'&&weapon){const charge=voltChargeActive?THREE.MathUtils.clamp((1.15-voltChargeT)/1.15,0,1):0;weapon.position.set(.48-.17*charge,-.02+.2*charge,-.94+.12*charge);weapon.rotation.set(-.58*charge,0,-.2*charge);}
-  if(castT>0){const c=castT;if(castK==='eclipseUlt'){
+  if(castT>0){const c=castT;if(castK==='eclipseRift'){const q=1-THREE.MathUtils.clamp(c/.82,0,1),prep=1-smooth01(0,.34,q),slash=smooth01(.34,.53,q)*(1-smooth01(.62,.84,q)),follow=smooth01(.68,.98,q);/* 칼을 어깨 뒤로 당겨 준비한 뒤, 몸통을 회전하며 수평으로 발도하고 관성으로 자세를 회수한다. */Hm.rx+=-.72*prep+.48*slash-.22*follow;Hm.ry+=-.38*prep+.28*slash-.08*follow;Hm.rz+=.92*prep-1.95*slash+.38*follow;Hm.px+=.2*prep-.48*slash+.18*follow;Hm.py+=.18*prep-.04*slash-.08*follow;Hm.pz+=.18*prep-.3*slash+.16*follow;rx-=.12*prep+.08*slash;ry+=.14*prep-.18*slash;rz+=-.08*prep+.06*follow;vz-=.16*slash;fovP=Math.max(fovP,1.8*slash);}if(castK==='eclipseUlt'){
   const q=1-THREE.MathUtils.clamp(c/1.48,0,1),raise=smooth01(0,.22,q),hold=1-smooth01(.68,.96,q);
   // 검을 어깨 뒤로 높이 들어 올리고, 상체를 낮춰 순간이동 직전의 결전 자세를 유지한다.
   Hm.rx+=-.95*raise-.22*hold;Hm.ry+=-.38*raise;Hm.rz+=1.05*raise;
@@ -1624,6 +1624,7 @@ function eclipseSlash(){
  sfx(fin?420:720,fin?.2:.1,'sawtooth',.1,fin?1.3:.6);swingFx();
 }
 function riftCut(){
+ castK='eclipseRift';castT=.82;
  const P=player.position.clone(),f=forward().setY(0).normalize(),C=P.clone().addScaledVector(f,6.5).setY(0);
  // 기존 타격 판정과 피해량은 유지한다.
  for(const t of targets){if(!t.userData.alive)continue;const v=t.position.clone().sub(P).setY(0),d=v.length();if(d<7.2&&(d<1||v.normalize().dot(f)>.3)){hitBot(t,30,P,.6,.2,0);addUlt(5)}}
