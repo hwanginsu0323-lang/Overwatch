@@ -1599,9 +1599,9 @@ function eclipseSlash(){
   const streakMat=new THREE.MeshBasicMaterial({color:0xffdce5,transparent:true,opacity:.95,emissive:0xff5578,emissiveIntensity:2,depthWrite:false,blending:THREE.AdditiveBlending});
   for(let i=0;i<3;i++){
    const streak=new THREE.Mesh(new THREE.BoxGeometry(i===1?1.85:1.35,.026,.025),streakMat.clone());
-   streak.position.set((i-1)*.13,(i-1)*.12,.035+i*.012);streak.rotation.z=(i-1)*-.16;g.add(streak);
+   streak.position.set((i-1)*.22,(i-1)*.045,.035+i*.012);streak.rotation.z=-.24;g.add(streak);
   }
-  g.position.copy(origin).add(new THREE.Vector3(0,1.45,0)).addScaledVector(f,1.25);g.rotation.y=Math.atan2(-f.x,-f.z);g.scale.set(1.48,1.12,1);scene.add(g);
+  g.position.copy(origin).add(new THREE.Vector3(0,1.45,0)).addScaledVector(f,1.25);g.rotation.set(Math.PI/2,Math.atan2(-f.x,-f.z),0);g.scale.set(1.48,1.12,1);scene.add(g);
   waves.push({g,dir:f.clone(),life:.9,hit:new Set(),dmg:damage,sp:27});
   for(let i=0;i<12;i++){const a=(i/12)*Math.PI*2,side=new THREE.Vector3(Math.cos(a),Math.sin(a),0);part(g.position.clone(),side.multiplyScalar(2.5+Math.random()*2).applyAxisAngle(new THREE.Vector3(0,1,0),g.rotation.y),i%3===0?0xffffff:0xff315e,.48,.09)}
   hitstop=.055;shake=Math.max(shake,.34);flash('#ff7895');toast('공간 참격!');
@@ -1610,7 +1610,7 @@ function eclipseSlash(){
   toast('참격!');
  }
  const arc=new THREE.Mesh(new THREE.TorusGeometry(1.02,.085,12,72,Math.PI*1.5),new THREE.MeshBasicMaterial({color:empowered?0xffffff:fin?0xff7895:0xff3355,transparent:true,opacity:1,emissive:0xff173f,emissiveIntensity:3.2,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
- arc.position.set(combo===1?.18:-.16,.02,-1.28);arc.rotation.set(combo===1?-.08:.12,combo===1?-.32:.3,combo===1?-.95:.95);arc.scale.set(2.15,1.58,1);camera.add(arc);fx.push({mesh:arc,vel:new THREE.Vector3(),life:.32,max:.32,expand:true,grow:1.85});
+ arc.position.set(combo===1?.18:-.16,.02,-1.28);arc.rotation.set(.02,combo===1?-.08:.08,-.24);arc.scale.set(2.15,1.58,1);camera.add(arc);fx.push({mesh:arc,vel:new THREE.Vector3(),life:.32,max:.32,expand:true,grow:1.85});
  const edge=new THREE.Mesh(new THREE.TorusGeometry(1.02,.025,10,72,Math.PI*1.42),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,emissive:0xffd8e1,emissiveIntensity:2.8,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
  edge.position.copy(arc.position);edge.position.z-=.045;edge.rotation.copy(arc.rotation);edge.scale.set(2.02,1.42,1);camera.add(edge);fx.push({mesh:edge,vel:new THREE.Vector3(),life:.23,max:.23,expand:true,grow:1.65});
  const echo=new THREE.Mesh(new THREE.TorusGeometry(.98,.018,8,64,Math.PI*1.25),new THREE.MeshBasicMaterial({color:0xff9db2,transparent:true,opacity:.9,emissive:0xff315e,emissiveIntensity:2,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
