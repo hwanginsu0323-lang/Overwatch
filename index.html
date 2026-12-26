@@ -2963,7 +2963,7 @@ function animate(){
   console.error('GAME LOOP ERROR',chosen,e);
  }
 }
-$('changeHeroBtn').onclick=showMenu;$('pickFrost').onclick=()=>choose('frost');$('pickTitan').onclick=()=>choose('titan');$('pickGenji').onclick=()=>choose('genji');$('pickVolt').onclick=()=>choose('volt');$('pickFrog').onclick=()=>choose('frog');$('pickNovar').onclick=()=>choose('novar');$('pickDrake').onclick=()=>choose('drake');$('pickEclipse').onclick=()=>choose('eclipse');$('play').onclick=start;
+$('changeHeroBtn').onclick=showMenu;$('pickFrost').onclick=()=>choose('frost');$('pickTitan').onclick=()=>choose('titan');$('pickGenji').onclick=()=>choose('genji');$('pickVolt').onclick=()=>choose('volt');$('pickFrog').onclick=()=>choose('frog');$('pickNovar').onclick=()=>choose('novar');$('pickDrake').onclick=()=>choose('drake');$('pickEclipse').onclick=()=>choose('eclipse');$('pickRaven').onclick=()=>choose('raven');$('play').onclick=start;
 $('onlineBtn').onclick=()=>{$('onlinePanel').style.display=$('onlinePanel').style.display==='block'?'none':'block'};$('queueBtn').onclick=connectOnline;$('cancelQueue').onclick=cancelOnline;
 $('how').onclick=()=>{$('instructions').style.display=$('instructions').style.display==='none'?'block':'none'};
 const mobileActionHandlers={mobileAttack:attack,mobileSkill1:skill1,mobileSkill2:skill2,mobileSkill3:skill3,mobileUlt:ultimate};Object.entries(mobileActionHandlers).forEach(([id,fn])=>{const b=$(id);if(!b)return;b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn()});});
