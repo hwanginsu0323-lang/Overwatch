@@ -172,7 +172,7 @@ wss.on('connection', ws => {
         attack:{damage:hero==='raven'?30:hero==='volt'?14:hero==='drake'?24:hero==='genji'?(m.ultActive?(m.comboPhase===3?60:44):26):hero==='titan'?(m.comboPhase===3?48:30):m.comboPhase===3?45:30,cd:{raven:m.focused?920:480,novar:550,frost:340,titan:450,genji:m.ultActive?400:420,volt:220,drake:480}[hero]||400},
         skill1:{damage:hero==='raven'?72:hero==='eclipse'?32:hero==='genji'?55:hero==='frost'?40:hero==='titan'?45:hero==='novar'?28:0,cd:{raven:9000,eclipse:8000,frost:5500,titan:7500,genji:8000,volt:6000,novar:8500}[hero]||6000},
         skill2:{damage:hero==='drake'?30:0,cd:{eclipse:10000,frost:8000,titan:8000,genji:8500,volt:9000,drake:10000}[hero]||8000},
-        skill3:{damage:hero==='raven'?0:hero==='eclipse'?18:hero==='genji'?50:hero==='frost'?48:hero==='titan'?35:hero==='volt'?40:hero==='drake'?26:0,cd:{raven:12000,eclipse:7500,novar:12000,frost:7000,titan:7000,genji:7500,volt:8000,drake:8000}[hero]||7000},
+        skill3:{damage:hero==='raven'?0:hero==='eclipse'?18:hero==='genji'?50:hero==='frost'?48:hero==='titan'?35:hero==='volt'?40:hero==='drake'?26:0,cd:{raven:8500,eclipse:7500,novar:12000,frost:7000,titan:7000,genji:7500,volt:8000,drake:8000}[hero]||7000},
         ult:{damage:hero==='raven'?110:hero==='eclipse'?50:hero==='novar'?55:hero==='frost'?58:hero==='titan'?72:hero==='volt'?85:hero==='drake'?90:0,cd:{novar:18000,frost:18000,titan:20000,genji:18000,volt:18000,drake:18000}[hero]||18000}
       }[m.action];
       if(!c)return;
@@ -193,8 +193,7 @@ wss.on('connection', ws => {
       }
       if(m.action==='skill2'&&hero==='raven'){p.ravenFocusUntil=now+3500;broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});send(ws,{type:'combatResult',hit:false,ult:p.ult});return;}
       if(m.action==='skill3'&&hero==='raven'){
-        const mark=room.players.filter(q=>q.id!==p.id&&q.team!==p.team&&q.alive).map(q=>({q,pos:positionAt(q,now)})).filter(x=>{const dx=x.pos.x-pos.x,dz=x.pos.z-pos.z,d=Math.hypot(dx,dz);return d>0&&d<48&&(dx*dir.x+dz*dir.z)/d>.985&&Math.hypot(dx-dir.x*d,dz-dir.z*d)<2.2;}).sort((a,b)=>Math.hypot(a.pos.x-pos.x,a.pos.z-pos.z)-Math.hypot(b.pos.x-pos.x,b.pos.z-pos.z))[0];if(mark)mark.q.ravenMarkedUntil=now+5000;
-        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir,markedId:mark?.q.id||null});send(ws,{type:'combatResult',hit:!!mark,ult:p.ult});return;
+        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
       }
       if(m.action==='skill1'&&hero==='raven'){
         const id=Math.random().toString(36).slice(2,10),originX=pos.x+dir.x*.95,originZ=pos.z+dir.z*.95,projectile={id,roomId:room.id,ownerId:p.id,team:p.team,x:originX,z:originZ,originX,originZ,y:1.5,dx:dir.x,dz:dir.z,damage:72,speed:68,maxRange:62,radius:.92,expires:now+1800,lastAt:now,traveled:0,hero:'raven',breakShot:true,aimPitch};
