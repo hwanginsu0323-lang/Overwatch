@@ -2691,7 +2691,7 @@ function bladeVault(){
   return {target:t,dir:away,dest:t.position.clone().addScaledVector(away,-1.65).add(flank).setY(0)};
  }):[0,1,2].map(i=>({target:null,dir:baseDir.clone(),dest:origin.clone().addScaledVector(baseDir,3.1+i*2.45).addScaledVector(side,(i%2?1:-1)*1.05).setY(0)}));
  castT=1.05;castK='eclipseTriple';iframe=Math.max(iframe,.68);shake=.28;fovP=Math.max(fovP,3.8);
- window.__eclipseThirdPersonUntil=performance.now()+2.35;
+ window.__eclipseThirdPersonUntil=performance.now()+3.25;
  skillCd[2]=Math.max(skillCd[2],7.5);
  const makeTravelRift=(from,to,index)=>{
   const flatFrom=from.clone().setY(.055),flatTo=to.clone().setY(.055),delta=flatTo.clone().sub(flatFrom),length=delta.length();
@@ -2750,6 +2750,14 @@ function bladeVault(){
   if(i===steps.length-1){
    flash('#ff527b');shake=Math.max(shake,.58);hitstop=Math.max(hitstop,.045);
    toast('삼연 단절 · 차원 연무!');sfx(280,.22,'sawtooth',.12,2.2);
+   // 마지막 베기가 끝나면 시전 직전 위치로 귀환한다.
+   setTimeout(()=>{
+    if(!running||chosen!=='eclipse'||!player)return;
+    const returnPos=origin.clone();resolveArenaPosition(returnPos,player.position);
+    player.position.copy(returnPos);locomotionVelocity.set(0,0,0);
+    spawnBurst(returnPos.clone().add(new THREE.Vector3(0,1,0)),0xffdce8,22,3.8);
+    ring(returnPos.clone().setY(.08),0xff315e,.16,2.8,.28,true);
+   },280);
   }else{sfx(420-i*55,.11,'triangle',.09,1.6);}
  },i*155));
 }
