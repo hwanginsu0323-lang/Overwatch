@@ -94,21 +94,23 @@ function applyPeriodicDamage(room,attacker,target,damage,now){
 function roomSnapshot(room){return room.players.map(publicPlayer);}
 function makeMatches() {
   for (const size of [1,2,3]) {
-    while (waiting.filter(p => p.mode === size).length >= size*2) {
-      const group=[];
-      for(let i=waiting.length-1;i>=0&&group.length<size*2;i--) {
-        if(waiting[i].mode===size&&waiting[i].gameMode===waiting.find(q=>q.mode===size)?.gameMode) group.unshift(waiting.splice(i,1)[0]);
+    for (const gameMode of ['deathmatch','control']) {
+      while (waiting.filter(p => p.mode === size && p.gameMode === gameMode).length >= size*2) {
+        const group=[];
+        for(let i=0;i<waiting.length&&group.length<size*2;) {
+          if(waiting[i].mode===size&&waiting[i].gameMode===gameMode)group.push(waiting.splice(i,1)[0]);
+          else i++;
+        }
+        if(group.length!==size*2)break;
+        const room = { id: Math.random().toString(36).slice(2, 9).toUpperCase(), size, gameMode, players: [], controlProgress:0, controlOwner:-1, controlEnded:false };
+        group.forEach((p, i) => {
+          const count=size*2,angle=Math.PI*2*i/count,x=Math.sin(angle)*14,z=Math.cos(angle)*14,yaw=Math.atan2(x,z),spawn={x,z};
+          const player = { ws:p.ws,id:p.id,team:i%2,hero:p.hero||'frost',position:{...spawn},spawn,spawnYaw:yaw,yaw,hp:maxHpFor(p.hero),ult:0,kills:0,deaths:0,alive:true,lastAction:{},lastState:performance.now(),respawnAt:0,pulledBy:null,defensiveUntil:0,voltNodes:[],voltFieldUntil:0,voltFieldNextTick:0,voltUltUntil:0,voltUltNextTick:0,positionHistory:[{time:performance.now(),x:spawn.x,z:spawn.z}] };
+          room.players.push(player); p.ws.roomId = room.id; p.ws.playerId = p.id; p.ws.team = player.team;
+        });
+        rooms.set(room.id, room);
+        room.players.forEach(p => send(p.ws, { type:'match', room:room.id, size, gameMode:room.gameMode, playerId:p.id, team:p.team, players:roomSnapshot(room) }));
       }
-      if(group.length!==size*2)break;
-      const gameMode=group[0]?.gameMode||'deathmatch';
-      const room = { id: Math.random().toString(36).slice(2, 9).toUpperCase(), size, gameMode, players: [], controlProgress:0, controlOwner:-1, controlEnded:false };
-      group.forEach((p, i) => {
-        const count=size*2,angle=Math.PI*2*i/count,x=Math.sin(angle)*14,z=Math.cos(angle)*14,yaw=Math.atan2(x,z),spawn={x,z};
-        const player = { ws:p.ws,id:p.id,team:i%2,hero:p.hero||'frost',position:{...spawn},spawn,spawnYaw:yaw,yaw,hp:maxHpFor(p.hero),ult:0,kills:0,deaths:0,alive:true,lastAction:{},lastState:performance.now(),respawnAt:0,pulledBy:null,defensiveUntil:0,voltNodes:[],voltFieldUntil:0,voltFieldNextTick:0,voltUltUntil:0,voltUltNextTick:0,positionHistory:[{time:performance.now(),x:spawn.x,z:spawn.z}] };
-        room.players.push(player); p.ws.roomId = room.id; p.ws.playerId = p.id; p.ws.team = player.team;
-      });
-      rooms.set(room.id, room);
-      room.players.forEach(p => send(p.ws, { type:'match', room:room.id, size, gameMode:room.gameMode, playerId:p.id, team:p.team, players:roomSnapshot(room) }));
     }
   }
 }
@@ -124,7 +126,7 @@ wss.on('connection', ws => {
       const mode=[1,2,3].includes(Number(m.mode))?Number(m.mode):3;
       const gameMode=m.gameMode==='control'?'control':'deathmatch';
       waiting.push({ ws, id: ws.id, hero: String(m.hero || 'frost').slice(0, 16), mode, gameMode });
-      send(ws, { type: 'queued', waiting: waiting.filter(p=>p.mode===mode).length, mode });
+      send(ws, { type: 'queued', waiting: waiting.filter(p=>p.mode===mode&&p.gameMode===gameMode).length, mode, gameMode });
       makeMatches();
     } else if (m.type === 'cancel') {
       removeFromQueue(ws); send(ws, { type: 'error', message: '매칭 대기열에서 나왔습니다.' });
