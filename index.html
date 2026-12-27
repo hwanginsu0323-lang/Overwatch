@@ -126,8 +126,8 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 @media(max-width:700px){#ravenScopeOverlay .scope-circle{width:min(82vw,72vh);height:min(82vw,72vh)}#ravenScopeOverlay .scope-label{font-size:8px;letter-spacing:1px}}
 
 /* 헤드샷은 글자 없이 짧고 날카로운 조준선 파편으로만 구분 */
-.hm.headshot{width:22px;height:22px;border:1.5px solid #8ffcf3;border-radius:50%;background:radial-gradient(circle,#fff 0 1.5px,#7ffcf2 2px 3px,transparent 4px);box-shadow:0 0 5px #fff,0 0 12px #35f4e7;animation:headshotConfirm .19s cubic-bezier(.16,.9,.25,1) forwards}
-.hm.headshot:before,.hm.headshot:after{background:#eaffff;box-shadow:0 0 5px #43fff0,0 0 10px #43fff0}
+.hm.headshot{width:22px;height:22px;border:1.5px solid #ff3b45;border-radius:50%;background:radial-gradient(circle,#fff 0 1.5px,#ff3545 2px 3px,transparent 4px);box-shadow:0 0 5px #fff,0 0 12px #ff2638;animation:headshotConfirm .19s cubic-bezier(.16,.9,.25,1) forwards}
+.hm.headshot:before,.hm.headshot:after{background:#ff3545;box-shadow:0 0 5px #ff2638,0 0 10px #ff2638}
 .hm.headshot:before{width:30px;height:1.5px;left:-5px;top:9px}
 .hm.headshot:after{width:1.5px;height:30px;left:9px;top:-5px}
 @keyframes headshotConfirm{0%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(.35)}55%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1.2)}100%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1)}}
@@ -1384,7 +1384,7 @@ try {
   if(!running||innerWidth<=700||e.button!==0)return;
   if(document.pointerLockElement===renderer.domElement){e.preventDefault();attack();}
  });
- document.addEventListener('mousemove',e=>{if(running&&document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0025;swayX+=e.movementX;swayY+=e.movementY;pitch=Math.max(-.65,Math.min(.65,pitch-e.movementY*.002));}});
+ document.addEventListener('mousemove',e=>{if(running&&document.pointerLockElement===renderer.domElement){const scoped=chosen==='raven'&&(window.ravenFocusUntil||0)>performance.now(),sens=scoped?.00125:.0025;yaw-=e.movementX*sens;swayX+=e.movementX*(scoped?.5:1);swayY+=e.movementY*(scoped?.5:1);pitch=Math.max(-.65,Math.min(.65,pitch-e.movementY*(scoped?.001:.002)));}});
  document.addEventListener('keydown',e=>{if(running&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='ShiftLeft'||e.code==='ShiftRight')skill1();if(e.code==='KeyE')skill2();if(e.code==='KeyF')skill3();if(e.code==='KeyQ')ultimate();if(e.code==='Escape'&&running)showMenu();});
  document.addEventListener('keyup',e=>keys[e.code]=false);
  animate();
