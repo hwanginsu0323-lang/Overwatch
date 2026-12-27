@@ -468,7 +468,7 @@ function softBox(parent,w,h,d,mat,x,y,z){
 }
 function sphere(parent,r,mat,x,y,z){let o=new THREE.Mesh(new THREE.SphereGeometry(r,28,20),mat);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
 function cyl(p,rt,rb,h,mat,x,y,z,rx=0,rz=0){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,28),mat);o.position.set(x,y,z);o.rotation.set(rx,0,rz);o.castShadow=true;p.add(o);return o}
-function makeHero(type,addToScene=true){
+function makeHeroBase(type,addToScene=true){
  let g=new THREE.Group();if(addToScene)scene.add(g);
  if(type==='raven'){
   const a=new THREE.MeshStandardMaterial({color:0x101923,metalness:.82,roughness:.25}),b=new THREE.MeshStandardMaterial({color:0x9aaebc,metalness:.9,roughness:.2}),d=new THREE.MeshStandardMaterial({color:0x050b12,metalness:.55,roughness:.3}),c=new THREE.MeshStandardMaterial({color:0x45e5dc,emissive:0x087e80,emissiveIntensity:2.4});
@@ -637,6 +637,143 @@ function makeHero(type,addToScene=true){
  }else{ // heavy shoulders + warhammer
   for(let k of [-1,1]){softBox(g,.42,.28,.5,accent,k*.55,1.85,0);softBox(g,.1,.2,.1,mats.steel,k*.55,2.05,0)}
   cyl(g,.05,.05,1.5,mats.dark,.62,1.1,-.2);weapon=softBox(g,.62,.38,.38,mats.steel,.62,1.9,-.2);softBox(g,.5,.08,.4,accent,.62,1.9,-.2)
+ }
+ return g;
+}
+
+
+function makeHero(type,addToScene=true){
+ const g=makeHeroBase(type,addToScene);
+ if(!g)return g;
+ const mat=(color,metalness=.55,roughness=.3,emissive=0,ei=0)=>new THREE.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:ei});
+ const orb=(x,y,z,sx,sy,sz,m,seg=20)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,seg,Math.max(12,Math.floor(seg*.7))),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);g.add(o);return o;};
+ const plate=(x,y,z,sx,sy,sz,m)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);g.add(o);return o;};
+ const ring=(x,y,z,r,t,m,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(new THREE.TorusGeometry(r,t,8,36),m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);g.add(o);return o;};
+ const tube=(pts,r,m)=>{const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));const o=new THREE.Mesh(new THREE.TubeGeometry(c,32,r,8,false),m);g.add(o);return o;};
+ const cone=(x,y,z,r,h,m,rx=0,rz=0)=>{const o=new THREE.Mesh(new THREE.ConeGeometry(r,h,7,1),m);o.position.set(x,y,z);o.rotation.set(rx,0,rz);g.add(o);return o;};
+ const sideArmor=(m,trim)=>[-1,1].forEach(side=>{
+  plate(side*.57,1.84,-.015,.34,.23,.32,m);
+  ring(side*.57,1.85,-.22,.19,.025,trim,Math.PI/2,0,0);
+  plate(side*.55,1.42,-.16,.16,.31,.13,trim);
+ });
+ if(type==='frost'){
+  const ice=mat(0x8feaff,.35,.16,0x2bbbe8,1.8),white=mat(0xe5f7ff,.72,.2),deep=mat(0x254e70,.8,.24);
+  sideArmor(white,ice);
+  // 얼음 결정 어깨 장식과 등 뒤의 서리 날개
+  for(const side of [-1,1]){
+   cone(side*.63,2.16,.03,.17,.58,ice,0,side*-.25);
+   cone(side*.82,1.72,.18,.13,.42,white,0,side*-.75);
+   const shard=cone(side*.28,1.56,.36,.12,.46,ice,Math.PI/2,side*.12);
+   shard.scale.set(.7,1.5,.45);
+  }
+  ring(0,1.5,.34,.3,.035,ice,Math.PI/2);
+  for(let i=0;i<3;i++)cone((i-1)*.12,2.39,.02,.08,.28,ice,0,(i-1)*-.25);
+  tube([[-.34,1.65,.32],[-.2,1.48,.4],[0,1.42,.43],[.2,1.48,.4],[.34,1.65,.32]],.025,white);
+ }else if(type==='titan'){
+  const gold=mat(0xf1b65c,.78,.22,0x8d4d16,.55),iron=mat(0x536273,.88,.24),dark=mat(0x1a2634,.72,.32);
+  sideArmor(iron,gold);
+  // 중장갑 외골격, 거대한 견갑과 무릎 보호대
+  for(const side of [-1,1]){
+   plate(side*.67,1.91,.02,.39,.29,.36,iron);
+   cone(side*.72,2.02,.04,.19,.42,gold,0,side*-.9);
+   plate(side*.22,.43,-.17,.22,.18,.12,gold);
+   ring(side*.22,.43,-.25,.12,.022,iron,Math.PI/2);
+   plate(side*.23,.72,.22,.23,.3,.18,dark);
+  }
+  plate(0,1.48,-.3,.42,.39,.12,iron);ring(0,1.48,-.42,.22,.045,gold,Math.PI/2);
+  const crest=cone(0,2.35,.04,.2,.42,gold);crest.rotation.x=-.2;
+  plate(0,1.06,.3,.5,.28,.2,dark);
+ }else if(type==='genji'){
+  const green=mat(0x6affaa,.42,.18,0x19c879,1.8),white=mat(0xdce9ed,.8,.2),dark=mat(0x111c27,.68,.3);
+  sideArmor(white,green);
+  // 닌자식 분절 갑주, 허리띠와 등 뒤의 천 매듭
+  for(const side of [-1,1]){
+   plate(side*.23,.98,-.02,.2,.16,.25,dark);
+   for(let j=0;j<3;j++)plate(side*(.51+j*.045),1.48-j*.16,-.18,.13,.055,.09,green);
+   const fin=cone(side*.39,2.15,.08,.09,.36,white,0,side*-.55);
+   fin.scale.set(.8,1.25,.55);
+  }
+  ring(0,1.03,-.02,.34,.045,green,Math.PI/2);
+  tube([[-.25,1.04,.23],[-.46,.84,.36],[-.38,.58,.38]],.065,green);
+  tube([[.25,1.04,.23],[.46,.84,.36],[.38,.58,.38]],.065,dark);
+  plate(0,2.08,-.29,.34,.1,.06,green);
+ }else if(type==='volt'){
+  const cyan=mat(0x43eaff,.35,.16,0x00a9e8,2.2),white=mat(0xe8f6ff,.7,.18),dark=mat(0x10243a,.75,.26);
+  sideArmor(white,cyan);
+  // 전류 유도 코일과 등쪽 발전기, 어깨의 번개 핀
+  for(const side of [-1,1]){
+   ring(side*.63,1.86,.04,.23,.045,cyan,Math.PI/2,0,0);
+   cone(side*.72,2.04,.04,.12,.38,white,0,side*-.5);
+   tube([[side*.55,1.78,.22],[side*.48,1.58,.3],[side*.58,1.39,.22]],.035,cyan);
+   plate(side*.2,.43,-.17,.2,.16,.12,cyan);
+  }
+  plate(0,1.49,.32,.35,.42,.18,dark);ring(0,1.52,.49,.22,.05,cyan,Math.PI/2);
+  for(let i=0;i<3;i++)cone((i-1)*.14,2.32,.02,.07,.24,cyan,0,(i-1)*.3);
+ }else if(type==='frog'){
+  const lime=mat(0xb7f45a,.18,.2,0x4b8f18,1.7),deep=mat(0x174b31,.2,.48),belly=mat(0xd8e99b,.08,.62);
+  // 양서류 전투복 대신 피부 무늬, 물갈퀴와 독샘을 강조
+  for(const side of [-1,1]){
+   plate(side*.47,1.42,.31,.2,.3,.08,deep);
+   for(let j=0;j<3;j++)orb(side*(.38+j*.12),1.18+j*.12,-.35,.055,.06,.035,lime,12);
+   ring(side*.54,1.44,-.08,.16,.025,lime,Math.PI/2);
+  }
+  for(let i=0;i<5;i++){const spot=orb((i-2)*.13,1.56,.49,.055,.07,.025,lime,12);spot.rotation.z=(i-2)*.18;}
+  orb(0,1.26,-.57,.34,.24,.09,belly);
+  for(let side of [-1,1])for(let j=0;j<3;j++)tube([[side*.85,.91,-.4],[side*(.9+j*.06),.8,-.52],[side*(.96+j*.1),.76,-.62]],.018,lime);
+ }else if(type==='novar'){
+  const violet=mat(0xb58aff,.45,.16,0x7138ff,2.4),silver=mat(0xb7c5dd,.9,.18),dark=mat(0x10182b,.7,.28);
+  sideArmor(silver,violet);
+  // 중력 조작 장치의 부유 궤도와 등 뒤 반중력 링
+  ring(0,1.52,.36,.39,.035,violet,Math.PI/2,.15,0);
+  ring(0,1.52,.36,.29,.018,silver,Math.PI/2,-.35,.2);
+  for(const side of [-1,1]){
+   const orbiter=orb(side*.84,1.92,.04,.12,.12,.12,violet);
+   ring(side*.84,1.92,.04,.19,.018,silver,.8,side*.7,0);
+   cone(side*.68,2.14,.02,.09,.3,silver,0,side*-.55);
+  }
+  plate(0,1.05,.31,.44,.2,.13,dark);ring(0,1.06,.42,.34,.035,violet,Math.PI/2);
+  for(let i=0;i<3;i++)orb((i-1)*.13,.38,-.18,.055,.055,.055,violet,12);
+ }else if(type==='drake'){
+  const flame=mat(0x4beaff,.38,.16,0x00bce9,2.2),scale=mat(0x304c60,.78,.23),steel=mat(0xa9c6d4,.88,.18);
+  sideArmor(scale,flame);
+  // 용 비늘, 뿔 왕관, 갈비형 날개와 꼬리 가시
+  for(const side of [-1,1]){
+   cone(side*.27,2.43,.03,.12,.48,steel,0,side*-.42);
+   for(let j=0;j<3;j++){const sc=plate(side*(.45+j*.08),1.55-j*.12,.23,.13,.09,.055,steel);sc.rotation.z=side*.35;}
+   const wing=new THREE.Shape();wing.moveTo(0,0);wing.quadraticCurveTo(side*.5,.35,side*.62,.66);wing.quadraticCurveTo(side*.3,.48,side*.12,.54);wing.lineTo(0,0);
+   const mesh=new THREE.Mesh(new THREE.ShapeGeometry(wing),scale);mesh.position.set(side*.27,1.42,.34);g.add(mesh);
+   tube([[side*.28,1.42,.37],[side*.45,1.7,.38],[side*.62,2.08,.38]],.025,flame);
+   cone(side*.56,.34,.52,.12,.3,flame,Math.PI/2,side*.25);
+  }
+  ring(0,1.5,-.32,.28,.025,flame,Math.PI/2);
+ }else if(type==='eclipse'){
+  const red=mat(0xff456e,.38,.18,0xc20b39,2.1),steel=mat(0x74798b,.92,.18),black=mat(0x090b14,.7,.28);
+  sideArmor(black,red);
+  // 붉은 검은 갑주, 비대칭 어깨 칼날과 허리의 긴 그림자 천
+  for(const side of [-1,1]){
+   cone(side*.72,2.03,.02,.13,.46,steel,0,side*-.8);
+   plate(side*.23,.46,-.17,.18,.17,.12,red);
+   const shard=cone(side*.58,1.55,.28,.1,.46,red,Math.PI/2,side*.2);
+   shard.scale.set(.75,1.35,.55);
+  }
+  ring(0,1.5,-.34,.28,.035,red,Math.PI/2);
+  tube([[.18,1.72,.31],[.34,1.34,.42],[.46,.92,.44],[.28,.62,.39]],.075,black);
+  tube([[-.18,1.72,.31],[-.3,1.4,.4],[-.42,1.06,.42]],.045,red);
+  plate(0,1.04,.31,.39,.2,.1,black);
+ }else if(type==='raven'){
+  const cyan=mat(0x50e9df,.35,.16,0x087e80,1.9),silver=mat(0xaabdc9,.92,.18),dark=mat(0x08121b,.78,.26);
+  sideArmor(dark,cyan);
+  // 정찰 저격수의 후드 실루엣, 렌즈와 등짐 탄창 팩
+  const hood=new THREE.Mesh(new THREE.SphereGeometry(.39,24,16,0,Math.PI*2,0,Math.PI*.62),dark);hood.position.set(0,2.08,.04);hood.scale.set(1.12,1.08,1.05);g.add(hood);
+  plate(0,2.05,-.29,.34,.12,.07,silver);plate(0,2.07,-.36,.26,.035,.025,cyan);
+  for(const side of [-1,1]){
+   ring(side*.57,1.84,-.23,.16,.025,cyan,Math.PI/2);
+   plate(side*.2,1.12,-.2,.17,.22,.11,silver);
+   const antenna= new THREE.Mesh(new THREE.CylinderGeometry(.018,.035,.34,8),silver);antenna.position.set(side*.34,2.3,.05);antenna.rotation.z=side*-.35;g.add(antenna);
+   orb(side*.34,2.48,.05,.045,.045,.045,cyan,12);
+  }
+  plate(0,1.46,.42,.38,.44,.22,dark);
+  for(let side of [-1,1]){plate(side*.29,1.55,.58,.12,.3,.09,silver);ring(side*.29,1.62,.62,.11,.018,cyan,Math.PI/2);}
  }
  return g;
 }
