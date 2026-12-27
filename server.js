@@ -193,7 +193,8 @@ wss.on('connection', ws => {
       }
       if(m.action==='skill2'&&hero==='raven'){p.ravenFocusUntil=now+3500;broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});send(ws,{type:'combatResult',hit:false,ult:p.ult});return;}
       if(m.action==='skill3'&&hero==='raven'){
-        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
+        const hook=m.hook&&Number.isFinite(m.hook.x)&&Number.isFinite(m.hook.y)&&Number.isFinite(m.hook.z)?{x:clamp(m.hook.x,-22,22),y:clamp(m.hook.y,0,4),z:clamp(m.hook.z,-22,22)}:null;
+        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir,hook});send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
       }
       if(m.action==='skill1'&&hero==='raven'){
         const id=Math.random().toString(36).slice(2,10),originX=pos.x+dir.x*.95,originZ=pos.z+dir.z*.95,projectile={id,roomId:room.id,ownerId:p.id,team:p.team,x:originX,z:originZ,originX,originZ,y:1.5,dx:dir.x,dz:dir.z,damage:72,speed:68,maxRange:62,radius:.92,expires:now+1800,lastAt:now,traveled:0,hero:'raven',breakShot:true,aimPitch};
