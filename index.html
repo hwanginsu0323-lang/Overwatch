@@ -1227,7 +1227,18 @@ function showRemoteEvent(m){
  const slash=(z,rad,op=.9,c=color)=>{const o=new THREE.Mesh(new THREE.TorusGeometry(rad,.09,8,32,Math.PI*1.35),mat(c,op));o.rotation.set(Math.PI/2,0,-.35);o.position.set(0,1.25,z);g.add(o);return o};
  const rangeFx=(len,c=color,width=.12)=>{beam(-len/2,len,width,.28,c,1.05);for(let d=3;d<len;d+=3){const mark=ring(.42,.035,1.05,.5,c);mark.position.z=-d;}const end=ring(.72,.075,.08,.9,c);end.position.z=-len;burst(0,1.05,-len,.2,.7,c)};
  const action=m.action,hero=m.hero;triggerRemoteHeroPose(r,hero,action);
- if(action==='attack'){
+ if(m.deadeye&&Array.isArray(m.targets)){
+  const muzzle=new THREE.Vector3(0,1.55,0);
+  for(const id of m.targets){
+   const target=remotePlayers.get(id);if(!target?.group?.visible)continue;
+   const end=g.worldToLocal(target.group.position.clone().add(new THREE.Vector3(0,1.35,0)));
+   const beamLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([muzzle.clone(),end.clone()]),mat(0xc9fbff,1));g.add(beamLine);
+   const mark=new THREE.Mesh(new THREE.TorusGeometry(.72,.055,8,36),mat(0xff3855,.98));mark.rotation.x=Math.PI/2;mark.position.copy(end);g.add(mark);
+   const flashMark=new THREE.Mesh(new THREE.TorusGeometry(.42,.025,8,32),mat(0xffffff,.95));flashMark.rotation.x=Math.PI/2;flashMark.position.copy(end).add(new THREE.Vector3(0,.45,0));g.add(flashMark);
+   burst(end.x,end.y,end.z,.2,.95,0xbaf8ff);
+  }
+  ring(1.15,.08,1.55,1,0xc9fbff);burst(0,1.5,-.7,.45,1,0xffffff);
+ }else if(action==='attack'){
   if(hero==='raven'){rangeFx(58,0x45e5dc,.07);beam(-28,56,.055,.85,0x45e5dc,1.55);}
   if(hero==='drake'){rangeFx(23,0x20cfff,.24);beam(-11.5,23,.42,.68,0x20cfff,1.3);for(let i=0;i<8;i++)burst((Math.random()-.5)*.7,.6+Math.random()*1.1,-Math.random()*22,.12,.85,0x9cf7ff)}
   else if(hero==='volt'){rangeFx(34,0x65e6ff,.13);beam(-17,34,.17,.9,0x65e6ff,1.45);for(let i=0;i<3;i++)slash(-2.4-i*.65,.65+i*.18,.8,0xeaffff)}
