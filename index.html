@@ -270,6 +270,21 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
  #mobile .actions #mobileAttack{grid-column:1;grid-row:1 / span 2;height:114px}
 }
 
+
+/* Custom illustrated portraits for every hero */
+.heroPick>.hero{padding-top:78px;min-height:112px}
+.heroPick>.hero:before{content:none !important}
+.heroPortrait{position:absolute;top:5px;left:50%;transform:translateX(-50%);width:66px;height:68px;object-fit:cover;border:1px solid #c4d9e8a8;border-radius:5px 5px 13px 5px;background:#15263a;box-shadow:0 3px 12px #0009}
+.heroPick>.hero.active .heroPortrait{border:2px solid #ffe2a0;box-shadow:0 0 14px #ffc65a88}
+.heroShowcasePortrait{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);width:min(78%,270px);height:76%;object-fit:contain;filter:drop-shadow(0 12px 18px #0009);z-index:1}
+.heroShowcaseMark{z-index:0;opacity:.7}
+.heroShowcaseText{z-index:2}
+@media(max-width:800px),(pointer:coarse){
+ .heroPick>.hero{padding-top:65px;min-height:96px}
+ .heroPortrait{width:56px;height:56px;top:5px}
+ .heroShowcasePortrait{left:76%;top:44%;width:44%;height:88%}
+}
+
 </style>
 </head>
 <body>
@@ -324,7 +339,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
    <p class="sub">전투에 사용할 영웅을 선택하세요.</p>
    <div class="heroSelectLayout">
     <div class="heroShowcase">
-     <div class="heroShowcaseGlow"></div><div class="heroShowcaseMark" id="heroShowcaseMark">B</div>
+     <div class="heroShowcaseGlow"></div><img class="heroShowcasePortrait" id="heroShowcasePortrait" alt="선택한 영웅 초상화"><div class="heroShowcaseMark" id="heroShowcaseMark">B</div>
      <div class="heroShowcaseText"><span id="heroSelectedRole">TANK</span><h3 id="heroSelectedName">보레아스</h3><p id="heroSelectedDesc">빙결의 추격자</p></div>
     </div>
     <div class="heroRoster">
@@ -3336,10 +3351,32 @@ function ultimate(){if(!running||ult<100)return;combatCastFeedback(2.1);if(chose
  if(chosen==='frost'){weapon.material=new THREE.MeshStandardMaterial({color:0x5ad8ff,emissive:0x1aa6e6,emissiveIntensity:2,metalness:.8});frostUlt();}
  else{iframe=1.05;attackCd=.65;const origin=player.position.clone(),ultDir=forward().clone().setY(0).normalize();castT=1.05;castK='titanUlt';shake=.75;fovP=10;flash('#ffd7a0');jump=.72;jumpH=1.25;jumpRate=1.12;titanUltCharge(origin);setTimeout(()=>{if(running&&chosen==='titan')titanGroundSlam(origin,ultDir)},930);}
 }
+const HERO_PORTRAIT_STYLE={
+ frost:['#7bdfff','#173b58','#d9f5ff','#b7e8ff'],titan:['#d9a65c','#47301c','#e6c28c','#4b5668'],
+ genji:['#71e8a3','#173c35','#d9f6e6','#a8b8bf'],volt:['#ffe16b','#493b18','#ffe7a1','#3e5568'],
+ frog:['#a8ed56','#244b28','#d9ef9c','#326b45'],novar:['#b997ff','#32234e','#e4d8ff','#6b8cbd'],
+ drake:['#44dff2','#123c51','#d5fbff','#178ca9'],eclipse:['#ff6686','#481b2d','#ffe0e8','#30384e'],
+ raven:['#55e9df','#142e38','#d9fffb','#758b9b']
+};
+function heroPortraitData(type){
+ const p=HERO_PORTRAIT_STYLE[type]||HERO_PORTRAIT_STYLE.frost, [glow,dark,skin,armor]=p;
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 180"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="'+dark+'"/><stop offset="1" stop-color="#08111e"/></linearGradient><radialGradient id="halo"><stop stop-color="'+glow+'" stop-opacity=".8"/><stop offset="1" stop-color="'+glow+'" stop-opacity="0"/></radialGradient><linearGradient id="metal" x2=".8" y2="1"><stop stop-color="'+armor+'"/><stop offset="1" stop-color="'+dark+'"/></linearGradient></defs><rect width="160" height="180" rx="12" fill="url(#bg)"/><circle cx="80" cy="72" r="67" fill="url(#halo)"/><path d="M14 180Q19 125 58 119L80 132 103 119Q143 128 148 180Z" fill="url(#metal)" stroke="'+glow+'" stroke-width="2"/><path d="M52 71Q48 25 83 24Q120 25 112 78L105 111Q80 137 56 108Z" fill="'+skin+'" stroke="'+armor+'" stroke-width="3"/><path d="M48 69Q38 22 83 14Q126 20 116 72L105 51Q85 62 61 48Z" fill="url(#metal)" stroke="'+glow+'" stroke-width="4"/><path d="M61 78L75 76M87 76L101 78" stroke="'+dark+'" stroke-width="5" stroke-linecap="round"/><path d="M69 98Q81 105 94 97" fill="none" stroke="'+dark+'" stroke-width="3" stroke-linecap="round"/><path d="M39 139L80 157 121 139" fill="none" stroke="'+glow+'" stroke-width="5"/><path d="M18 30L35 14M142 30L125 14" stroke="'+glow+'" stroke-width="3" opacity=".8"/><circle cx="80" cy="72" r="59" fill="none" stroke="'+glow+'" stroke-opacity=".35" stroke-width="2"/></svg>';
+ return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);
+}
+function installHeroPortraits(){
+ Object.keys(HERO_PORTRAIT_STYLE).forEach(type=>{
+  const btn=document.getElementById('pick'+type[0].toUpperCase()+type.slice(1));
+  if(btn&&!btn.querySelector('.heroPortrait')){const img=document.createElement('img');img.className='heroPortrait';img.alt='';img.src=heroPortraitData(type);btn.prepend(img);}
+ });
+ const selected=document.getElementById('heroShowcasePortrait');
+ if(selected)selected.src=heroPortraitData('frost');
+}
+installHeroPortraits();
+
 function choose(type){
  chosen=type;
  const heroInfo={frost:['TANK','보레아스','빙결의 추격자','BO'],titan:['TANK','그라나이트','철벽의 수호자','GR'],genji:['DAMAGE','겐지','사이보그 닌자','GE'],volt:['DAMAGE','볼트','전류 추적자','VO'],frog:['SUPPORT','크록스','늪의 포식자','CR'],novar:['DAMAGE','노바르','중력 조작자','NO'],drake:['DAMAGE','드레이크','푸른 용의 화염','DR'],eclipse:['DAMAGE','이클립스','공간 검객','EC'],raven:['DAMAGE','레이븐','관통 저격수','RA']}[type];
- if(heroInfo){$('heroSelectedRole').textContent=heroInfo[0];$('heroSelectedName').textContent=heroInfo[1];$('heroSelectedDesc').textContent=heroInfo[2];$('heroShowcaseMark').textContent=heroInfo[3];}
+ if(heroInfo){$('heroSelectedRole').textContent=heroInfo[0];$('heroSelectedName').textContent=heroInfo[1];$('heroSelectedDesc').textContent=heroInfo[2];$('heroShowcaseMark').textContent=heroInfo[3];const portrait=$('heroShowcasePortrait');if(portrait)portrait.src=heroPortraitData(type);}
 
  const mobileNames=type==='raven'?{attack:'레일 샷',skill1:'관통 사격',skill2:'정밀 조준',skill3:'추적 표식',ult:'라스트 챔버'}:type==='eclipse'?{attack:'참격',skill1:'섬광 발도',skill2:'공허 낙인',skill3:'삼연 단절',ult:'차원 연속 참격'}:type==='drake'?{attack:'용염탄',skill1:'용의 강습',skill2:'화염 브레스',skill3:'용의 포효',ult:'청룡 강림'}:type==='novar'?{attack:'중력 구체',skill1:'반중력 지대',skill2:'궤도 폭격',skill3:'중력 장벽',ult:'중력 지배'}:type==='frog'?{attack:'혀 후려치기',skill1:'늪지 도약',skill2:'물감옥',skill3:'잠복 사냥',ult:'늪의 지배자'}:type==='volt'?{attack:'전류 사슬',skill1:'자기장 붕괴',skill2:'플라즈마 방전',skill3:'뇌전 구체',ult:'천뢰 강하'}:type==='genji'?{attack:'표창',skill1:'질풍참',skill2:'튕겨내기',skill3:'환영 난무',ult:'용검'}:type==='titan'?{attack:'공격',skill1:'사슬 해머',skill2:'철벽 방어',skill3:'지각 붕괴',ult:'대지 분쇄'}:{attack:'공격',skill1:'빙결 사격',skill2:'서리 방벽',skill3:'빙결 파편',ult:'서리 용의 강림'};
  document.querySelectorAll('#mobile [data-act]').forEach(b=>{b.textContent=mobileNames[b.dataset.act]||b.textContent;});$('pickFrost').classList.toggle('active',type==='frost');$('pickTitan').classList.toggle('active',type==='titan');$('pickGenji').classList.toggle('active',type==='genji');$('pickVolt').classList.toggle('active',type==='volt');$('pickFrog').classList.toggle('active',type==='frog');$('pickNovar').classList.toggle('active',type==='novar');$('pickDrake').classList.toggle('active',type==='drake');$('pickEclipse').classList.toggle('active',type==='eclipse');$('pickRaven').classList.toggle('active',type==='raven');
