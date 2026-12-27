@@ -1075,6 +1075,52 @@ function updateViewModel(dt){
   fovP=Math.max(fovP,3.8*cut);shake=Math.max(shake,.22*cut);
  }if(castK==='dash'){if(fr){B.rx+=c*.6;Dg.rx+=c*.6}else Hm.rx+=c*.7}if(castK==='u'){if(fr){B.rx-=c*1.1;Dg.rx-=c*1.1}else Hm.rx+=c*.9}if(castK==='titanUlt'){const phase=1-THREE.MathUtils.clamp(c/1.05,0,1),prep=1-smooth01(0,.34,phase),hold=smooth01(.27,.4,phase)*(1-smooth01(.58,.8,phase)),slam=smooth01(.68,.98,phase);/* 낮게 웅크리며 해머를 어깨 뒤로 당긴 뒤, 잠깐 버티고 전신으로 내리친다. */Hm.rx+=-1.62*prep+.12*hold+2.95*slam;Hm.ry+=-.12*prep+.08*slam;Hm.rz+=.42*prep-.18*slam;Hm.px-=.28*prep;Hm.py-=.34*prep-.1*hold;Hm.pz-=.42*prep+.18*hold;rx+=.24*prep-.3*slam;ry-=.08*prep;rz+=.035*prep;vz-=.1*prep;fovP=Math.max(fovP,4.2*prep)}if(castK==='throw'){Hm.rx-=c*1.1;Hm.pz-=c*.25}}
  if(shieldTime>0){if(fr){B.rx=-.3;B.rz=.95;B.px=.3;Dg.rx=-.3;Dg.rz=-.95;Dg.px=-.28}else if(!gj){Hm.rx=-.2;Hm.rz=-1.25;Hm.px=.2;Hm.py=-.15;Hm.pz=-.9}}
+ // 영웅별 스킬 시전 자세: 무기/손을 준비-발동-회수 3단계로 움직인다.
+ if(castT>0&&castK&&castK!=='eclipseRift'&&castK!=='eclipseUlt'&&castK!=='eclipseUltSheath'&&castK!=='eclipseUltSlash'&&castK!=='titanUlt'&&castK!=='genjiFlurry'){
+  const duration=castK==='u'?1.35:castK==='ravenHook'?.5:1.0;
+  const q=THREE.MathUtils.clamp(1-castT/duration,0,1);
+  const prep=1-smooth01(0,.34,q),fire=smooth01(.22,.48,q)*(1-smooth01(.62,.88,q)),recover=smooth01(.68,1,q);
+  const active=THREE.MathUtils.clamp(prep+fire+recover,0,1);
+  const ultPose=castK==='u';
+  if(chosen==='raven'){
+   Hm.rx+=-.22*prep-.48*fire+.16*recover;Hm.ry+=-.12*prep+.16*fire;Hm.rz+=.12*prep-.2*fire;
+   Hm.px+=-.08*prep-.12*fire+.1*recover;Hm.py+=.1*prep-.06*fire;Hm.pz+=.08*prep-.14*fire;
+   rx-=.035*fire;vz-=.045*fire;
+  }else if(chosen==='novar'){
+   B.rx+=-.42*prep+.28*fire-.12*recover;Dg.rx+=-.42*prep+.28*fire-.12*recover;
+   B.rz+=.42*prep-.2*fire;Dg.rz-=.42*prep-.2*fire;
+   B.py+=.16*prep+.1*fire;Dg.py+=.16*prep+.1*fire;
+   B.pz-=.12*prep;Dg.pz-=.12*prep;ry+=.035*fire;
+  }else if(chosen==='drake'||chosen==='volt'){
+   B.rx+=-.62*prep+1.02*fire-.24*recover;Dg.rx+=-.5*prep+.82*fire-.2*recover;
+   B.rz+=.48*prep-.3*fire;Dg.rz-=.35*prep+.18*fire;
+   B.py+=.2*prep-.08*fire;Dg.py+=.14*prep-.05*fire;
+   B.pz-=.18*prep+.14*fire;Dg.pz-=.1*prep;
+   rx-=.07*fire;vz-=.12*fire;fovP=Math.max(fovP,(ultPose?3:1.2)*fire);
+  }else if(chosen==='frog'){
+   B.rx+=-.78*prep+.72*fire-.18*recover;Dg.rx+=-.64*prep+.54*fire-.16*recover;
+   B.rz+=.28*prep-.16*fire;Dg.rz-=.28*prep-.12*fire;
+   B.pz-=.2*prep+.12*fire;Dg.pz-=.16*prep;
+   B.py+=.16*prep+.08*fire;Dg.py+=.14*prep;
+   rx-=.06*fire;vy-=.035*fire;
+  }else if(chosen==='frost'||chosen==='genji'){
+   B.rx+=-.72*prep+.9*fire-.2*recover;Dg.rx+=-.58*prep+.72*fire-.18*recover;
+   B.rz+=.55*prep-.78*fire;Dg.rz-=.5*prep-.62*fire;
+   B.px-=.12*prep+.1*fire;Dg.px+=.1*prep+.08*fire;
+   B.pz-=.18*prep+.16*fire;Dg.pz-=.12*prep;
+   rx-=.07*fire;ry+=.04*fire;vz-=.1*fire;
+  }else if(chosen==='eclipse'){
+   Hm.rx+=-.78*prep+.92*fire-.22*recover;Hm.ry+=-.24*prep+.22*fire;
+   Hm.rz+=.82*prep-1.12*fire+.26*recover;
+   Hm.px+=.18*prep-.22*fire+.08*recover;Hm.py+=.14*prep-.06*fire;Hm.pz+=.14*prep-.2*fire;
+   rx-=.06*fire;ry+=.08*fire;vz-=.1*fire;
+  }else if(chosen==='titan'){
+   Hm.rx+=-1.02*prep+1.48*fire-.3*recover;Hm.rz+=.3*prep-.18*fire;
+   Hm.px+=.16*prep-.1*fire;Hm.py-=.16*prep;Hm.pz-=.22*prep;
+   rx+=.08*prep-.12*fire;vy-=.035*fire;
+  }
+  if(ultPose){rx-=.08*prep;vy-=.035*prep;shake=Math.max(shake,.08*fire);}
+ }
  const k=p<1?26:14;
  if(bladeG){if(gj){const flurryBlade=castK==='genjiFlurry'&&castT>0;bladeG.visible=ultTime>0||shieldTime>0||flurryBlade;if(shurikenG)shurikenG.visible=ultTime<=0&&shieldTime<=0&&!flurryBlade;const draw=ease(1-Math.min(1,genjiDrawT/.82));const G={rx:0,ry:Math.sin(t*1.8)*.035,rz:Math.sin(t*1.8)*.018,px:.47,py:-.12,pz:-.76};if(castK==='genjiFlurry'&&castT>0){
  const q=1-THREE.MathUtils.clamp(castT/1.08,0,1);
