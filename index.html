@@ -17,7 +17,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 .skill{background:#111d2ddd;border:1px solid #8794a8;padding:10px 12px;min-width:62px;text-align:center;font-size:12px}
 .skill{position:relative}.skill[data-cd]:not([data-cd=""]):after{content:attr(data-cd);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;background:#000a}.skill b{display:block;font-size:18px;color:#ffbd54}.hm{position:absolute;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%) rotate(45deg) scale(.8);border:1px solid #fff;box-shadow:0 0 3px #fff,0 0 5px #39dfff;opacity:0;pointer-events:none}.hm.on{opacity:1;animation:hitConfirm .12s ease-out forwards;border-color:#fff36b;box-shadow:0 0 3px #fff,0 0 6px #ffcf38}.hm:before,.hm:after{content:"";position:absolute;background:#fff36b;box-shadow:0 0 2px #fff}.hm:before{width:18px;height:1px;left:-3px;top:6px}.hm:after{width:1px;height:18px;left:6px;top:-3px}@keyframes hitConfirm{0%{transform:translate(-50%,-50%) rotate(45deg) scale(.55)}65%{transform:translate(-50%,-50%) rotate(45deg) scale(1.18)}100%{transform:translate(-50%,-50%) rotate(45deg) scale(1)}}#flash{position:absolute;inset:0;opacity:0}#banner{position:fixed;top:26%;left:0;right:0;text-align:center;font-size:clamp(36px,10vw,78px);font-weight:900;letter-spacing:.08em;color:#ffb347;text-shadow:0 0 28px #ff6a00,0 5px 0 #3a1500;opacity:0;pointer-events:none;z-index:7}#spd{position:absolute;inset:0;opacity:0;background:radial-gradient(circle,transparent 38%,rgba(160,235,255,.65) 100%)}#vig{position:absolute;inset:0;box-shadow:inset 0 0 120px 40px #d6283a;opacity:0}
 
-#settingsBtn{position:fixed;top:max(58px,calc(env(safe-area-inset-top) + 54px));right:max(10px,env(safe-area-inset-right));z-index:120;display:none;padding:10px 14px;border:1px solid #d5e9ff;border-radius:8px;background:#10243bf2;color:#fff;font-size:13px;font-weight:900;box-shadow:0 3px 14px #000b;pointer-events:auto;touch-action:manipulation}
+#settingsBtn{position:fixed;top:max(58px,calc(env(safe-area-inset-top) + 54px));right:max(10px,env(safe-area-inset-right));z-index:120;display:none;width:42px;height:42px;padding:0;border:1px solid #d5e9ff;border-radius:10px;background:#10243bf2;color:#fff;font-size:21px;font-weight:900;box-shadow:0 3px 14px #000b;pointer-events:auto;touch-action:manipulation}
 #settingsModal{position:fixed;z-index:200;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:#020812c9;backdrop-filter:blur(8px);pointer-events:auto}
 .settingsCard{width:min(520px,100%);max-height:min(88dvh,760px);overflow:auto;padding:22px;background:linear-gradient(145deg,#15263b,#091321);border:1px solid #7892ad;border-radius:16px;box-shadow:0 18px 60px #000b}
 .settingsHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}.settingsHead strong{font-size:24px;letter-spacing:1px;color:#f5b34f}
@@ -27,8 +27,8 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 .settingToggle{display:flex;align-items:center;justify-content:space-between;gap:12px}.settingToggle input{width:22px;height:22px;accent-color:#f5a43b}
 .settingsActions{display:flex;gap:8px;margin-top:18px}.settingsActions button{flex:1;padding:12px;border:1px solid #718198;border-radius:8px;background:#243b56;color:white;font-weight:900}.settingsActions .primary{background:#f5a43b;color:#111827;border:0}
 #settingsBtn:active{transform:scale(.96)}
-@media(max-width:700px),(pointer:coarse){#settingsBtn{top:max(58px,calc(env(safe-area-inset-top) + 54px));right:10px;padding:8px 10px;font-size:11px}.settingsCard{padding:16px}.settingsHead strong{font-size:20px}}
-@media(orientation:landscape) and (max-height:560px) and (max-width:1100px){#settingsBtn{top:5px;right:max(8px,env(safe-area-inset-right));padding:6px 8px;font-size:10px}}
+@media(max-width:700px),(pointer:coarse){#settingsBtn{top:max(58px,calc(env(safe-area-inset-top) + 54px));right:10px;width:38px;height:38px;padding:0;font-size:19px}.settingsCard{padding:16px}.settingsHead strong{font-size:20px}}
+@media(orientation:landscape) and (max-height:560px) and (max-width:1100px){#settingsBtn{top:5px;right:max(8px,env(safe-area-inset-right));width:34px;height:34px;padding:0;font-size:18px}}
 #changeHeroBtn{position:fixed;top:max(58px,calc(env(safe-area-inset-top) + 54px));left:max(10px,env(safe-area-inset-left));z-index:120;display:none;padding:10px 14px;border:1px solid #d5e9ff;border-radius:8px;background:#10243bf2;color:#fff;font-size:13px;font-weight:900;letter-spacing:.4px;box-shadow:0 3px 14px #000b;cursor:pointer;pointer-events:auto;touch-action:manipulation}#changeHeroBtn:active{transform:scale(.96);background:#275078}
 .cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px;color:#fff;text-shadow:0 0 5px #000}
 #menu{position:fixed;z-index:5;inset:0;display:flex;align-items:center;background:linear-gradient(90deg,#07111df2 0%,#07111d99 48%,#07111d22 100%);padding:7vw}
@@ -45,7 +45,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 #pickFrog{border:2px solid #a8e65b;background:linear-gradient(100deg,#29451d,#132238);color:#edffd8;font-weight:1000;box-shadow:inset 0 0 18px #a8e65b33,0 0 10px #a8e65b22}
 #pickFrog.active{border-color:#d9ff9b;background:linear-gradient(100deg,#4e762b,#263454);box-shadow:0 0 18px #a8e65b88}
 
-#fullscreenBtn{display:none;position:fixed;z-index:40;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));padding:10px 13px;border:1px solid #ffffff88;border-radius:10px;background:#101d30eF;color:#fff;font-size:12px;font-weight:900;letter-spacing:.3px;pointer-events:auto;touch-action:manipulation;box-shadow:0 3px 12px #0008}#fullscreenBtn:active{background:#315273}#help{z-index:3;position:fixed;right:18px;top:16px;color:#d6e0ec;font-size:12px;text-align:right;line-height:1.6;text-shadow:0 2px 5px #000}
+#fullscreenBtn{display:none;position:fixed;z-index:40;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:42px;height:42px;padding:0;border:1px solid #ffffff88;border-radius:10px;background:#101d30eF;color:#fff;font-size:23px;font-weight:900;letter-spacing:0;pointer-events:auto;touch-action:manipulation;box-shadow:0 3px 12px #0008}#fullscreenBtn:active{background:#315273}#help{z-index:3;position:fixed;right:18px;top:16px;color:#d6e0ec;font-size:12px;text-align:right;line-height:1.6;text-shadow:0 2px 5px #000}
 #mobile{z-index:4;display:none;position:fixed;inset:auto 0 calc(var(--browser-bottom, 0px) + max(10px,env(safe-area-inset-bottom))) 0;height:150px;pointer-events:none;touch-action:none}
 #mobileHint{position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:6px 10px;border:1px solid #ffffff55;border-radius:20px;background:#07111dcc;color:#e7f1ff;font-size:10px;letter-spacing:.5px;white-space:nowrap;opacity:.82;pointer-events:none}
 #mobile .actions button{touch-action:none}
@@ -82,7 +82,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
  .stats{bottom:151px}.skills{bottom:151px}
 }
 @media(orientation:landscape) and (max-height:560px) and (max-width:1100px){
- #fullscreenBtn{display:block;top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));padding:8px 11px;font-size:11px}
+ #fullscreenBtn{display:block;top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));width:36px;height:36px;padding:0;font-size:21px}
  #mobile{height:104px;bottom:max(88px,calc(var(--browser-bottom, 0px) + env(safe-area-inset-bottom) + 8px));z-index:50}
  #mobileHint{display:none}
  .pad{width:90px;height:90px;left:max(8px,env(safe-area-inset-left));bottom:4px}
@@ -368,8 +368,8 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
   </section>
  </div>
 </div>
-<button id="fullscreenBtn" type="button" aria-label="전체화면 전환">⛶ 전체화면</button>
-<button id="settingsBtn" type="button">⚙ 설정</button>
+<button id="fullscreenBtn" type="button" aria-label="전체화면 전환" title="전체화면 전환">⛶</button>
+<button id="settingsBtn" type="button" aria-label="게임 설정" title="게임 설정">⚙</button>
 <div id="settingsModal" role="dialog" aria-modal="true" aria-label="게임 설정">
  <div class="settingsCard">
   <div class="settingsHead"><strong>게임 설정</strong><button id="closeSettings" type="button" style="border:1px solid #718198;background:#20344c;color:white;border-radius:8px;padding:8px 12px;font-weight:900">닫기 ✕</button></div>
@@ -3905,7 +3905,7 @@ function toggleGameFullscreen(){
 }
 function syncFullscreenButton(){
  const full=!!(document.fullscreenElement||document.webkitFullscreenElement);
- const b=$('fullscreenBtn');if(b){b.textContent=full?'⛶ 전체화면 종료':'⛶ 전체화면';b.setAttribute('aria-pressed',String(full));}
+ const b=$('fullscreenBtn');if(b){b.textContent='⛶';b.title=full?'전체화면 종료':'전체화면 전환';b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(full));}
  updateVisibleViewport();
 }
 $('fullscreenBtn')?.addEventListener?.('click',toggleGameFullscreen);
