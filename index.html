@@ -1391,15 +1391,17 @@ if(fr){
    Dg.rx+=-.22*prep-.38*cut+.12*recover;Dg.rz-=side*(.38*prep-.88*cut);Dg.px-=side*.12*cut;Dg.pz-=.16*cut;
    rx-=.08*cut;ry+=side*.13*cut;rz-=side*.06*cut;
   }else if(action==='dash'){
-   // 돌진 구간 동안 양팔을 몸 중앙으로 모아 두 칼날이 X자로 겹치게 유지한다.
-   const cross=1-smooth01(.58,.9,q),drive=smooth01(.62,.92,q)*(1-smooth01(.94,1,q));
-   B.rx+=-1.12*cross+.28*drive-.12*recover;Dg.rx+=-1.08*cross+.32*drive-.12*recover;
-   // 기존 바깥으로 벌어지던 손목 회전만 반전해 칼을 몸 안쪽으로 당긴다.
-   B.rz+=-1.22*cross+.28*drive;Dg.rz+=1.22*cross-.28*drive;
-   B.px-=.52*cross+.12*drive;Dg.px+=.52*cross+.12*drive;
-   B.py+=.24*cross-.08*drive;Dg.py+=.24*cross-.08*drive;
-   B.pz-=.48*cross+.18*drive;Dg.pz-=.48*cross+.18*drive;
-   rx-=.18*cross+.22*drive;rz+=.07*drive;vz-=.26*drive;
+   // 돌진 내내 칼끝이 화면 바깥이 아니라 중앙을 향하도록 양쪽 손목 회전을 명확히 안쪽으로 교차.
+   const cross=1-smooth01(.82,.98,q),drive=smooth01(.08,.2,q)*(1-smooth01(.9,1,q));
+   // 오른손은 반시계(+), 왼손은 시계(-)로 돌려 검날의 끝이 중앙으로 향하게 한다.
+   B.rx+=-.72*drive-.42*cross;Dg.rx+=-.68*drive-.42*cross;
+   B.rz+=1.48*cross+.72*drive;Dg.rz-=1.48*cross+.72*drive;
+   B.px-=.68*cross+.24*drive;Dg.px+=.68*cross+.24*drive;
+   B.py+=.16*cross+.12*drive;Dg.py+=.16*cross+.12*drive;
+   B.pz-=.34*cross+.28*drive;Dg.pz-=.34*cross+.28*drive;
+   // 팔꿈치까지 안쪽으로 당겨 칼날이 바깥으로 빠져나가지 않도록 고정한다.
+   B.ry-=.22*cross;Dg.ry+=.22*cross;
+   rx-=.24*drive;rz+=.12*drive;vz-=.3*drive;
   }else if(action==='barrier'){
    // 방벽을 세우는 순간 팔을 얼굴 높이까지 벌려 얼음 방패를 밀어 올린 뒤 유지.
    B.rx+=-1.12*prep-.28*hold+.12*recover;Dg.rx+=-1.08*prep-.3*hold+.12*recover;
