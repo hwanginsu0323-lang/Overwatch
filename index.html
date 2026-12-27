@@ -209,16 +209,26 @@ let arenaColliders=[];let ravenHookLine=null,ravenHookAnchor=null;
 function maxHeroHp(type){return type==='titan'?275:type==='frog'?225:type==='volt'?200:type==='eclipse'?190:200;}
 const mats={navy:new THREE.MeshStandardMaterial({color:0x17263b,roughness:.8}),dark:new THREE.MeshStandardMaterial({color:0x101722,metalness:.35,roughness:.45}),steel:new THREE.MeshStandardMaterial({color:0x9eabb9,metalness:.75,roughness:.28}),green:new THREE.MeshStandardMaterial({color:0x5ad8ff,metalness:.25}),orange:new THREE.MeshStandardMaterial({color:0xf2a13a,metalness:.25}),red:new THREE.MeshStandardMaterial({color:0xd64c55}),white:new THREE.MeshStandardMaterial({color:0xe3e9ef})};
 function box(parent,w,h,d,mat,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o}
-function sphere(parent,r,mat,x,y,z){let o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
-function cyl(p,rt,rb,h,mat,x,y,z,rx=0,rz=0){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,16),mat);o.position.set(x,y,z);o.rotation.set(rx,0,rz);o.castShadow=true;p.add(o);return o}
+function softBox(parent,w,h,d,mat,x,y,z){
+ const r=Math.min(w,h,d)*.13,sh=new THREE.Shape();
+ sh.moveTo(-w/2+r,-h/2);sh.lineTo(w/2-r,-h/2);sh.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);
+ sh.lineTo(w/2,h/2-r);sh.quadraticCurveTo(w/2,h/2,w/2-r,h/2);
+ sh.lineTo(-w/2+r,h/2);sh.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);
+ sh.lineTo(-w/2,-h/2+r);sh.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);
+ const depth=Math.max(.001,d-2*r),geo=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:r*.48,bevelThickness:r*.48,curveSegments:6});
+ geo.translate(0,0,-d/2+r);
+ const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o
+}
+function sphere(parent,r,mat,x,y,z){let o=new THREE.Mesh(new THREE.SphereGeometry(r,28,20),mat);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+function cyl(p,rt,rb,h,mat,x,y,z,rx=0,rz=0){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,28),mat);o.position.set(x,y,z);o.rotation.set(rx,0,rz);o.castShadow=true;p.add(o);return o}
 function makeHero(type,addToScene=true){
  let g=new THREE.Group();if(addToScene)scene.add(g);
  if(type==='raven'){
   const a=new THREE.MeshStandardMaterial({color:0x101923,metalness:.82,roughness:.25}),b=new THREE.MeshStandardMaterial({color:0x9aaebc,metalness:.9,roughness:.2}),d=new THREE.MeshStandardMaterial({color:0x050b12,metalness:.55,roughness:.3}),c=new THREE.MeshStandardMaterial({color:0x45e5dc,emissive:0x087e80,emissiveIntensity:2.4});
-  box(g,.66,.9,.38,a,0,1.34,0);box(g,.72,.22,.42,b,0,1.82,0);sphere(g,.31,a,0,2.05,0);box(g,.48,.13,.07,d,0,2.05,-.27);box(g,.34,.045,.035,c,0,2.08,-.32);
-  for(const side of [-1,1]){box(g,.36,.25,.34,b,side*.48,1.76,0);box(g,.2,.58,.24,a,side*.51,1.38,0);box(g,.23,.34,.25,b,side*.55,1.08,-.03);box(g,.27,.76,.29,a,side*.2,.55,.02);box(g,.3,.14,.32,d,side*.2,.15,-.02);sphere(g,.105,c,side*.2,.43,-.16);}
-  box(g,.36,.17,.34,d,0,.83,.02);box(g,.48,.72,.24,d,0,1.52,.34);box(g,.34,.5,.08,c,0,1.55,.49);
-  const rifle=new THREE.Group();rifle.position.set(.38,1.28,-.28);rifle.userData.ravenWeapon=true;g.add(rifle);box(rifle,.16,.17,1.05,a,0,0,-.36);box(rifle,.09,.1,1.28,b,0,.03,-.82);box(rifle,.07,.06,.92,c,0,.09,-.83);box(rifle,.23,.25,.3,d,0,-.02,-.08);cyl(rifle,.075,.075,.28,c,0,.16,-.24,Math.PI/2);return g;
+  softBox(g,.66,.9,.38,a,0,1.34,0);softBox(g,.72,.22,.42,b,0,1.82,0);sphere(g,.31,a,0,2.05,0);softBox(g,.48,.13,.07,d,0,2.05,-.27);softBox(g,.34,.045,.035,c,0,2.08,-.32);
+  for(const side of [-1,1]){softBox(g,.36,.25,.34,b,side*.48,1.76,0);softBox(g,.2,.58,.24,a,side*.51,1.38,0);softBox(g,.23,.34,.25,b,side*.55,1.08,-.03);softBox(g,.27,.76,.29,a,side*.2,.55,.02);softBox(g,.3,.14,.32,d,side*.2,.15,-.02);sphere(g,.105,c,side*.2,.43,-.16);}
+  softBox(g,.36,.17,.34,d,0,.83,.02);softBox(g,.48,.72,.24,d,0,1.52,.34);softBox(g,.34,.5,.08,c,0,1.55,.49);
+  const rifle=new THREE.Group();rifle.position.set(.38,1.28,-.28);rifle.userData.ravenWeapon=true;g.add(rifle);softBox(rifle,.16,.17,1.05,a,0,0,-.36);softBox(rifle,.09,.1,1.28,b,0,.03,-.82);softBox(rifle,.07,.06,.92,c,0,.09,-.83);softBox(rifle,.23,.25,.3,d,0,-.02,-.08);cyl(rifle,.075,.075,.28,c,0,.16,-.24,Math.PI/2);return g;
  }
  if(type==='frog'){
   const skin=new THREE.MeshStandardMaterial({color:0x247b45,roughness:.46}),deep=new THREE.MeshStandardMaterial({color:0x123c2b,roughness:.62}),belly=new THREE.MeshStandardMaterial({color:0xc5d78a,roughness:.7}),lime=new THREE.MeshStandardMaterial({color:0xb6f34b,emissive:0x426d12,emissiveIntensity:1.15}),eye=new THREE.MeshStandardMaterial({color:0xf4f0cf}),pupil=new THREE.MeshStandardMaterial({color:0x101b13}),claw=new THREE.MeshStandardMaterial({color:0x9abf55,roughness:.34});
@@ -249,24 +259,24 @@ function makeHero(type,addToScene=true){
  }
  if(type==='novar'){
   const armor=new THREE.MeshStandardMaterial({color:0x111827,metalness:.78,roughness:.27}),plate=new THREE.MeshStandardMaterial({color:0x29364e,metalness:.86,roughness:.22}),violet=new THREE.MeshStandardMaterial({color:0x9254ff,emissive:0x5924d0,emissiveIntensity:2.5,metalness:.35,roughness:.2}),dark=new THREE.MeshStandardMaterial({color:0x070b16,metalness:.5,roughness:.34}),silver=new THREE.MeshStandardMaterial({color:0x9aa8bf,metalness:.9,roughness:.2});
-  box(g,.78,.92,.44,armor,0,1.32,0);box(g,.72,.28,.48,plate,0,1.78,-.015);
+  softBox(g,.78,.92,.44,armor,0,1.32,0);softBox(g,.72,.28,.48,plate,0,1.78,-.015);
   const core=new THREE.Mesh(new THREE.SphereGeometry(.19,20,16),violet);core.position.set(0,1.47,-.255);g.add(core);
   const ringCore=new THREE.Mesh(new THREE.TorusGeometry(.28,.045,10,36),silver);ringCore.position.set(0,1.47,-.27);g.add(ringCore);
   const halo=new THREE.Mesh(new THREE.TorusGeometry(.37,.018,8,40),violet);halo.position.set(0,1.47,-.24);halo.rotation.y=.35;g.add(halo);
-  sphere(g,.34,armor,0,2.08,0);box(g,.49,.12,.13,plate,0,2.1,-.19);box(g,.42,.045,.035,violet,0,2.09,-.275);
+  sphere(g,.34,armor,0,2.08,0);softBox(g,.49,.12,.13,plate,0,2.1,-.19);softBox(g,.42,.045,.035,violet,0,2.09,-.275);
   const crest=new THREE.Mesh(new THREE.ConeGeometry(.13,.32,6),plate);crest.position.set(0,2.38,.02);crest.rotation.x=-.18;g.add(crest);
   for(const side of [-1,1]){
    const shoulder=new THREE.Mesh(new THREE.DodecahedronGeometry(.29,1),plate);shoulder.scale.set(1.25,.78,1.12);shoulder.position.set(side*.58,1.83,0);g.add(shoulder);
    const shoulderGlow=new THREE.Mesh(new THREE.TorusGeometry(.13,.026,7,22),violet);shoulderGlow.position.set(side*.59,1.86,-.19);g.add(shoulderGlow);
-   const upper=box(g,.23,.43,.27,armor,side*.52,1.43,0);upper.rotation.z=side*-.12;
-   const fore=box(g,.25,.38,.3,plate,side*.58,1.12,-.05);fore.rotation.z=side*-.08;box(g,.3,.18,.32,dark,side*.58,.91,-.08);
-   box(g,.29,.78,.31,armor,side*.22,.55,.015);box(g,.31,.16,.34,plate,side*.22,.2,-.015);
+   const upper=softBox(g,.23,.43,.27,armor,side*.52,1.43,0);upper.rotation.z=side*-.12;
+   const fore=softBox(g,.25,.38,.3,plate,side*.58,1.12,-.05);fore.rotation.z=side*-.08;softBox(g,.3,.18,.32,dark,side*.58,.91,-.08);
+   softBox(g,.29,.78,.31,armor,side*.22,.55,.015);softBox(g,.31,.16,.34,plate,side*.22,.2,-.015);
    const knee=sphere(g,.14,violet,side*.22,.42,-.17);knee.scale.set(1,.72,.45);
    const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.115,1),violet);orb.position.set(side*.83,2.12,.02);g.add(orb);
    const orbit=new THREE.Mesh(new THREE.TorusGeometry(.19,.012,6,24),violet);orbit.position.copy(orb.position);orbit.rotation.x=side*.8;g.add(orbit);
   }
-  box(g,.42,.18,.4,dark,0,.82,.02);box(g,.58,.68,.28,dark,0,1.43,.3);
-  for(const side of [-1,1]){const fin=box(g,.1,.55,.2,plate,side*.34,1.5,.39);fin.rotation.z=side*.18;box(g,.045,.42,.045,violet,side*.34,1.5,.28)}
+  softBox(g,.42,.18,.4,dark,0,.82,.02);softBox(g,.58,.68,.28,dark,0,1.43,.3);
+  for(const side of [-1,1]){const fin=softBox(g,.1,.55,.2,plate,side*.34,1.5,.39);fin.rotation.z=side*.18;softBox(g,.045,.42,.045,violet,side*.34,1.5,.28)}
   return g;
  }
 
@@ -276,22 +286,22 @@ function makeHero(type,addToScene=true){
   const steel=new THREE.MeshStandardMaterial({color:0x8299a6,metalness:.88,roughness:.2});
   const flame=new THREE.MeshStandardMaterial({color:0x19dfff,emissive:0x00a9df,emissiveIntensity:2.8,metalness:.25,roughness:.2});
   const dark=new THREE.MeshStandardMaterial({color:0x080f18,metalness:.5,roughness:.38});
-  box(g,.82,.88,.48,armor,0,1.32,0);box(g,.72,.34,.52,scale,0,1.72,-.015);
+  softBox(g,.82,.88,.48,armor,0,1.32,0);softBox(g,.72,.34,.52,scale,0,1.72,-.015);
   const core=sphere(g,.22,flame,0,1.52,-.275);core.scale.set(1,.9,.42);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.29,.045,9,32),steel);ring.position.set(0,1.52,-.29);g.add(ring);
-  box(g,.48,.16,.52,dark,0,.88,.015);
+  softBox(g,.48,.16,.52,dark,0,.88,.015);
   sphere(g,.34,armor,0,2.08,-.015);
-  box(g,.48,.19,.18,scale,0,2.02,-.285);box(g,.34,.075,.035,flame,0,2.09,-.385);
+  softBox(g,.48,.19,.18,scale,0,2.02,-.285);softBox(g,.34,.075,.035,flame,0,2.09,-.385);
   const snout=new THREE.Mesh(new THREE.ConeGeometry(.19,.32,5),steel);snout.rotation.x=-Math.PI/2;snout.position.set(0,1.98,-.43);g.add(snout);
   for(const side of [-1,1]){
    const horn=new THREE.Mesh(new THREE.ConeGeometry(.105,.48,7),steel);horn.position.set(side*.22,2.42,.015);horn.rotation.z=side*-.42;g.add(horn);
    const ear=new THREE.Mesh(new THREE.ConeGeometry(.12,.34,5),scale);ear.position.set(side*.36,2.18,.04);ear.rotation.z=side*-.8;g.add(ear);
    const shoulder=new THREE.Mesh(new THREE.DodecahedronGeometry(.29,1),scale);shoulder.scale.set(1.38,.88,1.2);shoulder.position.set(side*.59,1.79,0);g.add(shoulder);
    const glow=new THREE.Mesh(new THREE.TorusGeometry(.16,.026,7,24),flame);glow.position.set(side*.59,1.82,-.19);g.add(glow);
-   const upper=box(g,.24,.43,.29,armor,side*.54,1.42,0);upper.rotation.z=side*-.12;
-   const fore=box(g,.27,.4,.31,scale,side*.59,1.1,-.06);fore.rotation.z=side*-.08;
-   box(g,.3,.18,.32,dark,side*.6,.88,-.1);
-   box(g,.31,.72,.34,armor,side*.22,.53,.02);box(g,.34,.18,.37,steel,side*.22,.22,-.02);
+   const upper=softBox(g,.24,.43,.29,armor,side*.54,1.42,0);upper.rotation.z=side*-.12;
+   const fore=softBox(g,.27,.4,.31,scale,side*.59,1.1,-.06);fore.rotation.z=side*-.08;
+   softBox(g,.3,.18,.32,dark,side*.6,.88,-.1);
+   softBox(g,.31,.72,.34,armor,side*.22,.53,.02);softBox(g,.34,.18,.37,steel,side*.22,.22,-.02);
    const knee=sphere(g,.15,flame,side*.22,.42,-.18);knee.scale.set(1,.8,.45);
    const wing=new THREE.Shape();wing.moveTo(0,0);wing.lineTo(side*.34,.28);wing.lineTo(side*.48,.72);wing.lineTo(side*.18,.55);wing.lineTo(0,.82);wing.lineTo(side*.08,.3);wing.closePath();
    const wingMesh=new THREE.Mesh(new THREE.ShapeGeometry(wing),dark);wingMesh.position.set(side*.28,1.35,.28);g.add(wingMesh);
@@ -303,24 +313,24 @@ function makeHero(type,addToScene=true){
  }
  if(type==='eclipse'){
   const armor=new THREE.MeshStandardMaterial({color:0x101019,metalness:.86,roughness:.24}),black=new THREE.MeshStandardMaterial({color:0x08080e,metalness:.68,roughness:.32}),steel=new THREE.MeshStandardMaterial({color:0x444653,metalness:.92,roughness:.18}),red=new THREE.MeshStandardMaterial({color:0x9d1735,metalness:.45,roughness:.25,emissive:0x4b0718,emissiveIntensity:1.2}),glow=new THREE.MeshStandardMaterial({color:0xff3355,emissive:0xd0102c,emissiveIntensity:2.8,metalness:.25,roughness:.2});
-  box(g,.72,.9,.42,armor,0,1.34,0);box(g,.76,.25,.46,black,0,1.78,0);
+  softBox(g,.72,.9,.42,armor,0,1.34,0);softBox(g,.76,.25,.46,black,0,1.78,0);
   const core=new THREE.Mesh(new THREE.TorusGeometry(.2,.045,8,28),glow);core.position.set(0,1.48,-.24);g.add(core);sphere(g,.105,glow,0,1.48,-.29);
-  sphere(g,.33,armor,0,2.05,-.015);box(g,.48,.17,.16,black,0,2.04,-.24);box(g,.42,.045,.035,glow,0,2.08,-.33);
+  sphere(g,.33,armor,0,2.05,-.015);softBox(g,.48,.17,.16,black,0,2.04,-.24);softBox(g,.42,.045,.035,glow,0,2.08,-.33);
   const crest=new THREE.Mesh(new THREE.ConeGeometry(.12,.38,5),steel);crest.position.set(0,2.4,.01);crest.rotation.x=-.18;g.add(crest);
   for(const side of [-1,1]){
    const shoulder=new THREE.Mesh(new THREE.DodecahedronGeometry(.28,1),red);shoulder.scale.set(1.35,.78,1.15);shoulder.position.set(side*.56,1.82,0);g.add(shoulder);
    const ringGlow=new THREE.Mesh(new THREE.TorusGeometry(.14,.025,7,22),glow);ringGlow.position.set(side*.58,1.84,-.19);g.add(ringGlow);
-   const upper=box(g,.22,.46,.26,armor,side*.52,1.43,0);upper.rotation.z=side*-.12;
-   const fore=box(g,.24,.4,.29,steel,side*.57,1.1,-.04);fore.rotation.z=side*-.08;
-   box(g,.29,.16,.31,black,side*.58,.88,-.08);
-   box(g,.28,.78,.29,armor,side*.21,.55,.02);box(g,.31,.15,.33,steel,side*.21,.18,-.02);
+   const upper=softBox(g,.22,.46,.26,armor,side*.52,1.43,0);upper.rotation.z=side*-.12;
+   const fore=softBox(g,.24,.4,.29,steel,side*.57,1.1,-.04);fore.rotation.z=side*-.08;
+   softBox(g,.29,.16,.31,black,side*.58,.88,-.08);
+   softBox(g,.28,.78,.29,armor,side*.21,.55,.02);softBox(g,.31,.15,.33,steel,side*.21,.18,-.02);
    const knee=sphere(g,.13,glow,side*.21,.43,-.16);knee.scale.set(1,.8,.5);
   }
-  box(g,.42,.17,.38,black,0,.84,.03);
+  softBox(g,.42,.17,.38,black,0,.84,.03);
   // 등에 고정된 붉은 검집과 짧은 천 장식
-  const sheath=box(g,.09,1.18,.12,black,-.2,1.68,.3);sheath.rotation.z=-.38;
-  const sheathLine=box(g,.025,1.05,.035,glow,-.25,1.68,.22);sheathLine.rotation.z=-.38;
-  const cloth=box(g,.34,.62,.045,red,.2,1.42,.36);cloth.rotation.z=.22;
+  const sheath=softBox(g,.09,1.18,.12,black,-.2,1.68,.3);sheath.rotation.z=-.38;
+  const sheathLine=softBox(g,.025,1.05,.035,glow,-.25,1.68,.22);sheathLine.rotation.z=-.38;
+  const cloth=softBox(g,.34,.62,.045,red,.2,1.42,.36);cloth.rotation.z=.22;
   return g;
  }
  if(type==='volt'){
@@ -328,7 +338,7 @@ function makeHero(type,addToScene=true){
   const white=new THREE.MeshStandardMaterial({color:0xd8e8f4,metalness:.78,roughness:.22});
   const cyan=new THREE.MeshStandardMaterial({color:0x25cfff,emissive:0x087eae,emissiveIntensity:2.2});
   const dark=new THREE.MeshStandardMaterial({color:0x091522,metalness:.55,roughness:.3});
-  box(g,.76,.92,.42,armor,0,1.32,0);box(g,.78,.22,.46,white,0,1.82,0);sphere(g,.32,armor,0,2.05,0);box(g,.48,.09,.08,cyan,0,2.07,-.29);box(g,.3,.07,.04,dark,0,1.97,-.32);box(g,.18,.58,.2,white,-.48,1.42,0);box(g,.28,.28,.3,cyan,-.52,1.68,-.02);box(g,.32,.32,.34,armor,-.52,1.13,-.02);box(g,.2,.62,.25,armor,.49,1.42,0);box(g,.28,.22,.3,white,.5,1.72,0);box(g,.28,.78,.3,armor,-.2,.55,0);box(g,.28,.78,.3,armor,.2,.55,0);box(g,.34,.16,.38,dark,0,.82,.02);for(let side of [-1,1]){box(g,.08,.42,.08,cyan,side*.39,1.05,-.2);box(g,.34,.22,.48,white,side*.53,1.88,0)}
+  softBox(g,.76,.92,.42,armor,0,1.32,0);softBox(g,.78,.22,.46,white,0,1.82,0);sphere(g,.32,armor,0,2.05,0);softBox(g,.48,.09,.08,cyan,0,2.07,-.29);softBox(g,.3,.07,.04,dark,0,1.97,-.32);softBox(g,.18,.58,.2,white,-.48,1.42,0);softBox(g,.28,.28,.3,cyan,-.52,1.68,-.02);softBox(g,.32,.32,.34,armor,-.52,1.13,-.02);softBox(g,.2,.62,.25,armor,.49,1.42,0);softBox(g,.28,.22,.3,white,.5,1.72,0);softBox(g,.28,.78,.3,armor,-.2,.55,0);softBox(g,.28,.78,.3,armor,.2,.55,0);softBox(g,.34,.16,.38,dark,0,.82,.02);for(let side of [-1,1]){softBox(g,.08,.42,.08,cyan,side*.39,1.05,-.2);softBox(g,.34,.22,.48,white,side*.53,1.88,0)}
   // Signature chest reactor, layered shoulder shells and exposed power spine
   const reactor=new THREE.Mesh(new THREE.TorusGeometry(.22,.055,8,28),cyan);reactor.position.set(0,1.43,-.245);g.add(reactor);
   const reactorCore=new THREE.Mesh(new THREE.IcosahedronGeometry(.14,1),new THREE.MeshBasicMaterial({color:0xeaffff}));reactorCore.position.set(0,1.43,-.27);g.add(reactorCore);
@@ -336,17 +346,17 @@ function makeHero(type,addToScene=true){
   for(let side of [-1,1]){
    const shoulder=new THREE.Mesh(new THREE.DodecahedronGeometry(.29,1),white);shoulder.scale.set(1.25,.72,1);shoulder.position.set(side*.57,1.88,-.02);g.add(shoulder);
    const shoulderCore=new THREE.Mesh(new THREE.TorusGeometry(.13,.028,6,18),cyan);shoulderCore.position.set(side*.59,1.9,-.2);g.add(shoulderCore);
-   box(g,.12,.52,.16,dark,side*.36,.57,-.16);
-   box(g,.32,.18,.35,white,side*.2,.65,-.12);
+   softBox(g,.12,.52,.16,dark,side*.36,.57,-.16);
+   softBox(g,.32,.18,.35,white,side*.2,.65,-.12);
    const knee=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),cyan);knee.position.set(side*.2,.39,-.17);g.add(knee);
-   box(g,.12,.56,.1,cyan,side*.53,1.42,-.16);
+   softBox(g,.12,.56,.1,cyan,side*.53,1.42,-.16);
   }
-  const backpack=box(g,.62,.72,.3,dark,0,1.43,.29);
+  const backpack=softBox(g,.62,.72,.3,dark,0,1.43,.29);
   for(let side of [-1,1]){
    const coil=new THREE.Mesh(new THREE.TorusGeometry(.2,.045,8,24),cyan);coil.position.set(side*.25,1.55,.47);coil.rotation.y=Math.PI/2;g.add(coil);
-   const fin=box(g,.12,.66,.18,white,side*.38,1.52,.38);fin.rotation.z=side*.18;
+   const fin=softBox(g,.12,.66,.18,white,side*.38,1.52,.38);fin.rotation.z=side*.18;
   }
-  const antenna=box(g,.045,.34,.045,cyan,.2,2.36,.02);antenna.rotation.z=-.18;
+  const antenna=softBox(g,.045,.34,.045,cyan,.2,2.36,.02);antenna.rotation.z=-.18;
   const crest=new THREE.Mesh(new THREE.ConeGeometry(.13,.28,5),white);crest.position.set(.2,2.57,.02);crest.rotation.z=-.18;g.add(crest);
   return g;
  }
@@ -357,29 +367,29 @@ function makeHero(type,addToScene=true){
  }
  if(type==='genji'){
   const armor=new THREE.MeshStandardMaterial({color:0x263746,metalness:.78,roughness:.28}),white=new THREE.MeshStandardMaterial({color:0xb8c9d0,metalness:.82,roughness:.22}),green=new THREE.MeshStandardMaterial({color:0x58f29a,emissive:0x13a85a,emissiveIntensity:1.5}),black=new THREE.MeshStandardMaterial({color:0x101923,metalness:.5,roughness:.38});
-  box(g,.68,.86,.38,armor,0,1.32,0);box(g,.72,.22,.42,white,0,1.82,0);sphere(g,.29,white,0,2.02,0);box(g,.43,.075,.07,green,0,2.05,-.28);box(g,.34,.07,.04,black,0,1.96,-.29);
-  for(const side of [-1,1]){let arm=box(g,.2,.65,.24,white,side*.48,1.42,0);arm.rotation.z=side*-.16;box(g,.24,.18,.3,green,side*.5,1.68,-.02);box(g,.25,.76,.28,armor,side*.2,.55,0);box(g,.28,.14,.32,black,side*.2,.14,0);}
-  box(g,.3,.18,.34,black,0,.82,.02);for(let side of [-1,1]){let sword=box(g,.055,1.05,.035,white,side*.17,1.62,.27);sword.rotation.z=side*.34;box(g,.018,.8,.045,green,side*.17,1.64,.29).rotation.z=side*.34;}
+  softBox(g,.68,.86,.38,armor,0,1.32,0);softBox(g,.72,.22,.42,white,0,1.82,0);sphere(g,.29,white,0,2.02,0);softBox(g,.43,.075,.07,green,0,2.05,-.28);softBox(g,.34,.07,.04,black,0,1.96,-.29);
+  for(const side of [-1,1]){let arm=softBox(g,.2,.65,.24,white,side*.48,1.42,0);arm.rotation.z=side*-.16;softBox(g,.24,.18,.3,green,side*.5,1.68,-.02);softBox(g,.25,.76,.28,armor,side*.2,.55,0);softBox(g,.28,.14,.32,black,side*.2,.14,0);}
+  softBox(g,.3,.18,.34,black,0,.82,.02);for(let side of [-1,1]){let sword=softBox(g,.055,1.05,.035,white,side*.17,1.62,.27);sword.rotation.z=side*.34;softBox(g,.018,.8,.045,green,side*.17,1.64,.29).rotation.z=side*.34;}
   return g;
  }
  let isG=type==='frost',base=isG?mats.steel:mats.navy,accent=isG?mats.green:mats.orange;
  // stylized armored humanoid, assembled from 3D primitives
- box(g,.72,.92,.42,base,0,1.35,0);box(g,.76,.18,.46,mats.dark,0,1.83,0);
- sphere(g,.34,base,0,2.05,0);box(g,.48,.12,.16,accent,0,2.08,-.19);
- box(g,.12,.5,.14,mats.dark,-.13,2.05,-.2);
+ softBox(g,.72,.92,.42,base,0,1.35,0);softBox(g,.76,.18,.46,mats.dark,0,1.83,0);
+ sphere(g,.34,base,0,2.05,0);softBox(g,.48,.12,.16,accent,0,2.08,-.19);
+ softBox(g,.12,.5,.14,mats.dark,-.13,2.05,-.2);
  for(let s of [-1,1]){
-  let arm=box(g,.24,.7,.27,base,s*.53,1.42,0);arm.rotation.z=s*-.12;
+  let arm=softBox(g,.24,.7,.27,base,s*.53,1.42,0);arm.rotation.z=s*-.12;
   sphere(g,.16,accent,s*.55,1.1,0);
-  box(g,.28,.78,.3,base,s*.22,.55,0);
-  box(g,.3,.12,.34,mats.dark,s*.22,.15,0);
+  softBox(g,.28,.78,.3,base,s*.22,.55,0);
+  softBox(g,.3,.12,.34,mats.dark,s*.22,.15,0);
  }
- box(g,.35,.15,.38,mats.dark,0,.82,.02);
+ softBox(g,.35,.15,.38,mats.dark,0,.82,.02);
  if(isG){ // twin crossed blades on back + visor
-  for(let k of [-1,1]){let bl=box(g,.07,1.1,.04,mats.steel,0,1.55,.26);bl.rotation.z=k*.5;box(g,.02,1.1,.05,mats.green,0,1.55,.26).rotation.z=k*.5}
-  box(g,.4,.07,.05,mats.green,0,2.07,-.33);weapon=box(g,.06,.9,.05,mats.white,.55,1.25,-.2);weapon.rotation.z=-.3;
+  for(let k of [-1,1]){let bl=softBox(g,.07,1.1,.04,mats.steel,0,1.55,.26);bl.rotation.z=k*.5;softBox(g,.02,1.1,.05,mats.green,0,1.55,.26).rotation.z=k*.5}
+  softBox(g,.4,.07,.05,mats.green,0,2.07,-.33);weapon=softBox(g,.06,.9,.05,mats.white,.55,1.25,-.2);weapon.rotation.z=-.3;
  }else{ // heavy shoulders + warhammer
-  for(let k of [-1,1]){box(g,.42,.28,.5,accent,k*.55,1.85,0);box(g,.1,.2,.1,mats.steel,k*.55,2.05,0)}
-  cyl(g,.05,.05,1.5,mats.dark,.62,1.1,-.2);weapon=box(g,.62,.38,.38,mats.steel,.62,1.9,-.2);box(g,.5,.08,.4,accent,.62,1.9,-.2)
+  for(let k of [-1,1]){softBox(g,.42,.28,.5,accent,k*.55,1.85,0);softBox(g,.1,.2,.1,mats.steel,k*.55,2.05,0)}
+  cyl(g,.05,.05,1.5,mats.dark,.62,1.1,-.2);weapon=softBox(g,.62,.38,.38,mats.steel,.62,1.9,-.2);softBox(g,.5,.08,.4,accent,.62,1.9,-.2)
  }
  return g;
 }
