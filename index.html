@@ -1747,6 +1747,14 @@ function animateHeroMotion(model,speed,dt,weightOverride){
     pa=-.62*pose;pl=-1.02*pose;pt=-.24*pose;plz=-.1*pose;prz=.06*pose;
    }
   }
+  if(hero==='frost'&&act==='skill1'){
+   const q=THREE.MathUtils.clamp((performance.now()-rig.poseStarted)*.001/Math.max(.01,rig.poseDuration||.58),0,1);
+   const smooth=v=>v*v*(3-2*v),fold=smooth(THREE.MathUtils.clamp(q/.28,0,1))*(1-smooth(THREE.MathUtils.clamp((q-.76)/.24,0,1)));
+   // 빙결 돌진: 칼을 바깥으로 벌리지 않고 가슴 안쪽으로 접어 몸통 가까이 붙인 채 전진.
+   pa=(-.28-.78*fold);pl=(-.42-.92*fold);
+   plz=.82*fold;prz=-.92*fold;pry=-.24*fold;
+   pt=-.12*fold;legL=-.12*fold;legR=.12*fold;
+  }
   if(hero==='frost'&&act==='ult'){
    const q=THREE.MathUtils.clamp((performance.now()-rig.poseStarted)*.001/Math.max(.01,rig.poseDuration||1.65),0,1);
    const gather=THREE.MathUtils.clamp(q/.34,0,1),raise=THREE.MathUtils.clamp((q-.2)/.34,0,1)*(1-THREE.MathUtils.clamp((q-.58)/.18,0,1)),release=THREE.MathUtils.clamp((q-.56)/.18,0,1)*(1-THREE.MathUtils.clamp((q-.82)/.18,0,1)),recover=THREE.MathUtils.clamp((q-.82)/.18,0,1);
@@ -3264,7 +3272,7 @@ function skill1(){if(!running||skillCd[0]>0||dash||castT>0)return;combatCastFeed
  if(chosen==='genji'){const from=player.position.clone();startDash('genji',d,19,.32);iframe=.32;genjiDashRoll=.32;speedFx();trail(from,from.clone().addScaledVector(d,7),0x58f29a);ring(from.clone().setY(.9),0x58f29a,.45,3.8,.28,true);toast('질풍참!');shake=.45;sfx(260,.22,'sawtooth',.13,2.4);return}
  if(chosen==='frog'){const from=player.position.clone();startDash('frog',forward(),13,.48);iframe=.25;jump=.7;jumpH=1.2;jumpRate=1.5;ring(from.clone().setY(.06),0x9bdf45,.35,6,.4);spawnBurst(from.clone().setY(.5),0xbaff62,22,4);toast('늪지 도약!');return}
  if(chosen==='volt'){startVoltMagneticCollapse();return}
- if(chosen==='frost'){setFrostPose('dash',.72);const from=player.position.clone();startDash('frost',d,9,.22);iframe=.35;speedFx();toast('빙결 돌진!');ring(from.setY(.05),0x6fe0ff,.4,7,.5);shake=.4}
+ if(chosen==='frost'){setFrostPose('dash',.58);const from=player.position.clone();startDash('frost',d,9,.22);iframe=.35;speedFx();toast('빙결 돌진!');ring(from.setY(.05),0x6fe0ff,.4,7,.5);shake=.4}
  else{castK='throw';castT=1;setTimeout(()=>{if(running)chainThrow()},130);toast('사슬 해머!');ring(player.position.clone().setY(.05),0xffa13a,.3,6,.4)}}
 function distanceToSegment(p,a,b){let ab=b.clone().sub(a),t=THREE.MathUtils.clamp(p.clone().sub(a).dot(ab)/Math.max(ab.lengthSq(),.001),0,1);return p.distanceTo(a.clone().addScaledVector(ab,t));}
 function fireVoltOrb(){
