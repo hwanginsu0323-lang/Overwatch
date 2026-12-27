@@ -2542,48 +2542,78 @@ function eclipseMoonSlash(){
  flash('#ff527b');toast('공허 낙인!');sfx(470,.16,'sawtooth',.12,2.4);
 }
 function bladeVault(){
- const dir=forward().setY(0).normalize(),origin=player.position.clone();
- const makeCut=(distance,index)=>{
-  const g=new THREE.Group();
-  // 얇은 초승달형 검광: 붉은 외곽과 흰 중심선을 겹쳐 한 번의 날카로운 발도처럼 보이게 한다.
-  const points=[new THREE.Vector3(-1.9,-.92,0),new THREE.Vector3(-1.15,-.38,0),new THREE.Vector3(-.25,.08,0),new THREE.Vector3(.65,.48,0),new THREE.Vector3(1.45,.82,0),new THREE.Vector3(1.9,1.02,0)];
+ if(!running||chosen!=='eclipse'||dash)return;
+ const origin=player.position.clone(),baseDir=forward().setY(0).normalize();
+ const side=new THREE.Vector3(-baseDir.z,0,baseDir.x);
+ // 가까운 적을 차례로 골라 춤추듯 파고들고, 대상이 없으면 지그재그 전진한다.
+ const picked=targets.filter(t=>t.userData.alive&&t.position.distanceTo(origin)<15)
+  .sort((a,b)=>a.position.distanceTo(origin)-b.position.distanceTo(origin)).slice(0,3);
+ const steps=picked.length?picked.map((t,i)=>{
+  const away=t.position.clone().sub(origin).setY(0).normalize();
+  const flank=new THREE.Vector3(-away.z,0,away.x).multiplyScalar(i%2?1.15:-1.15);
+  return {target:t,dir:away,dest:t.position.clone().addScaledVector(away,-1.65).add(flank).setY(0)};
+ }):[0,1,2].map(i=>({target:null,dir:baseDir.clone(),dest:origin.clone().addScaledVector(baseDir,3.1+i*2.45).addScaledVector(side,(i%2?1:-1)*1.05).setY(0)}));
+ castT=1.05;castK='eclipseTriple';iframe=Math.max(iframe,.68);shake=.28;fovP=Math.max(fovP,3.8);
+ skillCd[2]=Math.max(skillCd[2],7.5);
+ const makeTravelRift=(from,to,index)=>{
+  const flatFrom=from.clone().setY(.055),flatTo=to.clone().setY(.055),delta=flatTo.clone().sub(flatFrom),length=delta.length();
+  if(length<.15)return;
+  const direction=delta.clone().normalize(),perp=new THREE.Vector3(-direction.z,0,direction.x);
+  const points=[];
+  for(let n=0;n<=8;n++){
+   const k=n/8,zig=(n===0||n===8)?0:(n%2?1:-1)*(.12+Math.random()*.14);
+   points.push(flatFrom.clone().lerp(flatTo,k).addScaledVector(perp,zig).add(new THREE.Vector3(0,.018+Math.random()*.012,0)));
+  }
+  const group=new THREE.Group();
   const curve=new THREE.CatmullRomCurve3(points);
-  const outer=new THREE.Mesh(new THREE.TubeGeometry(curve,32,.105,8,false),new THREE.MeshBasicMaterial({color:0xff174f,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
-  const core=new THREE.Mesh(new THREE.TubeGeometry(curve,32,.027,6,false),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending}));
-  g.add(outer,core);
-  const glint=new THREE.Mesh(new THREE.SphereGeometry(.12,8,8),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
-  glint.position.copy(points[5]);g.add(glint);
-  g.position.copy(origin).addScaledVector(dir,distance).add(new THREE.Vector3(0,1.25,0));
-  g.rotation.y=yaw;g.scale.set(.08,.08,1);scene.add(g);
-  fx.push({mesh:g,vel:new THREE.Vector3(),life:.34,max:.34,update:(q,dt)=>{
-   const t=1-q.life/q.max;
-   q.mesh.scale.set(.08+t*.95,.08+t*.95,1);
-   q.mesh.rotation.z=Math.sin(t*Math.PI)*.035;
-   q.mesh.traverse(o=>{if(o.material?.transparent)o.material.opacity=(o.material.color.getHex()===0xffffff?1:.9)*(q.life/q.max);});
-  }});
-  // 칼끝에서만 짧은 불꽃이 튀어 과한 원형 폭발을 피한다.
-  const tip=origin.clone().addScaledVector(dir,distance).add(new THREE.Vector3(0,2.2,0));
-  spawnBurst(tip,index===2?0xffffff:0xff315e,7,2.1);
+  const outer=new THREE.Mesh(new THREE.TubeGeometry(curve,32,.075,7,false),new THREE.MeshBasicMaterial({color:0x8e082d,transparent:true,opacity:.92,depthWrite:false,blending:THREE.AdditiveBlending}));
+  const core=new THREE.Mesh(new THREE.TubeGeometry(curve,32,.022,6,false),new THREE.MeshBasicMaterial({color:0xffd9e4,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending}));
+  group.add(outer,core);
+  for(let n=1;n<8;n+=2){
+   const p=points[n],branch=new THREE.Mesh(new THREE.ConeGeometry(.045,.38,4),new THREE.MeshBasicMaterial({color:0xff315e,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending}));
+   branch.position.copy(p);branch.rotation.z=(n%4?-.8:.8);group.add(branch);
+  }
+  scene.add(group);
+  fx.push({mesh:group,vel:new THREE.Vector3(),life:.72,max:.72,update:q=>{q.mesh.traverse(o=>{if(o.material?.transparent)o.material.opacity=Math.max(0,(o.material.userData.base??(o.material.userData.base=o.material.opacity))*(q.life/q.max));});}});
+  ring(flatTo,0xff2455,.12,1.45,.28,true);
+  spawnBurst(flatTo.clone().add(new THREE.Vector3(0,.18,0)),index===2?0xffffff:0xff315e,12,2.4);
  };
- castT=.82;castK='eclipseTriple';shake=.38;hitstop=.04;fovP=Math.max(fovP,3);
- [3.5,5.8,8.1].forEach((distance,i)=>setTimeout(()=>{
+ const makeDanceSlash=(pos,dir,index)=>{
+  const g=new THREE.Group(),points=[new THREE.Vector3(-1.65,-.65,0),new THREE.Vector3(-1.05,-.18,0),new THREE.Vector3(-.25,.2,0),new THREE.Vector3(.65,.48,0),new THREE.Vector3(1.55,.92,0)];
+  const curve=new THREE.CatmullRomCurve3(points);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,30,.12,8,false),new THREE.MeshBasicMaterial({color:0xff174f,transparent:true,opacity:.96,depthWrite:false,blending:THREE.AdditiveBlending})));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,30,.032,6,false),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending})));
+  const cross=new THREE.Mesh(new THREE.PlaneGeometry(.045,2.25),new THREE.MeshBasicMaterial({color:0xffdce5,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  cross.rotation.z=index%2?-.62:.62;g.add(cross);
+  g.position.copy(pos).add(new THREE.Vector3(0,1.35,0));g.rotation.y=Math.atan2(dir.x,dir.z);g.scale.set(.12,.12,1);scene.add(g);
+  fx.push({mesh:g,vel:new THREE.Vector3(),life:.32,max:.32,update:(q)=>{const k=1-q.life/q.max;q.mesh.scale.set(.12+k*1.08,.12+k*.88,1);q.mesh.traverse(o=>{if(o.material?.transparent)o.material.opacity=Math.max(0,(o.material.userData.base??(o.material.userData.base=o.material.opacity))*(q.life/q.max));});}});
+ };
+ steps.forEach((step,i)=>setTimeout(()=>{
   if(!running||chosen!=='eclipse')return;
-  makeCut(distance,i);
-  if(i===2){
+  const previous=player.position.clone(),desired=step.dest.clone();
+  resolveArenaPosition(desired,previous);
+  const travel=desired.clone().sub(previous).setY(0);
+  if(travel.length()<.35){desired.copy(previous).addScaledVector(step.dir,1.1);resolveArenaPosition(desired,previous);travel.copy(desired).sub(previous).setY(0);}
+  player.position.copy(desired);locomotionVelocity.copy(travel).multiplyScalar(13);
+  const travelDir=travel.lengthSq()>.01?travel.normalize():step.dir;
+  makeTravelRift(previous,desired,i);
+  makeDanceSlash(desired,travelDir,i);
+  castT=.46;castK='eclipseTriple';
+  if(step.target&&step.target.userData.alive){
+   hitBot(step.target,38,previous,.15,.22,0);addUlt(5);
+   eclipseRiftImpact(step.target.position.clone(),travelDir,1.05);
+  }else{
    for(const t of targets){
     if(!t.userData.alive)continue;
-    const rel=t.position.clone().sub(origin).setY(0),along=rel.dot(dir),across=Math.abs(rel.dot(new THREE.Vector3(-dir.z,0,dir.x)));
-    if(along>.5&&along<9.5&&across<2.15){hitBot(t,38,origin,0,.25,0);addUlt(5);spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.1,0)),0xffffff,16,3.2);}
+    const rel=t.position.clone().sub(previous).setY(0),along=rel.dot(travelDir),across=rel.clone().addScaledVector(travelDir,-along).length();
+    if(along>=0&&along<=travel.length()+1.25&&across<1.35){hitBot(t,24,previous,.1,.18,0);addUlt(3);}
    }
-   flash('#ff527b');shake=.62;hitstop=.065;toast('삼연 단절!');sfx(240,.2,'sawtooth',.11,1.9);
   }
- },i*135));
- // 1인칭 검광: 화면을 덮는 고리 대신 짧고 선명한 사선 한 줄.
- const handArc=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-.82,-.42,0),new THREE.Vector3(-.35,-.12,0),new THREE.Vector3(.08,.18,0),new THREE.Vector3(.52,.42,0),new THREE.Vector3(.82,.56,0)
- ]),24,.035,6,false),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
- handArc.position.set(.12,-.02,-1.18);handArc.rotation.set(.12,-.18,-.2);handArc.scale.set(.1,.1,1);camera.add(handArc);
- fx.push({mesh:handArc,vel:new THREE.Vector3(),life:.3,max:.3,update:q=>{const t=1-q.life/q.max;q.mesh.scale.set(.1+t*1.25,.1+t*1.25,1);q.mesh.material.opacity=q.life/q.max;}});
+  if(i===steps.length-1){
+   flash('#ff527b');shake=Math.max(shake,.58);hitstop=Math.max(hitstop,.045);
+   toast('삼연 단절 · 차원 연무!');sfx(280,.22,'sawtooth',.12,2.2);
+  }else{sfx(420-i*55,.11,'triangle',.09,1.6);}
+ },i*155));
 }
 
 function eclipseUlt(){
