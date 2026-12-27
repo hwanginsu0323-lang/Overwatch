@@ -1391,18 +1391,12 @@ if(fr){
    Dg.rx+=-.22*prep-.38*cut+.12*recover;Dg.rz-=side*(.38*prep-.88*cut);Dg.px-=side*.12*cut;Dg.pz-=.16*cut;
    rx-=.08*cut;ry+=side*.13*cut;rz-=side*.06*cut;
   }else if(action==='dash'){
-   // 돌진 내내 칼끝이 화면 바깥이 아니라 중앙을 향하도록 양쪽 손목 회전을 명확히 안쪽으로 교차.
-   const cross=1-smooth01(.82,.98,q),drive=smooth01(.08,.2,q)*(1-smooth01(.9,1,q));
-   // 오른손은 반시계(+), 왼손은 시계(-)로 돌려 검날의 끝이 중앙으로 향하게 한다.
-   B.rx+=-.72*drive-.42*cross;Dg.rx+=-.68*drive-.42*cross;
-   B.rz+=1.48*cross+.72*drive;Dg.rz-=1.48*cross+.72*drive;
-   B.px-=.68*cross+.24*drive;Dg.px+=.68*cross+.24*drive;
-   B.py+=.16*cross+.12*drive;Dg.py+=.16*cross+.12*drive;
-   B.pz-=.34*cross+.28*drive;Dg.pz-=.34*cross+.28*drive;
-   // 팔꿈치까지 안쪽으로 당겨 칼날이 바깥으로 빠져나가지 않도록 고정한다.
-   B.ry-=.22*cross;Dg.ry+=.22*cross;
-   rx-=.24*drive;rz+=.12*drive;vz-=.3*drive;
-  }else if(action==='barrier'){
+    // 실제 칼 교차는 아래 무기/팔 그룹에 직접 적용한다.
+    const drive=smooth01(.04,.28,q)*(1-smooth01(.72,1,q));
+    B.rx-=.42*drive;Dg.rx-=.38*drive;
+    B.py+=.08*drive;Dg.py+=.08*drive;
+    rx-=.12*drive;rz+=.08*drive;vz-=.18*drive;
+   }else if(action==='barrier'){
    // 방벽을 세우는 순간 팔을 얼굴 높이까지 벌려 얼음 방패를 밀어 올린 뒤 유지.
    B.rx+=-1.12*prep-.28*hold+.12*recover;Dg.rx+=-1.08*prep-.3*hold+.12*recover;
    B.rz+=1.02*prep+.2*hold;Dg.rz+=-1.02*prep-.2*hold;
@@ -1435,6 +1429,13 @@ if(bladeArmG)ap(bladeArmG,G,'B',k,dt);else ap(bladeG,G,'B',k,dt);
 if(bladeG)bladeG.rotation.set(.025*Math.sin(p*Math.PI),.018*Math.sin(p*Math.PI*2),.02*Math.sin(p*Math.PI));if(dagArmG)ap(dagArmG,Dg,'D',k,dt);if(shurikenG){shurikenG.rotation.z=t*1.2;shurikenG.position.y=.02+Math.sin(t*3)*.012}}else{
  if(bladeArmG)ap(bladeArmG,B,'B',k,dt);else if(bladeG)ap(bladeG,B,'B',k,dt);
  if(dagArmG)ap(dagArmG,Dg,'D',k,dt);else if(dagG)ap(dagG,Dg,'D',k,dt);
+ if(fr&&dash&&dash.kind==='frost'&&bladeArmG&&dagArmG){
+  const q=THREE.MathUtils.clamp(1-dash.t/Math.max(.01,dash.T),0,1);
+  const cross=smooth01(0,.12,q)*(1-smooth01(.78,1,q));
+  bladeArmG.rotation.z+=1.18*cross;dagArmG.rotation.z-=1.18*cross;
+  bladeArmG.position.x-=.34*cross;dagArmG.position.x+=.34*cross;
+  bladeArmG.rotation.x-=.28*cross;dagArmG.rotation.x-=.28*cross;
+ }
 }}if(hamG){ap(hamG,Hm,'H',k,dt);hamG.visible=!chain}
  if(chosen==='eclipse'&&eclipseBladeG){const swing=Math.sin((1-p)*Math.PI);const recover=1-p;eclipseBladeG.position.set(.5-.34*swing,-.16+.12*swing,-.78-.18*swing);eclipseBladeG.rotation.set(-.08+.22*swing,.08*Math.sin(t*1.8),-.08+1.22*swing);}
  viewModel.position.set(sm('vx',vx,14,dt),sm('vy',vy,14,dt),sm('vz',vz,14,dt));viewModel.rotation.set(sm('vrx',rx,14,dt),sm('vry',ry,14,dt),sm('vrz',rz,14,dt));
