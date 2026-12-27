@@ -225,6 +225,51 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 }
 @media(max-width:390px){.heroPick{grid-template-columns:repeat(3,minmax(0,1fr))}.heroShowcase{min-height:150px}}
 
+
+/* Mobile combat HUD: separate movement, status and combat controls clearly */
+@media (orientation:landscape) and (max-width:1100px) and (pointer:coarse){
+ #mobile{
+  height:116px !important;
+  bottom:max(8px,calc(var(--browser-bottom, 0px) + env(safe-area-inset-bottom) + 6px)) !important;
+  z-index:100 !important;
+ }
+ #mobile .pad{
+  width:96px;height:96px;left:max(12px,env(safe-area-inset-left));bottom:4px;
+  border-color:#d7eaffaa;background:radial-gradient(circle,#8ab6d522 0 35%,#0a1729aa 36% 100%);
+ }
+ #mobile .pad .stick{left:28px;top:28px;width:38px;height:38px}
+ #mobile .actions{
+  right:max(12px,env(safe-area-inset-right));bottom:2px;
+  display:grid;grid-template-columns:repeat(3,minmax(58px,68px));
+  grid-template-rows:repeat(2,48px);gap:6px;
+  width:max-content;max-width:calc(100vw - 140px);
+  justify-content:end;align-content:end;
+ }
+ #mobile .actions button{
+  height:48px;min-width:58px;padding:4px 5px;
+  border-radius:12px;font-size:10px;line-height:1.15;
+  background:linear-gradient(150deg,#263f5cF5,#0b1728F5);
+  border:1px solid #b8d4edaa;box-shadow:0 3px 10px #0009;
+ }
+ #mobile .actions #mobileAttack{grid-column:1;grid-row:1 / span 2;height:102px;background:linear-gradient(150deg,#a94a35,#5c2028);border-color:#ffb09a;font-size:14px}
+ #mobile .actions #mobileUlt{background:linear-gradient(150deg,#7657a9,#30234e);border-color:#d8bdff}
+ #mobile .actions button:active{filter:brightness(1.3);transform:scale(.96)}
+ .skills{
+  left:50%;right:auto;top:30px;bottom:auto;transform:translateX(-50%);
+  width:max-content;max-width:50vw;display:flex;flex-wrap:nowrap;
+  justify-content:center;gap:4px;
+ }
+ .skill{padding:5px 7px;min-width:0;font-size:9px;white-space:nowrap}
+ .skill b{font-size:12px}
+ .stats{top:42px;left:max(10px,env(safe-area-inset-left));bottom:auto}
+}
+@media (orientation:portrait) and (max-width:700px){
+ #mobile{height:164px}
+ #mobile .actions{grid-template-columns:repeat(3,minmax(56px,64px));gap:6px;right:8px;bottom:4px}
+ #mobile .actions button{height:54px;min-width:56px;font-size:10px}
+ #mobile .actions #mobileAttack{grid-column:1;grid-row:1 / span 2;height:114px}
+}
+
 </style>
 </head>
 <body>
