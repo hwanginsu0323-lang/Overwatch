@@ -149,31 +149,97 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 .hm.kill:before{content:"☠";position:absolute;left:50%;top:50%;transform:translate(-50%,-54%) rotate(0);width:auto;height:auto;background:none;color:#ff2638;font:900 27px/1 Arial,sans-serif;-webkit-text-stroke:.45px #ff7882;text-shadow:0 0 2px #ffb0b5,0 0 6px #ff2638,0 0 13px #e00020;box-shadow:none}
 .hm.kill:after{display:none}
 @keyframes killConfirm{0%{opacity:0;transform:translate(-50%,-50%) scale(.45)}35%{opacity:1;transform:translate(-50%,-50%) scale(1.18)}65%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.92)}}
+ 
+/* 메인 메뉴 리뉴얼 */
+#menu.mainMenu{padding:0;align-items:stretch;background:linear-gradient(105deg,#050d19f5 0%,#09182bdc 55%,#07111d55 100%);overflow:auto}
+#menuNav{width:clamp(150px,19vw,230px);min-width:150px;height:100%;padding:28px 15px;background:linear-gradient(180deg,#071321f5,#0b1a2bf0);border-right:1px solid #8aa5c333;display:flex;flex-direction:column;gap:9px;flex-shrink:0}
+.navBrand{font-size:23px;font-weight:1000;letter-spacing:2px;padding:8px 12px 30px;color:#fff}.navBrand span{color:#f5a43b}
+.navItem{display:flex;align-items:center;gap:13px;text-align:left;padding:14px 15px;border:1px solid transparent;border-radius:8px;background:transparent;color:#b8c9dc;font-weight:900;font-size:16px;cursor:pointer;pointer-events:auto}
+.navItem.active{color:#fff;background:linear-gradient(90deg,#f5a43b33,#f5a43b08);border-color:#f5a43b88;box-shadow:inset 3px 0 #f5a43b}
+.navSettings{margin-top:auto}
+.menuContent{width:min(780px,calc(100% - 220px));max-width:780px;margin:auto;padding:42px 5vw}
+.menuPage{display:none;animation:menuFade .22s ease-out}.menuPage.active{display:block}
+@keyframes menuFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.menuHeading{font-size:clamp(32px,5vw,54px);margin:10px 0 18px;letter-spacing:1px}
+.menuHeroBtn{margin-right:8px}.menuNews{display:flex;flex-direction:column;gap:6px;margin-top:30px;padding:17px 19px;border-left:3px solid #f5a43b;background:#102139bd;max-width:520px}.menuNews b{font-size:12px;letter-spacing:1.5px;color:#f5b34f}.menuNews span{font-size:13px;color:#c5d2e0;line-height:1.6}
+.modeCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:24px 0}
+.modeCard{min-height:160px;padding:20px;text-align:left;display:flex;flex-direction:column;gap:12px;border:1px solid #67809c;background:linear-gradient(145deg,#19304b,#0b1728);color:white;border-radius:10px;cursor:pointer;pointer-events:auto}
+.modeCard b{font-size:21px;color:#fff}.modeCard span{font-size:13px;line-height:1.6;color:#bdcbd9}.modeCard strong{margin-top:auto;color:#ffc46b}
+.modeCard.onlineMode{border-color:#28b9d1;background:linear-gradient(145deg,#103c50,#0b1728)}
+#onlinePanel{max-width:540px;border-radius:10px}#onlinePanel .btn{margin-top:8px}
+.profileCard{display:flex;align-items:center;gap:16px;padding:20px;background:#102139bd;border:1px solid #7890aa66;border-radius:10px;max-width:520px}
+.profileEmblem{width:58px;height:58px;display:grid;place-items:center;background:linear-gradient(145deg,#f5a43b,#8d4b1c);color:#101827;font-size:22px;font-weight:1000;clip-path:polygon(50% 0,92% 20%,100% 75%,50% 100%,0 75%,8% 20%)}
+.profileCard b,.profileCard span{display:block}.profileCard span{font-size:12px;color:#aebfd1;margin-top:5px}
+#heroStart{margin-top:8px}
+@media(max-width:700px),(pointer:coarse){
+ #menu.mainMenu{display:flex;flex-direction:column;overflow-y:auto;padding:0}
+ #menuNav{width:100%;min-width:0;height:auto;position:sticky;top:0;z-index:8;padding:8px 8px;display:flex;flex-direction:row;align-items:center;gap:4px;border-right:0;border-bottom:1px solid #8aa5c333}
+ .navBrand{font-size:15px;padding:7px 8px;margin-right:auto;white-space:nowrap}
+ .navItem{gap:0;justify-content:center;padding:10px 9px;font-size:17px;min-width:38px}
+ .navItem span{font-size:10px}.navSettings{margin:0}
+ .menuContent{width:100%;max-width:none;margin:0;padding:22px 6vw 34px}
+ .menuHeading{font-size:34px}.modeCards{grid-template-columns:1fr;gap:9px;margin:15px 0}.modeCard{min-height:118px;padding:15px}
+ #menu .heroPick{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin:14px 0}
+ #menu .hero{padding:10px 8px;font-size:11px}
+ #menu .logo{font-size:clamp(42px,13vw,62px)}
+ #menu .sub{font-size:13px}
+}
+
 </style>
 </head>
 <body>
-<div id="menu">
- <div class="panel">
-  <div class="eyebrow">TACTICAL HERO ARENA</div>
-  <div class="logo">HERO<br><span>STRIKE</span> 3D</div>
-  <div class="sub">영웅을 선택하고 전장에 뛰어드세요.<br>3D 전장 · 영웅별 스킬 · 적 훈련 로봇</div>
-  <div class="heroPick">
-   <button class="hero active" id="pickFrost">보레아스 · 빙결의 추격자</button>
-   <button class="hero" id="pickTitan">그라나이트 · 철벽의 수호자</button>
-   <button class="hero" id="pickGenji">겐지 · 사이보그 닌자</button>
-   <button class="hero" id="pickVolt">볼트 · 전류 추적자</button>
-   <button class="hero" id="pickFrog">크록스 · 늪의 포식자</button>
-   <button class="hero" id="pickNovar">노바르 · 중력 조작자</button>
-   <button class="hero" id="pickDrake">드레이크 · 푸른 용의 화염</button>
-   <button class="hero" id="pickEclipse">이클립스 · 공간 검객</button>
-   <button class="hero" id="pickRaven">레이븐 · 관통 저격수</button>
-  </div>
-  <button class="btn" id="play">전투 시작</button>
-  <button class="btn secondary" id="how">조작법</button>
-  <button class="btn secondary" id="onlineBtn">온라인 데스매치</button>
-  <button class="btn secondary" id="menuSettingsBtn">⚙ 설정</button>
-  <div id="onlinePanel"><b>온라인 매치메이킹</b><label for="modeSelect" style="display:block;margin-top:10px;font-size:13px;color:#d6e0ec">게임 모드</label><select id="modeSelect" style="width:100%;padding:11px;margin:6px 0;background:#101d30;color:#fff;border:1px solid #718198"><optgroup label="데스매치"><option value="1">1대1 데스매치</option><option value="2">2대2 데스매치</option><option value="3" selected>3대3 데스매치</option></optgroup><optgroup label="점령전"><option value="5">1대1 점령전</option><option value="6">2대2 점령전</option><option value="4">3대3 점령전</option></optgroup></select><input id="serverUrl" value="wss://overwatch-p3w4.onrender.com" placeholder="서버 주소 (예: wss://your-server.example)" autocomplete="url"><button class="btn" id="queueBtn">빠른 매칭 참가</button><button class="btn secondary" id="cancelQueue">취소</button><div id="onlineStatus">모드를 선택하고 매칭을 시작하세요.</div></div>
-  <div class="sub" id="instructions" style="display:none;font-size:13px">PC: 1인칭 시점 / WASD 이동 / 마우스 시점 / 클릭 공격 / Shift 스킬 / E 보조 스킬 / Q 궁극기 / F 이동기<br>모바일: 왼쪽 패드 이동, 화면 오른쪽 드래그로 시점 조절, 공격·스킬 버튼</div>
+<div id="menu" class="mainMenu">
+ <aside id="menuNav" aria-label="메인 메뉴">
+  <div class="navBrand">HS<span>3D</span></div>
+  <button class="navItem active" data-page="home">⌂ <span>홈</span></button>
+  <button class="navItem" data-page="playPage">▶ <span>플레이</span></button>
+  <button class="navItem" data-page="trainingPage">◎ <span>훈련장</span></button>
+  <button class="navItem" data-page="heroesPage">♙ <span>영웅</span></button>
+  <button class="navItem" data-page="profilePage">▤ <span>프로필</span></button>
+  <button class="navItem navSettings" id="menuSettingsBtn">⚙ <span>설정</span></button>
+ </aside>
+ <div class="panel menuContent">
+  <section class="menuPage active" id="homePage">
+   <div class="eyebrow">TACTICAL HERO ARENA</div>
+   <div class="logo">HERO<br><span>STRIKE</span> 3D</div>
+   <div class="sub">전장을 지배할 영웅을 선택하세요.<br>빠른 전투부터 영웅별 훈련까지.</div>
+   <button class="btn menuHeroBtn" data-goto="heroesPage">영웅 선택</button>
+   <button class="btn secondary" data-goto="playPage">플레이</button>
+   <div class="menuNews"><b>WELCOME TO HERO STRIKE</b><span>9명의 영웅 · 온라인 데스매치 · 점령전</span></div>
+  </section>
+  <section class="menuPage" id="playPage">
+   <div class="eyebrow">GAME MODES</div><h2 class="menuHeading">플레이</h2>
+   <div class="modeCards">
+    <button class="modeCard" id="soloPlay"><b>훈련 전투</b><span>훈련 로봇과 전투하며 영웅의 능력을 시험하세요.</span><strong>시작하기 →</strong></button>
+    <button class="modeCard onlineMode" id="onlineBtn"><b>온라인 매치</b><span>1대1 · 2대2 · 3대3 데스매치와 점령전</span><strong>매칭 메뉴 열기 →</strong></button>
+   </div>
+   <div id="onlinePanel"><b>온라인 매치메이킹</b><label for="modeSelect" style="display:block;margin-top:10px;font-size:13px;color:#d6e0ec">게임 모드</label><select id="modeSelect" style="width:100%;padding:11px;margin:6px 0;background:#101d30;color:#fff;border:1px solid #718198"><optgroup label="데스매치"><option value="1">1대1 데스매치</option><option value="2">2대2 데스매치</option><option value="3" selected>3대3 데스매치</option></optgroup><optgroup label="점령전"><option value="5">1대1 점령전</option><option value="6">2대2 점령전</option><option value="4">3대3 점령전</option></optgroup></select><input id="serverUrl" value="wss://overwatch-p3w4.onrender.com" placeholder="서버 주소" autocomplete="url"><button class="btn" id="queueBtn">빠른 매칭 참가</button><button class="btn secondary" id="cancelQueue">취소</button><div id="onlineStatus">모드를 선택하고 매칭을 시작하세요.</div></div>
+  </section>
+  <section class="menuPage" id="trainingPage">
+   <div class="eyebrow">PRACTICE RANGE</div><h2 class="menuHeading">훈련장</h2>
+   <p class="sub">훈련 로봇을 상대로 조준과 스킬 연계를 연습하세요. 전투 중에도 영웅을 변경할 수 있습니다.</p>
+   <button class="btn" id="play">훈련장 입장</button>
+   <div class="menuNews"><b>연습 팁</b><span>영웅마다 공격 방식과 스킬 조합이 다릅니다. 여러 영웅을 직접 시험해 보세요.</span></div>
+   <div class="sub" id="instructions" style="display:none;font-size:13px">PC: WASD 이동 / 마우스 시점 / 클릭 공격 / Shift·E 스킬 / Q 궁극기 / F 이동기<br>모바일: 왼쪽 패드 이동, 화면 오른쪽 드래그로 시점 조절, 공격·스킬 버튼</div>
+   <button class="btn secondary" id="how">조작법 보기</button>
+  </section>
+  <section class="menuPage" id="heroesPage">
+   <div class="eyebrow">HERO ROSTER</div><h2 class="menuHeading">영웅 선택</h2>
+   <p class="sub">전투에 사용할 영웅을 선택하세요.</p>
+   <div class="heroPick">
+    <button class="hero active" id="pickFrost">보레아스 · 빙결의 추격자</button><button class="hero" id="pickTitan">그라나이트 · 철벽의 수호자</button>
+    <button class="hero" id="pickGenji">겐지 · 사이보그 닌자</button><button class="hero" id="pickVolt">볼트 · 전류 추적자</button>
+    <button class="hero" id="pickFrog">크록스 · 늪의 포식자</button><button class="hero" id="pickNovar">노바르 · 중력 조작자</button>
+    <button class="hero" id="pickDrake">드레이크 · 푸른 용의 화염</button><button class="hero" id="pickEclipse">이클립스 · 공간 검객</button>
+    <button class="hero" id="pickRaven">레이븐 · 관통 저격수</button>
+   </div>
+   <button class="btn" id="heroStart">이 영웅으로 훈련장 입장</button>
+  </section>
+  <section class="menuPage" id="profilePage">
+   <div class="eyebrow">CAREER</div><h2 class="menuHeading">프로필</h2>
+   <div class="profileCard"><div class="profileEmblem">HS</div><div><b>플레이어 프로필</b><span>HERO STRIKE 3D</span></div></div>
+   <div class="menuNews"><b>전적 시스템</b><span>현재는 전적 저장 기능이 준비 중입니다. 추후 처치·승리·영웅별 통계를 기록하도록 확장할 수 있습니다.</span></div>
+  </section>
  </div>
 </div>
 <button id="fullscreenBtn" type="button" aria-label="전체화면 전환">⛶ 전체화면</button>
@@ -3219,7 +3285,7 @@ function start(){
  }
 }
 
-function showMenu(){running=false;$('teamHud').style.display='none';$('changeHeroBtn').style.display='none';$('settingsBtn').style.display='none';document.exitPointerLock?.();$('menu').style.display='flex';$('hud').style.display='none';$('mobile').style.display='none';$('help').style.display='none';}
+function showMenu(){running=false;$('teamHud').style.display='none';$('changeHeroBtn').style.display='none';$('settingsBtn').style.display='none';document.exitPointerLock?.();$('menu').style.display='flex';showMenuPage('homePage');$('hud').style.display='none';$('mobile').style.display='none';$('help').style.display='none';}
 function animateOriginal(){
  window.__heroStage='프레임:시작';requestAnimationFrame(animate);if(!renderer)return;let dt=Math.min(clock.getDelta(),.04);hitstop=Math.max(0,hitstop-dt);if(slowT>0){slowT-=dt;dt*=.3}if(hitstop>0)dt*=.12;
  if(running){
@@ -3299,7 +3365,16 @@ function animate(){
   console.error('GAME LOOP ERROR',chosen,e);
  }
 }
-$('changeHeroBtn').onclick=showMenu;$('settingsBtn').onclick=openSettings;$('menuSettingsBtn').onclick=openSettings;$('closeSettings').onclick=closeSettings;$('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings()});['mouseSens','mobileSens','scopeSens','fovSetting'].forEach(id=>$(id).addEventListener('input',updateSettingsPreview));['mouseSens','mobileSens','scopeSens'].forEach(id=>$(id+'Num').addEventListener('input',()=>syncSensitivityNumber(id)));$('saveSettings').onclick=()=>{gameSettings={mouseSensitivity:Number($('mouseSens').value),mobileSensitivity:Number($('mobileSens').value),scopeSensitivity:Number($('scopeSens').value),fov:Number($('fovSetting').value),cameraShake:$('shakeSetting').checked,hitMarkers:$('hitSetting').checked,crosshairColor:$('crosshairSetting').value};applyGameSettings();closeSettings();toast('설정이 저장됐어')};$('resetSettings').onclick=()=>{gameSettings={...SETTINGS_DEFAULTS};applyGameSettings();toast('기본 설정으로 복원했어')};$('pickFrost').onclick=()=>choose('frost');$('pickTitan').onclick=()=>choose('titan');$('pickGenji').onclick=()=>choose('genji');$('pickVolt').onclick=()=>choose('volt');$('pickFrog').onclick=()=>choose('frog');$('pickNovar').onclick=()=>choose('novar');$('pickDrake').onclick=()=>choose('drake');$('pickEclipse').onclick=()=>choose('eclipse');$('pickRaven').onclick=()=>choose('raven');$('play').onclick=start;
+$('changeHeroBtn').onclick=()=>{showMenu();showMenuPage('heroesPage')};$('settingsBtn').onclick=openSettings;$('menuSettingsBtn').onclick=openSettings;$('closeSettings').onclick=closeSettings;$('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings()});['mouseSens','mobileSens','scopeSens','fovSetting'].forEach(id=>$(id).addEventListener('input',updateSettingsPreview));['mouseSens','mobileSens','scopeSens'].forEach(id=>$(id+'Num').addEventListener('input',()=>syncSensitivityNumber(id)));$('saveSettings').onclick=()=>{gameSettings={mouseSensitivity:Number($('mouseSens').value),mobileSensitivity:Number($('mobileSens').value),scopeSensitivity:Number($('scopeSens').value),fov:Number($('fovSetting').value),cameraShake:$('shakeSetting').checked,hitMarkers:$('hitSetting').checked,crosshairColor:$('crosshairSetting').value};applyGameSettings();closeSettings();toast('설정이 저장됐어')};$('resetSettings').onclick=()=>{gameSettings={...SETTINGS_DEFAULTS};applyGameSettings();toast('기본 설정으로 복원했어')};function showMenuPage(page){
+ document.querySelectorAll('#menu .menuPage').forEach(p=>p.classList.toggle('active',p.id===page));
+ document.querySelectorAll('#menuNav .navItem[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+ const panel=$('onlinePanel');if(panel&&page!=='playPage')panel.style.display='none';
+}
+document.querySelectorAll('#menuNav .navItem[data-page]').forEach(b=>b.addEventListener('click',()=>showMenuPage(b.dataset.page)));
+document.querySelectorAll('#menu [data-goto]').forEach(b=>b.addEventListener('click',()=>showMenuPage(b.dataset.goto)));
+$('soloPlay').onclick=()=>{showMenuPage('trainingPage')};
+$('heroStart').onclick=start;
+$('pickFrost').onclick=()=>choose('frost');$('pickTitan').onclick=()=>choose('titan');$('pickGenji').onclick=()=>choose('genji');$('pickVolt').onclick=()=>choose('volt');$('pickFrog').onclick=()=>choose('frog');$('pickNovar').onclick=()=>choose('novar');$('pickDrake').onclick=()=>choose('drake');$('pickEclipse').onclick=()=>choose('eclipse');$('pickRaven').onclick=()=>choose('raven');$('play').onclick=start;
 $('onlineBtn').onclick=()=>{$('onlinePanel').style.display=$('onlinePanel').style.display==='block'?'none':'block'};$('queueBtn').onclick=connectOnline;$('cancelQueue').onclick=cancelOnline;
 $('how').onclick=()=>{$('instructions').style.display=$('instructions').style.display==='none'?'block':'none'};
 const mobileActionHandlers={mobileAttack:attack,mobileSkill1:skill1,mobileSkill2:skill2,mobileSkill3:skill3,mobileUlt:ultimate};Object.entries(mobileActionHandlers).forEach(([id,fn])=>{const b=$(id);if(!b)return;b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn()});});
