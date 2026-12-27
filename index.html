@@ -2753,7 +2753,11 @@ function bladeVault(){
  }):[0,1,2].map(i=>({target:null,dir:baseDir.clone(),dest:origin.clone().addScaledVector(baseDir,3.1+i*2.45).addScaledVector(side,(i%2?1:-1)*1.05).setY(0)}));
  castT=1.25;castK='eclipseTriple';iframe=Math.max(iframe,1.25);shake=.34;fovP=Math.max(fovP,5.2);
  window.__eclipseThirdPersonActive=true;window.__eclipseThirdPersonUntil=performance.now()+1.25;
- // 3인칭에서 보이는 전용 검과 전신 베기 포즈를 영웅 모델에 부착한다.
+ // 로컬 영웅에도 관절 리그를 만들어 실제 팔꿈치·손목이 베기 동작을 수행하게 한다.
+ player.userData.heroType='eclipse';
+ const eclipseRig=player.userData.motionRig||buildHeroMotionRig(player);
+ eclipseRig.poseAction='skill3';eclipseRig.poseHero='eclipse';eclipseRig.poseStarted=performance.now();eclipseRig.poseDuration=1.18;
+ // 3인칭에서 보이는 전용 검을 오른손 관절에 붙여 팔과 함께 휘두른다.
  let eclipseSword=player.userData.eclipseTripleSword;
  if(!eclipseSword){
   eclipseSword=new THREE.Group();
@@ -2763,9 +2767,10 @@ function bladeVault(){
   const edgeMesh=new THREE.Mesh(new THREE.BoxGeometry(.018,1.05,.055),edgeMat);edgeMesh.position.set(.045,.62,-.005);eclipseSword.add(edgeMesh);
   const guard=new THREE.Mesh(new THREE.BoxGeometry(.34,.075,.12),new THREE.MeshStandardMaterial({color:0x9d1735,metalness:.8,roughness:.2}));guard.position.y=.08;eclipseSword.add(guard);
   const grip=new THREE.Mesh(new THREE.CylinderGeometry(.045,.05,.32,8),new THREE.MeshStandardMaterial({color:0x17131c,metalness:.55,roughness:.4}));grip.position.y=-.11;eclipseSword.add(grip);
-  eclipseSword.position.set(.68,1.02,-.18);eclipseSword.rotation.set(.12,0,-.85);player.add(eclipseSword);player.userData.eclipseTripleSword=eclipseSword;
+  eclipseSword.position.set(0,-.055,-.12);eclipseSword.rotation.set(-.08,0,-.15);eclipseRig.rightHand.add(eclipseSword);player.userData.eclipseTripleSword=eclipseSword;
  }
- eclipseSword.visible=true;player.userData.eclipseTriplePoseUntil=performance.now()+1.15;
+ if(eclipseSword.parent!==eclipseRig.rightHand){eclipseSword.parent?.remove(eclipseSword);eclipseRig.rightHand.add(eclipseSword);}
+ eclipseSword.visible=true;player.userData.eclipseTriplePoseUntil=performance.now()+1.18;
  skillCd[2]=Math.max(skillCd[2],7.5);
  const makeTravelRift=(from,to,index)=>{
   const flatFrom=from.clone().setY(.055),flatTo=to.clone().setY(.055),delta=flatTo.clone().sub(flatFrom),length=delta.length();
@@ -2810,9 +2815,12 @@ function bladeVault(){
   const travelDir=travel.lengthSq()>.01?travel.normalize():step.dir;
   // 이동 방향으로 몸통을 틀고, 매 타격마다 좌우 교차 베기 자세를 만든다.
   player.rotation.y=Math.atan2(-travelDir.x,-travelDir.z);
-  player.rotation.x=-.24;player.rotation.z=(i%2===0?-.34:.34);
-  player.position.y=.12+(i%2)*.08;
-  if(player.userData.eclipseTripleSword){player.userData.eclipseTripleSword.visible=true;player.userData.eclipseTripleSword.rotation.set(i%2?-.75:.65,0,i%2?-.95:.9);}
+  // 세 번의 타격마다 팔을 준비-가로베기-반대베기로 다시 구동한다.
+  const rig=player.userData.motionRig;
+  if(rig){rig.poseAction='skill3';rig.poseHero='eclipse';rig.poseStarted=performance.now()-i*145;rig.poseDuration=1.18;}
+  player.rotation.x=-.08;player.rotation.z=0;
+  player.position.y=.035;
+  if(player.userData.eclipseTripleSword){player.userData.eclipseTripleSword.visible=true;player.userData.eclipseTripleSword.rotation.set(i%2?-.25:.3,0,i%2?.22:-.22);}
   makeTravelRift(previous,desired,i);
   makeDanceSlash(desired,travelDir,i);
   castT=.46;castK='eclipseTriple';
@@ -3885,6 +3893,8 @@ function animateOriginal(){
  // 삼연 단절이 진행되는 동안만 어깨 너머 3인칭 시점으로 전환한다.
  const eclipseThirdPerson=chosen==='eclipse'&&(!!window.__eclipseThirdPersonActive||performance.now()<(window.__eclipseThirdPersonUntil||0));
  if(eclipseThirdPerson&&player){
+  // 로컬 아바타의 관절 애니메이션을 매 프레임 갱신한다.
+  if(player.userData.motionRig)animateHeroMotion(player,0,dt,0);
   // 명시적 활성 플래그로 카메라 전환을 유지하고, 영웅 그룹의 월드 좌표를 기준으로 배치한다.
   player.visible=true;player.rotation.y=yaw;
   if(viewModel)viewModel.visible=false;
