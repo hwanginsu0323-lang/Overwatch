@@ -2051,37 +2051,36 @@ function playKillStinger(){
   ac=ac||new(window.AudioContext||window.webkitAudioContext)();
   if(ac.state==='suspended')ac.resume();
   const t=ac.currentTime,master=ac.createGain(),comp=ac.createDynamicsCompressor(),clip=ac.createWaveShaper();
-  master.gain.setValueAtTime(.0001,t);master.gain.exponentialRampToValueAtTime(.72,t+.004);master.gain.setValueAtTime(.58,t+.075);master.gain.exponentialRampToValueAtTime(.0001,t+.92);
-  comp.threshold.setValueAtTime(-19,t);comp.knee.setValueAtTime(5,t);comp.ratio.setValueAtTime(8,t);comp.attack.setValueAtTime(.001,t);comp.release.setValueAtTime(.14,t);
-  const curve=new Float32Array(1024);for(let i=0;i<curve.length;i++){const x=i*2/(curve.length-1)-1;curve[i]=Math.tanh(x*4.6)*.96;}
+  master.gain.setValueAtTime(.0001,t);master.gain.exponentialRampToValueAtTime(.82,t+.002);master.gain.setValueAtTime(.66,t+.055);master.gain.exponentialRampToValueAtTime(.0001,t+.78);
+  comp.threshold.setValueAtTime(-22,t);comp.knee.setValueAtTime(3,t);comp.ratio.setValueAtTime(10,t);comp.attack.setValueAtTime(.001,t);comp.release.setValueAtTime(.11,t);
+  const curve=new Float32Array(2048);for(let i=0;i<curve.length;i++){const x=i*2/(curve.length-1)-1;curve[i]=Math.tanh(x*6.2)*.98;}
   clip.curve=curve;clip.oversample='4x';master.connect(clip);clip.connect(comp);comp.connect(ac.destination);
-  const hit=(f1,f2,type,level,delay,dur)=>{
+  const tone=(f1,f2,type,level,delay,dur,cut)=>{
    const o=ac.createOscillator(),g=ac.createGain(),filter=ac.createBiquadFilter(),at=t+delay;
    o.type=type;o.frequency.setValueAtTime(f1,at);o.frequency.exponentialRampToValueAtTime(Math.max(22,f2),at+dur);
-   filter.type='lowpass';filter.frequency.setValueAtTime(type==='sine'?420:2400,at);filter.frequency.exponentialRampToValueAtTime(type==='sine'?95:520,at+dur);
-   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(level,at+.003);g.gain.exponentialRampToValueAtTime(.0001,at+dur);
-   o.connect(filter);filter.connect(g);g.connect(master);o.start(at);o.stop(at+dur+.02);
+   filter.type='lowpass';filter.frequency.setValueAtTime(cut||2600,at);filter.frequency.exponentialRampToValueAtTime(Math.max(90,(cut||2600)*.18),at+dur);
+   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(level,at+.002);g.gain.exponentialRampToValueAtTime(.0001,at+dur);
+   o.connect(filter);filter.connect(g);g.connect(master);o.start(at);o.stop(at+dur+.015);
   };
-  const crack=(delay,dur,level,center,q)=>{
+  const noise=(delay,dur,level,kind,center,q)=>{
    const n=Math.max(1,Math.ceil(ac.sampleRate*dur)),buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
-   for(let i=0;i<n;i++){const x=i/n;d[i]=(Math.random()*2-1)*Math.pow(1-x,4);}
-   const src=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain(),at=t+delay;
-   bp.type='bandpass';bp.frequency.setValueAtTime(center,at);bp.Q.setValueAtTime(q,at);
+   for(let i=0;i<n;i++){const x=i/n;d[i]=(Math.random()*2-1)*Math.pow(1-x,kind==='snap'?8:3.2);}
+   const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),at=t+delay;
+   f.type='bandpass';f.frequency.setValueAtTime(center,at);f.Q.setValueAtTime(q,at);
    g.gain.setValueAtTime(level,at);g.gain.exponentialRampToValueAtTime(.0001,at+dur);
-   src.buffer=buf;src.connect(bp);bp.connect(g);g.connect(master);src.start(at);src.stop(at+dur);
+   src.buffer=buf;src.connect(f);f.connect(g);g.connect(master);src.start(at);src.stop(at+dur);
   };
-  // 상승하는 멜로디 대신, 무겁게 찍히는 저역과 거친 금속 파열음
-  hit(118, 38,'sine',.88,0,.48);
-  hit(62, 29,'triangle',.48,.006,.62);
-  crack(0,.105,.72,1850,1.1);
-  crack(.025,.24,.34,470,.72);
-  // 짧은 불협 금속 공명: 승리 알림음처럼 귀엽게 들리는 음계는 사용하지 않음
-  hit(740,210,'sawtooth',.18,.018,.34);
-  hit(1130,390,'square',.09,.032,.22);
-  hit(310,74,'sawtooth',.24,.11,.48);
-  crack(.12,.34,.13,820,.9);
-  // 끝은 짧은 저음 잔향으로 닫는다.
-  hit(54,26,'sine',.32,.22,.68);
+  // 날카로운 금속성 스냅을 먼저 꽂고, 뒤이어 묵직한 저역 충격을 겹친다.
+  noise(0,.075,.9,'snap',3400,1.35);
+  noise(.012,.19,.42,'body',920,.72);
+  tone(156,34,'sine',.92,0,.52,520);
+  tone(58,27,'triangle',.58,.008,.68,260);
+  // 짧고 거친 금속성 찢김: 멜로디가 아닌 비화성 타격음
+  tone(1680,430,'sawtooth',.24,.004,.19,5200);
+  tone(920,260,'square',.13,.018,.16,3600);
+  noise(.045,.22,.22,'body',1450,1.1);
+  // 마지막은 잔향을 길게 끌지 않고 낮은 충격으로 단단히 닫는다.
+  tone(72,31,'sine',.4,.16,.55,340);
  }catch(e){}
 }
 function flash(c){const v=$('flash');v.style.background=c||'#cff6ff';v.style.transition='none';v.style.opacity=.85;setTimeout(()=>{v.style.transition='opacity .5s';v.style.opacity=0},30)}
