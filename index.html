@@ -172,7 +172,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
   <button class="btn secondary" id="how">조작법</button>
   <button class="btn secondary" id="onlineBtn">온라인 데스매치</button>
   <button class="btn secondary" id="menuSettingsBtn">⚙ 설정</button>
-  <div id="onlinePanel"><b>온라인 매치메이킹</b><label for="modeSelect" style="display:block;margin-top:10px;font-size:13px;color:#d6e0ec">게임 모드</label><select id="modeSelect" style="width:100%;padding:11px;margin:6px 0;background:#101d30;color:#fff;border:1px solid #718198"><option value="1">2인 데스매치</option><option value="2">4인 데스매치</option><option value="3" selected>6인 데스매치</option><option value="4">6인 점령전 (3대3)</option></select><input id="serverUrl" value="wss://overwatch-p3w4.onrender.com" placeholder="서버 주소 (예: wss://your-server.example)" autocomplete="url"><button class="btn" id="queueBtn">빠른 매칭 참가</button><button class="btn secondary" id="cancelQueue">취소</button><div id="onlineStatus">모드를 선택하고 매칭을 시작하세요.</div></div>
+  <div id="onlinePanel"><b>온라인 매치메이킹</b><label for="modeSelect" style="display:block;margin-top:10px;font-size:13px;color:#d6e0ec">게임 모드</label><select id="modeSelect" style="width:100%;padding:11px;margin:6px 0;background:#101d30;color:#fff;border:1px solid #718198"><optgroup label="데스매치"><option value="1">1대1 데스매치</option><option value="2">2대2 데스매치</option><option value="3" selected>3대3 데스매치</option></optgroup><optgroup label="점령전"><option value="5">1대1 점령전</option><option value="6">2대2 점령전</option><option value="4">3대3 점령전</option></optgroup></select><input id="serverUrl" value="wss://overwatch-p3w4.onrender.com" placeholder="서버 주소 (예: wss://your-server.example)" autocomplete="url"><button class="btn" id="queueBtn">빠른 매칭 참가</button><button class="btn secondary" id="cancelQueue">취소</button><div id="onlineStatus">모드를 선택하고 매칭을 시작하세요.</div></div>
   <div class="sub" id="instructions" style="display:none;font-size:13px">PC: 1인칭 시점 / WASD 이동 / 마우스 시점 / 클릭 공격 / Shift 스킬 / E 보조 스킬 / Q 궁극기 / F 이동기<br>모바일: 왼쪽 패드 이동, 화면 오른쪽 드래그로 시점 조절, 공격·스킬 버튼</div>
  </div>
 </div>
@@ -1062,10 +1062,13 @@ function netSend(data){if(net&&net.readyState===WebSocket.OPEN)net.send(JSON.str
 function connectOnline(){
  const url=$('serverUrl').value.trim();if(!url){netStatus('먼저 배포한 멀티플레이 서버의 주소를 입력하세요.');return}
  if(!/^wss?:\/\//i.test(url)){netStatus('주소는 wss:// 또는 ws:// 로 시작해야 합니다.');return}
- if(net&&net.readyState===WebSocket.OPEN){const n=Number($('modeSelect').value),control=n===4;netSend({type:'queue',hero:chosen,mode:control?3:n,gameMode:control?'control':'deathmatch'});netStatus(control?'3대3 점령전 매칭 상대를 찾는 중...':(n*2)+'인 데스매치 매칭 상대를 찾는 중...');onlineQueued=true;return}
+ const value=Number($('modeSelect').value);
+ const cfg=value===5?{mode:1,gameMode:'control',label:'1대1 점령전'}:value===6?{mode:2,gameMode:'control',label:'2대2 점령전'}:value===4?{mode:3,gameMode:'control',label:'3대3 점령전'}:{mode:[1,2,3].includes(value)?value:3,gameMode:'deathmatch',label:(([1,2,3].includes(value)?value:3)+'대'+([1,2,3].includes(value)?value:3)+' 데스매치')};
+ const queueData={type:'queue',hero:chosen,mode:cfg.mode,gameMode:cfg.gameMode};
+ if(net&&net.readyState===WebSocket.OPEN){netSend(queueData);netStatus(cfg.label+' 매칭 상대를 찾는 중...');onlineQueued=true;return}
  netStatus('서버에 연결하는 중...');
  try{net=new WebSocket(url)}catch(e){netStatus('서버 주소를 확인해 주세요.');return}
- net.onopen=()=>{const n=Number($('modeSelect').value),control=n===4;netSend({type:'queue',hero:chosen,mode:control?3:n,gameMode:control?'control':'deathmatch'});netStatus(control?'서버 연결 완료 · 3대3 점령전 매칭 대기 중...':'서버 연결 완료 · '+(n*2)+'인 데스매치 매칭 대기 중...');onlineQueued=true};
+ net.onopen=()=>{netSend(queueData);netStatus('서버 연결 완료 · '+cfg.label+' 매칭 대기 중...');onlineQueued=true};
  net.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
   if(m.type==='queued')netStatus('대기열 참가 완료 · '+m.waiting+'명 대기 중');
   if(m.type==='match'){netRoom=m.room;netPlayerId=m.playerId;netTeam=m.team;window.netGameMode=m.gameMode||'deathmatch';$('controlHud').style.display=window.netGameMode==='control'?'block':'none';if(window.controlPointFx)window.controlPointFx.group.visible=window.netGameMode==='control';$('netLost').style.display='none';netSize=(m.players||[]).length||((m.size||Number($('modeSelect').value)||3)*2);netMode=true;onlineQueued=false;netStatus('매칭 성공! 전투에 입장합니다.');$('onlinePanel').style.display='none';$('menu').style.display='none';start();const me=(m.players||[]).find(p=>p.playerId===netPlayerId);if(me){player.position.set(me.position.x,0,me.position.z);yaw=Number(me.yaw)||0;pitch=0;camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=0;hp=me.hp||200;} $('teamHud').style.display='block';updateTeamHud(m.players||[]);(m.players||[]).forEach(addRemotePlayer);}
