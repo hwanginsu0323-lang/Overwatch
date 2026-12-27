@@ -133,7 +133,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 @keyframes headshotConfirm{0%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(.35)}55%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1.2)}100%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1)}}
 /* 오버워치 스타일 처치 확인: 조준선 중앙에 짧게 나타나는 해골 */
 .hm.kill{width:30px;height:30px;border:0;border-radius:0;background:none;box-shadow:none;transform:translate(-50%,-50%) scale(.55);animation:killConfirm .42s cubic-bezier(.16,.9,.25,1) forwards}
-.hm.kill:before{content:"☠";position:absolute;left:50%;top:50%;transform:translate(-50%,-54%) rotate(0);width:auto;height:auto;background:none;color:#fff;font:900 27px/1 Arial,sans-serif;text-shadow:0 0 3px #fff,0 0 8px #ff3448,0 0 15px #ff2638;box-shadow:none}
+.hm.kill:before{content:"☠";position:absolute;left:50%;top:50%;transform:translate(-50%,-54%) rotate(0);width:auto;height:auto;background:none;color:#ff2638;font:900 27px/1 Arial,sans-serif;-webkit-text-stroke:.45px #ff7882;text-shadow:0 0 2px #ffb0b5,0 0 6px #ff2638,0 0 13px #e00020;box-shadow:none}
 .hm.kill:after{display:none}
 @keyframes killConfirm{0%{opacity:0;transform:translate(-50%,-50%) scale(.45)}35%{opacity:1;transform:translate(-50%,-50%) scale(1.18)}65%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.92)}}
 </style>
