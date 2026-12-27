@@ -1387,13 +1387,14 @@ if(fr){
    B.pz-=.42*prep+.2*hold;Dg.pz-=.42*prep+.2*hold;
    rx-=.18*prep;ry+=.04*Math.sin(q*Math.PI); 
   }else if(action==='shards'){
-   // 세 갈래 얼음 파편: 양손을 가슴 중앙으로 모아 결정 에너지를 만든 뒤 정면으로 밀어 발사.
-   B.rx+=-.82*prep+.98*hit-.16*recover;Dg.rx+=-.82*prep+.98*hit-.16*recover;
-   B.rz+=-.72*prep+.36*hit;Dg.rz+=.72*prep-.36*hit;
-   B.px-=.32*prep+.22*hit;Dg.px+=.32*prep+.22*hit;
-   B.py+=.08*prep+.12*hit;Dg.py+=.08*prep+.12*hit;
-   B.pz-=.42*prep+.38*hit;Dg.pz-=.42*prep+.38*hit;
-   rx-=.14*hit;vz-=.2*hit;ry+=.04*hit;
+   // 양손을 허리 뒤로 당겨 결정을 압축한 뒤, 어깨와 팔꿈치를 펴며 정면으로 강하게 쏘아낸다.
+   B.rx+=-.42*prep-1.18*hit-.12*recover;Dg.rx+=-.38*prep-1.12*hit-.12*recover;
+   B.rz+=-.92*prep+.22*hit;Dg.rz+=.92*prep-.22*hit;
+   B.ry+=-.16*prep+.08*hit;Dg.ry+=.16*prep-.08*hit;
+   B.px-=.46*prep+.16*hit;Dg.px+=.46*prep+.16*hit;
+   B.py+=.12*prep+.2*hit;Dg.py+=.12*prep+.2*hit;
+   B.pz-=.52*prep+.62*hit;Dg.pz-=.52*prep+.62*hit;
+   rx-=.2*hit;ry+=.08*hit;vz-=.28*hit;
   }else if(action==='ult'){
    // 용의 강림: 양팔을 머리 위로 크게 들어 올려 소환하고, 양옆으로 펼쳐 용을 전방으로 보낸다.
    const summon=smooth01(0,.42,q),release=smooth01(.42,.68,q)*(1-smooth01(.78,1,q));
@@ -3424,21 +3425,26 @@ function skill3(){if(!running||skillCd[2]>0||dash||castT>0)return;combatCastFeed
  if(chosen==='frost'){
   const dir=forward().setY(0).normalize(),origin=player.position.clone().add(new THREE.Vector3(0,1.15,0)),end=origin.clone().addScaledVector(dir,32);
   castT=.48;castK='throw';setFrostPose('shards',.48);
-  // 선명한 청록·파랑·백색 결정 3개가 간격을 두고 직선으로 발사
+  // 길쭉한 얼음 송곳 3발: 중앙은 굵고 길게, 양옆은 작고 안쪽으로 모이는 실루엣.
   const right=new THREE.Vector3(dir.z,0,-dir.x);
-  const shardMat=[0x00eaff,0x238bff,0xffffff];
+  const shardColors=[0x20cfff,0x168bff,0x8cefff];
   for(let i=0;i<3;i++){
-   const side=i-1,center=i===1,geo=new THREE.OctahedronGeometry(center?.58:.48,1);
-   const material=new THREE.MeshBasicMaterial({color:shardMat[i],transparent:true,opacity:1});
-   const shard=new THREE.Mesh(geo,material);
-   shard.scale.set(center?1.18:1.05,center?1.18:1.05,center?5.1:4.5);
-   shard.position.copy(origin).addScaledVector(dir,1.8).addScaledVector(right,side*.68).add(new THREE.Vector3(0,side===0?0:(i===0?.24:-.24),0));
-   shard.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),dir);
-   shard.rotateZ(side*.09);shard.renderOrder=20;scene.add(shard);
-   const velocity=dir.clone().multiplyScalar(center?30:28).addScaledVector(right,side*.35);
-   fx.push({mesh:shard,vel:velocity,life:.9,max:.9,noGravity:true});
+   const side=i-1,center=i===1,group=new THREE.Group();
+   const length=center?2.35:1.85,radius=center?.28:.2;
+   const crystal=new THREE.Mesh(new THREE.ConeGeometry(radius,length,6,1),new THREE.MeshStandardMaterial({color:shardColors[i],emissive:shardColors[i],emissiveIntensity:1.15,metalness:.42,roughness:.2}));
+   crystal.rotation.x=Math.PI/2;crystal.position.z=-length*.42;group.add(crystal);
+   const core=new THREE.Mesh(new THREE.ConeGeometry(radius*.34,length*.78,5,1),new THREE.MeshBasicMaterial({color:0xf1ffff}));
+   core.rotation.x=Math.PI/2;core.position.z=-length*.43;group.add(core);
+   const collar=new THREE.Mesh(new THREE.TorusGeometry(radius*.72,.025,6,18),new THREE.MeshBasicMaterial({color:0x9ff6ff,transparent:true,opacity:.9}));
+   collar.position.z=.05;group.add(collar);
+   group.position.copy(origin).addScaledVector(dir,1.9).addScaledVector(right,side*(center?0:.78)).add(new THREE.Vector3(0,side===0?0:(i===0?.2:-.2),0));
+   group.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),dir);
+   group.rotateZ(side*.055);scene.add(group);
+   const velocity=dir.clone().multiplyScalar(center?34:31).addScaledVector(right,-side*1.15);
+   // 외피와 백색 중심광을 하나의 그룹으로 이동시킨다.
+   bolts.push({g:group,l:.92,kind:'frostShard',dir:velocity.clone().normalize(),speed:velocity.length(),hit:new Set(),damage:0});
   }
-  // 발사 지점의 서리 파편만 짧게 흩뿌리고, 길게 이어지는 빔 궤적은 제거
+  // 발사 지점에는 짧은 결정 파열만 남기고, 투사체 뒤에는 잔상을 누적하지 않는다.
   spawnBurst(origin,0xbdf8ff,16,2.8);
   for(const t of targets){
    if(!t.userData.alive)continue;
