@@ -183,8 +183,16 @@ wss.on('connection', ws => {
       p.lastAction[m.action]=now;if(m.action==='ult')p.ult=0;
       if(m.action==='ult'&&hero==='frog'){p.frogRegenUntil=now+3200;p.frogRegenNextTick=now+250;}
       if(m.action==='attack'&&hero==='raven'){
-        const focused=!!m.focused&&p.ravenFocusUntil>now;p.ravenFocusUntil=0;const id=Math.random().toString(36).slice(2,10),damage=focused?65:30,originX=pos.x+dir.x*.9,originZ=pos.z+dir.z*.9;
-        const projectile={id,roomId:room.id,ownerId:p.id,team:p.team,x:originX,z:originZ,originX,originZ,y:1.58,dx:dir.x,dz:dir.z,damage,speed:focused?74:62,maxRange:60,radius:.72,expires:now+1700,lastAt:now,traveled:0,hero:'raven',aimPitch,focused};projectiles.set(id,projectile);
+        const focused=!!m.focused&&p.ravenFocusUntil>now;p.ravenFocusUntil=0;
+        if(focused){
+          const lag=clamp((ws.rttMs||120)*.5+65,65,220),start=positionAt(p,now-lag),origin={x:start.x,y:1.58,z:start.z},aim={x:dir.x*Math.cos(aimPitch),y:-Math.sin(aimPitch),z:dir.z*Math.cos(aimPitch)},maxRange=85;
+          let best=maxRange,hit=null,headshot=false;
+          for(const q of room.players){if(q.id===p.id||q.team===p.team||!q.alive||q.pulledBy)continue;const qp=positionAt(q,now-lag),cx=qp.x-origin.x,cy=1.98-origin.y,cz=qp.z-origin.z,along=cx*aim.x+cy*aim.y+cz*aim.z;if(along<0||along>best)continue;const hx=cx-aim.x*along,hy=cy-aim.y*along,hz=cz-aim.z*along,head=hx*hx+hy*hy+hz*hz<=.42*.42;const by=1.12-origin.y,bodyAlong=cx*aim.x+by*aim.y+cz*aim.z,bx=cx-aim.x*bodyAlong,by2=by-aim.y*bodyAlong,bz=cz-aim.z*bodyAlong,body=bodyAlong>=0&&bodyAlong<=best&&bx*bx+by2*by2+bz*bz<=.72*.72;const d=head?along:body?bodyAlong:Infinity;if(d<best){best=d;hit=q;headshot=head;}}
+          let damage=0,killed=false;if(hit&&now<(hit.defensiveUntil||0)){hit=null;}
+          if(hit){damage=headshot?200:65;hit.hp=Math.max(0,hit.hp-damage);owner.ult=clamp(owner.ult+damage*.035,0,100);killed=hit.hp<=0;if(killed){hit.alive=false;hit.deaths++;owner.kills++;owner.ult=clamp(owner.ult+18,0,100);hit.respawnAt=now+3500;}broadcast(room,{type:'hit',attackerId:p.id,targetId:hit.id,damage,headshot,hp:hit.hp,killed,attackerUlt:owner.ult,targetTeam:hit.team,attackerTeam:p.team});if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:hit.id,attackerHero:p.hero,targetHero:hit.hero,attackerTeam:p.team,targetTeam:hit.team});}
+          broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir,precision:true,hit:!!hit});send(ws,{type:'combatResult',hit:!!hit,headshot,damage,ult:p.ult});return;
+        }
+        const id=Math.random().toString(36).slice(2,10),damage=30,originX=pos.x+dir.x*.9,originZ=pos.z+dir.z*.9,projectile={id,roomId:room.id,ownerId:p.id,team:p.team,x:originX,z:originZ,originX,originZ,y:1.58,dx:dir.x,dz:dir.z,damage,speed:62,maxRange:60,radius:.72,expires:now+1700,lastAt:now,traveled:0,hero:'raven',aimPitch};projectiles.set(id,projectile);
         broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});broadcast(room,{type:'projectile',id,ownerId:p.id,team:p.team,hero:'raven',position:{x:originX,y:1.58,z:originZ},direction:dir,damage});send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
       }
       if(m.action==='attack'&&hero==='drake'){
