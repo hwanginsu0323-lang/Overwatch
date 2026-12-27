@@ -209,9 +209,21 @@ wss.on('connection', ws => {
         projectiles.set(id,projectile);broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});broadcast(room,{type:'projectile',id,ownerId:p.id,team:p.team,hero:'raven',breakShot:true,position:{x:originX,y:1.5,z:originZ},direction:dir,damage:72});send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
       }
       if(m.action==='ult'&&hero==='raven'){
-        const lag=clamp((ws.rttMs||120)*.5+65,65,220),end={x:pos.x+dir.x*80,z:pos.z+dir.z*80};let totalDamage=0,killedAny=false;const hits=room.players.filter(q=>q.id!==p.id&&q.team!==p.team&&q.alive).map(q=>({q,pos:positionAt(q,now-lag)})).filter(x=>distanceToSegment(x.pos,pos,end)<1.15).sort((a,b)=>Math.hypot(a.pos.x-pos.x,a.pos.z-pos.z)-Math.hypot(b.pos.x-pos.x,b.pos.z-pos.z)).slice(0,5);
-        for(const h of hits){const target=h.q;if(target.defensiveUntil>now)continue;const head=rayHitsHead(h.pos),damage=Math.round(110*(head?1.8:1)*(target.ravenMarkedUntil>now?1.2:1));target.hp=Math.max(0,target.hp-damage);totalDamage+=damage;const killed=target.hp<=0;if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;killedAny=true;}broadcast(room,{type:'hit',attackerId:p.id,targetId:target.id,damage,headshot:head,hp:target.hp,killed,attackerUlt:p.ult,targetTeam:target.team,attackerTeam:p.team});if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:target.id,attackerHero:p.hero,targetHero:target.hero,attackerTeam:p.team,targetTeam:target.team});}
-        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});send(ws,{type:'combatResult',hit:totalDamage>0,damage:totalDamage,killed:killedAny,ult:p.ult});if(totalDamage)broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});return;
+        const requested=Array.isArray(m.targets)?m.targets.slice(0,3):[];
+        const picked=requested.map(id=>room.players.find(q=>q.id===id&&q.id!==p.id&&q.team!==p.team&&q.alive)).filter(Boolean);
+        let totalDamage=0,killedAny=false;
+        for(const target of picked){
+          if(target.defensiveUntil>now)continue;
+          const damage=90;target.hp=Math.max(0,target.hp-damage);totalDamage+=damage;
+          const killed=target.hp<=0;
+          if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;killedAny=true;}
+          broadcast(room,{type:'hit',attackerId:p.id,targetId:target.id,damage,headshot:false,hp:target.hp,killed,attackerUlt:p.ult,targetTeam:target.team,attackerTeam:p.team});
+          if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:target.id,attackerHero:p.hero,targetHero:target.hero,attackerTeam:p.team,targetTeam:target.team});
+          broadcast(room,{type:'state',playerId:target.id,team:target.team,position:target.position,yaw:target.yaw,hero:target.hero,hp:target.hp,ult:target.ult,alive:target.alive});
+        }
+        broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir,deadeye:true,targets:picked.map(q=>q.id)});
+        send(ws,{type:'combatResult',hit:totalDamage>0,damage:totalDamage,killed:killedAny,ult:p.ult});
+        if(totalDamage)broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});return;
       }
       if(m.action==='ult'&&hero==='novar'){
         const radius=9,range=28,lagMs=clamp((ws.rttMs||120)*.5+65,65,220);let totalDamage=0;
