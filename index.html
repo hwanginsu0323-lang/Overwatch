@@ -2691,7 +2691,7 @@ function bladeVault(){
   return {target:t,dir:away,dest:t.position.clone().addScaledVector(away,-1.65).add(flank).setY(0)};
  }):[0,1,2].map(i=>({target:null,dir:baseDir.clone(),dest:origin.clone().addScaledVector(baseDir,3.1+i*2.45).addScaledVector(side,(i%2?1:-1)*1.05).setY(0)}));
  castT=1.25;castK='eclipseTriple';iframe=Math.max(iframe,1.25);shake=.34;fovP=Math.max(fovP,5.2);
- window.__eclipseThirdPersonUntil=performance.now()+1.65;
+ window.__eclipseThirdPersonActive=true;window.__eclipseThirdPersonUntil=performance.now()+2.2;
  skillCd[2]=Math.max(skillCd[2],7.5);
  const makeTravelRift=(from,to,index)=>{
   const flatFrom=from.clone().setY(.055),flatTo=to.clone().setY(.055),delta=flatTo.clone().sub(flatFrom),length=delta.length();
@@ -2758,6 +2758,8 @@ function bladeVault(){
     if(!running||chosen!=='eclipse'||!player)return;
     const returnPos=origin.clone();resolveArenaPosition(returnPos,player.position);
     player.position.copy(returnPos);locomotionVelocity.set(0,0,0);
+    // 귀환 연출이 끝난 뒤에만 1인칭으로 복귀한다.
+    setTimeout(()=>{window.__eclipseThirdPersonActive=false;},420);
     spawnBurst(returnPos.clone().add(new THREE.Vector3(0,1,0)),0xffdce8,22,3.8);
     ring(returnPos.clone().setY(.08),0xff315e,.16,2.8,.28,true);
    },280);
@@ -3791,15 +3793,16 @@ function animateOriginal(){
  anim=anim.filter(a=>{a.t+=dt;const k=a.t-a.d;if(k<=0)return true;const g=Math.min(1,k/.12),f=k>.7?Math.max(0,1-(k-.7)/.4):1;a.m.scale.y=a.h*g*f+.01;a.m.position.y=a.m.scale.y/2;a.m.material.opacity=.95*f;if(k>1.1){scene.remove(a.m);return false}return true});
  window.__heroStage='프레임:렌더링';updateNovarUltPreview();updateEclipse(dt);window.__heroStage='프레임:렌더링';updateNovarUltPreview();updateNovarGravityField(dt);updateFx(dt);
  // 삼연 단절이 진행되는 동안만 어깨 너머 3인칭 시점으로 전환한다.
- const eclipseThirdPerson=chosen==='eclipse'&&performance.now()<(window.__eclipseThirdPersonUntil||0);
+ const eclipseThirdPerson=chosen==='eclipse'&&!!window.__eclipseThirdPersonActive;
  if(eclipseThirdPerson&&player){
-  // 기본 1인칭 카메라 갱신보다 마지막에 실행해 3인칭 위치를 매 프레임 고정한다.
+  // 명시적 활성 플래그로 카메라 전환을 유지하고, 영웅 그룹의 월드 좌표를 기준으로 배치한다.
   player.visible=true;player.rotation.y=yaw;
   if(viewModel)viewModel.visible=false;
-  const backX=-Math.sin(yaw)*5.2,backZ=Math.cos(yaw)*5.2;
-  camera.position.set(player.position.x+backX,player.position.y+2.65,player.position.z+backZ);
-  const focus=new THREE.Vector3(player.position.x,player.position.y+1.05,player.position.z);
-  camera.up.set(0,1,0);camera.lookAt(focus);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+  const heroWorld=new THREE.Vector3();player.getWorldPosition(heroWorld);
+  const back=new THREE.Vector3(Math.sin(yaw)*5.4,2.7,Math.cos(yaw)*5.4);
+  camera.position.copy(heroWorld).add(back);
+  camera.up.set(0,1,0);camera.lookAt(heroWorld.x,heroWorld.y+1.08,heroWorld.z);
+  camera.updateMatrixWorld(true);
  }else{
   if(player)player.visible=false;
   if(viewModel)viewModel.visible=true;
