@@ -618,6 +618,42 @@ function makeViewModel(type){
  }
  barrier=new THREE.Group();
  barrier.add(new THREE.Mesh(new THREE.CircleGeometry(.62,6),new THREE.MeshBasicMaterial({color:0xffa13a,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false})),new THREE.Mesh(new THREE.RingGeometry(.6,.66,6),new THREE.MeshBasicMaterial({color:0xffa13a,transparent:true,opacity:.9,side:THREE.DoubleSide})));
+ // Hero-specific finishing kit: layered shoulder shells, wrist hardware and luminous identity lines.
+ const heroFinish={
+  novar:[0x9254ff,0x29364e,0xc9b8ff],frog:[0x9bdf45,0x398b55,0xe0ff9b],
+  drake:[0x19dfff,0x294454,0x91eaff],eclipse:[0xff3355,0x2a2d3a,0xffa0b2],
+  volt:[0x25cfff,0x14283b,0xffc85a],genji:[0x58f29a,0x263746,0xeaf4f5],
+  frost:[0x63dfff,0x52758c,0xd8f7ff],titan:[0xffa13a,0x52758c,0xffe0a6]
+ }[type];
+ if(heroFinish){
+  const [glowColor,baseColor,trimColor]=heroFinish;
+  const glowMat=M(glowColor,.32,.2,glowColor,.9),baseMat=M(baseColor,.82,.24),trimMat=M(trimColor,.9,.18);
+  for(const side of [-1,1]){
+   const x=side*.49;
+   // Floating shoulder pauldron with a beveled layered silhouette.
+   const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.19,18,14),baseMat);
+   shoulder.scale.set(1.22,.72,1.05);shoulder.position.set(x*1.08,-.22,-.79);V.add(shoulder);
+   const shoulderRim=new THREE.Mesh(new THREE.TorusGeometry(.145,.018,7,24),glowMat);
+   shoulderRim.position.set(x*1.08,-.255,-.69);shoulderRim.scale.set(1.12,.78,1);V.add(shoulderRim);
+   // Layered wrist cuff and segmented dorsal armor.
+   const cuff=new THREE.Mesh(new THREE.TorusGeometry(.145,.025,8,24),trimMat);
+   cuff.position.set(x,-.68,-.91);cuff.rotation.z=side*-.12;V.add(cuff);
+   const dorsal=new THREE.Mesh(new THREE.SphereGeometry(.145,16,12),baseMat);
+   dorsal.scale.set(1.05,.48,.78);dorsal.position.set(x,-.57,-1.015);V.add(dorsal);
+   const inlay=new THREE.Mesh(new THREE.BoxGeometry(.035,.19,.018),glowMat);
+   inlay.position.set(x,-.565,-1.13);inlay.rotation.z=side*-.16;V.add(inlay);
+   for(let j=0;j<3;j++){
+    const knuckle=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),trimMat);
+    knuckle.scale.set(1,.68,.72);knuckle.position.set(x+side*(j-1)*.078,-.665,-1.035);V.add(knuckle);
+   }
+  }
+  // Small identity crest near the receiver/weapon side, shaped differently by each hero.
+  const crest=new THREE.Mesh(type==='novar'?new THREE.OctahedronGeometry(.105,1):type==='frog'?new THREE.SphereGeometry(.09,16,12):new THREE.IcosahedronGeometry(.095,1),glowMat);
+  crest.position.set(.43,.02,-1.28);V.add(crest);
+  const crestRing=new THREE.Mesh(new THREE.TorusGeometry(.14,.012,6,24),trimMat);
+  crestRing.position.copy(crest.position);crestRing.rotation.set(.65,.25,.2);V.add(crestRing);
+ }
+
  barrier.position.set(0,.05,-1.25);barrier.visible=false;V.add(barrier);
 }
 function spawnBurst(pos,color=0x6fe0ff,count=18,power=4){
