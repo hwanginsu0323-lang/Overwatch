@@ -452,14 +452,15 @@ const mats={navy:new THREE.MeshStandardMaterial({color:0x17263b,roughness:.8}),d
 function box(parent,w,h,d,mat,x,y,z){return softBox(parent,w,h,d,mat,x,y,z)}
 function softBox(parent,w,h,d,mat,x,y,z){
  // 넓은 곡률과 둥근 실루엣을 가진 매끈한 장갑 패널
- const r=Math.min(w,h,d)*.3,sh=new THREE.Shape();
+ // 각진 직육면체 대신 큰 라운드 코너와 둥근 베벨을 가진 커스텀 패널
+ const r=Math.min(w,h)*.44,sh=new THREE.Shape();
  sh.moveTo(-w/2+r,-h/2);sh.lineTo(w/2-r,-h/2);sh.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);
  sh.lineTo(w/2,h/2-r);sh.quadraticCurveTo(w/2,h/2,w/2-r,h/2);
  sh.lineTo(-w/2+r,h/2);sh.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);
  sh.lineTo(-w/2,-h/2+r);sh.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);
- const depth=Math.max(.001,d-2*r),bevel=Math.max(.001,r*.88);
- const geo=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelSegments:6,steps:1,bevelSize:bevel,bevelThickness:bevel,curveSegments:12});
- geo.translate(0,0,-d/2+r);geo.computeVertexNormals();
+ const bevel=Math.max(.001,Math.min(r*.92,d*.2)),depth=Math.max(.001,d-2*bevel);
+ const geo=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelSegments:8,steps:1,bevelSize:bevel,bevelThickness:bevel,curveSegments:16});
+ geo.translate(0,0,-d/2+bevel);geo.computeVertexNormals();
  const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o
 }
 function sphere(parent,r,mat,x,y,z){let o=new THREE.Mesh(new THREE.SphereGeometry(r,28,20),mat);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
@@ -655,6 +656,11 @@ function makeViewModel(type){
   const box=(w,h,d,mat,x,y,z)=>softBox(rifle,w,h,d,mat,x,y,z);
   const tube=(rt,rb,len,mat,x,y,z,axis='z',seg=20)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,len,seg,1),mat);if(axis==='z')o.rotation.x=Math.PI/2;else if(axis==='x')o.rotation.z=Math.PI/2;o.position.set(x,y,z);o.castShadow=true;rifle.add(o);return o};
   box(.25,.22,.98,armor,0,0,-.34);box(.285,.105,.58,silver,0,.015,-.46);box(.295,.055,.62,dark,0,-.105,-.45);
+  // 둥근 리시버 측면 볼록 패널과 금속 립으로 소총의 네모난 상자 실루엣 완화
+  for(const side of [-1,1]){
+   const cheek=new THREE.Mesh(new THREE.SphereGeometry(.16,20,14),side===1?silver:armor);cheek.scale.set(.62,.78,2.25);cheek.position.set(side*.145,.015,-.39);rifle.add(cheek);
+   const rail=new THREE.Mesh(new THREE.TorusGeometry(.105,.012,7,24),cyan);rail.position.set(side*.17,.035,-.38);rail.rotation.y=Math.PI/2;rail.scale.set(1,1.55,1);rifle.add(rail);
+  }
   for(const side of [-1,1]){box(.025,.13,.64,side===1?silver:armor,side*.145,.005,-.43);box(.018,.045,.48,cyan,side*.16,.075,-.55);for(let k=0;k<4;k++)box(.012,.025,.075,silver,side*.174,-.015,-.69+k*.13);}
   tube(.052,.07,1.42,silver,0,.025,-1.25);tube(.092,.105,.82,armor,0,.025,-1.12);tube(.105,.105,.035,cyan,0,.025,-1.54);tube(.085,.085,.12,dark,0,.025,-1.98);tube(.11,.11,.045,silver,0,.025,-2.04);
   for(let k=0;k<4;k++){const port=box(.025,.055,.07,dark,k%2?.09:-.09,.025,-1.96+Math.floor(k/2)*.055);port.rotation.z=k%2?.2:-.2;}
@@ -676,7 +682,7 @@ function makeViewModel(type){
   const hand=(x,side)=>{const h=new THREE.Group();h.position.set(x,-.58,-.9);V.add(h);
    const fore=new THREE.Mesh(new THREE.CapsuleGeometry(.135,.42,6,12),armor);fore.rotation.z=side*-.12;fore.position.y=-.03;h.add(fore);
    const cuff=new THREE.Mesh(new THREE.TorusGeometry(.145,.025,8,22),violet);cuff.position.y=-.22;h.add(cuff);
-   const palm=new THREE.Mesh(new THREE.BoxGeometry(.25,.22,.19),plate);palm.position.set(0,-.29,-.055);h.add(palm);
+   const palm=new THREE.Mesh(new THREE.SphereGeometry(.16,20,16),plate);palm.scale.set(1.12,.82,.76);palm.position.set(0,-.29,-.055);h.add(palm);
    for(let k=-1;k<=1;k++){const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.038,.13,4,8),silver);finger.position.set(k*.075,-.4,-.1);finger.rotation.x=-.28;h.add(finger)}
    const core=new THREE.Mesh(new THREE.SphereGeometry(.105,14,10),violet);core.position.set(0,-.16,-.2);h.add(core);
    const ring=new THREE.Mesh(new THREE.TorusGeometry(.16,.014,6,22),violet);ring.position.copy(core.position);ring.rotation.x=.5;h.add(ring);};
