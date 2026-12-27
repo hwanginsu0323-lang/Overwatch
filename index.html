@@ -1679,7 +1679,7 @@ function animateHeroMotion(model,speed,dt,weightOverride){
   if(hero==='novar'){plz=-.22*pose;prz=.22*pose;}
   // Eclipse는 검을 든 오른팔이 실제 검기 타이밍에 맞춰 연속 발도한다.
   if(hero==='raven'&&rig.poseAction){
-   const t=THREE.MathUtils.clamp((performance.now()-rig.poseStarted)*.001/dur,0,1);
+   const t=THREE.MathUtils.clamp((performance.now()-rig.poseStarted)*.001/Math.max(.01,rig.poseDuration||.6),0,1);
    const pulse=Math.sin(Math.PI*t);
    if(act==='attack'){
     // 사격 순간 짧게 총구가 들리고, 어깨와 상체가 반동을 흡수한다.
@@ -1699,7 +1699,7 @@ function animateHeroMotion(model,speed,dt,weightOverride){
    }
   }
   if(hero==='eclipse'&&rig.poseAction&&(['attack','skill1','skill3','ult'].includes(act))){
-   const elapsed=Math.max(0,(performance.now()-rig.poseStarted)*.001),t=THREE.MathUtils.clamp(elapsed/dur,0,1);
+   const elapsed=Math.max(0,(performance.now()-rig.poseStarted)*.001),t=THREE.MathUtils.clamp(elapsed/Math.max(.01,rig.poseDuration||.6),0,1);
    if(act==='skill3'){
     const beat=t*3,phase=beat-Math.floor(beat),swing=Math.sin(Math.PI*phase);
     const direction=Math.floor(beat)%2===0?1:-1;
