@@ -208,7 +208,7 @@ const bladeMat=new THREE.MeshStandardMaterial({color:0xe8f7ff,metalness:.9,rough
 let arenaColliders=[];let ravenHookLine=null,ravenHookAnchor=null;
 function maxHeroHp(type){return type==='titan'?275:type==='frog'?225:type==='volt'?200:type==='eclipse'?190:200;}
 const mats={navy:new THREE.MeshStandardMaterial({color:0x17263b,roughness:.8}),dark:new THREE.MeshStandardMaterial({color:0x101722,metalness:.35,roughness:.45}),steel:new THREE.MeshStandardMaterial({color:0x9eabb9,metalness:.75,roughness:.28}),green:new THREE.MeshStandardMaterial({color:0x5ad8ff,metalness:.25}),orange:new THREE.MeshStandardMaterial({color:0xf2a13a,metalness:.25}),red:new THREE.MeshStandardMaterial({color:0xd64c55}),white:new THREE.MeshStandardMaterial({color:0xe3e9ef})};
-function box(parent,w,h,d,mat,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o}
+function box(parent,w,h,d,mat,x,y,z){return softBox(parent,w,h,d,mat,x,y,z)}
 function softBox(parent,w,h,d,mat,x,y,z){
  // 넓은 곡률과 둥근 실루엣을 가진 매끈한 장갑 패널
  const r=Math.min(w,h,d)*.3,sh=new THREE.Shape();
@@ -411,7 +411,7 @@ function makeViewModel(type){
   const armor=M(0x101923,.88,.23),silver=M(0xa9bdc9,.92,.19),dark=M(0x070d15,.72,.3),cyan=M(0x45e5dc,.35,.16,0x087e80,2.8),glass=new THREE.MeshPhysicalMaterial({color:0x53f5ed,metalness:.25,roughness:.08,transparent:true,opacity:.72,emissive:0x087e80,emissiveIntensity:1.5});
   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.125,.46,8,16),armor);arm.position.set(.49,-.56,-.94);arm.rotation.z=-.12;V.add(arm);
   const rifle=new THREE.Group();rifle.position.set(.43,-.49,-1.13);rifle.rotation.x=-.025;V.add(rifle);
-  const box=(w,h,d,mat,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d,2,2,4),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;rifle.add(o);return o};
+  const box=(w,h,d,mat,x,y,z)=>softBox(rifle,w,h,d,mat,x,y,z);
   const tube=(rt,rb,len,mat,x,y,z,axis='z',seg=20)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,len,seg,1),mat);if(axis==='z')o.rotation.x=Math.PI/2;else if(axis==='x')o.rotation.z=Math.PI/2;o.position.set(x,y,z);o.castShadow=true;rifle.add(o);return o};
   box(.25,.22,.98,armor,0,0,-.34);box(.285,.105,.58,silver,0,.015,-.46);box(.295,.055,.62,dark,0,-.105,-.45);
   for(const side of [-1,1]){box(.025,.13,.64,side===1?silver:armor,side*.145,.005,-.43);box(.018,.045,.48,cyan,side*.16,.075,-.55);for(let k=0;k<4;k++)box(.012,.025,.075,silver,side*.174,-.015,-.69+k*.13);}
