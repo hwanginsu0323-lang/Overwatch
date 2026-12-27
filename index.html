@@ -1621,8 +1621,9 @@ function animateHeroMotion(model,speed,dt,weightOverride){
  if(hero==='eclipse'){lx*=.88;rx*=.88;legL*=.9;legR*=.9;}
  // 스킬 발동 시 영웅별 고유 준비/시전 자세를 짧게 섞는다.
  let pose=0,pa=0,pl=0,pr=0,pt=0,plz=0,prz=0,pry=0;
+ const dur=rig.poseDuration||.6;
  if(rig.poseAction){
-  const elapsed=(performance.now()-rig.poseStarted)*.001,dur=rig.poseDuration||.6;
+  const elapsed=(performance.now()-rig.poseStarted)*.001;
   if(elapsed<dur){const t=elapsed/dur;pose=Math.sin(Math.PI*Math.min(1,t))*(1-t*.28);}
   else rig.poseAction='';
  }
