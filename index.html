@@ -2691,7 +2691,7 @@ function bladeVault(){
   return {target:t,dir:away,dest:t.position.clone().addScaledVector(away,-1.65).add(flank).setY(0)};
  }):[0,1,2].map(i=>({target:null,dir:baseDir.clone(),dest:origin.clone().addScaledVector(baseDir,3.1+i*2.45).addScaledVector(side,(i%2?1:-1)*1.05).setY(0)}));
  castT=1.05;castK='eclipseTriple';iframe=Math.max(iframe,.68);shake=.28;fovP=Math.max(fovP,3.8);
- window.__eclipseThirdPersonUntil=performance.now()+1.65;
+ window.__eclipseThirdPersonUntil=performance.now()+2.35;
  skillCd[2]=Math.max(skillCd[2],7.5);
  const makeTravelRift=(from,to,index)=>{
   const flatFrom=from.clone().setY(.055),flatTo=to.clone().setY(.055),delta=flatTo.clone().sub(flatFrom),length=delta.length();
@@ -3782,13 +3782,13 @@ function animateOriginal(){
  // 삼연 단절이 진행되는 동안만 어깨 너머 3인칭 시점으로 전환한다.
  const eclipseThirdPerson=chosen==='eclipse'&&performance.now()<(window.__eclipseThirdPersonUntil||0);
  if(eclipseThirdPerson&&player){
-  // 카메라를 캐릭터 뒤쪽으로 확실히 이동시켜 3인칭 전환이 짧은 프레임에서도 보이게 한다.
+  // 기본 1인칭 카메라 갱신보다 마지막에 실행해 3인칭 위치를 매 프레임 고정한다.
   player.visible=true;player.rotation.y=yaw;
   if(viewModel)viewModel.visible=false;
-  const behind=forward().multiplyScalar(-4.25);
-  const desired=player.position.clone().add(behind).add(new THREE.Vector3(0,2.35,0));
-  camera.position.lerp(desired,1-Math.exp(-dt*18));
-  camera.lookAt(player.position.x,1.2,player.position.z);
+  const backX=-Math.sin(yaw)*4.6,backZ=Math.cos(yaw)*4.6;
+  camera.position.set(player.position.x+backX,player.position.y+2.35,player.position.z+backZ);
+  camera.lookAt(player.position.x,player.position.y+1.15,player.position.z);
+  camera.updateMatrixWorld(true);
  }else{
   if(player)player.visible=false;
   if(viewModel)viewModel.visible=true;
