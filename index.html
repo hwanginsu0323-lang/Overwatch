@@ -1370,14 +1370,14 @@ if(fr){
    Dg.rx+=-.22*prep-.38*cut+.12*recover;Dg.rz-=side*(.38*prep-.88*cut);Dg.px-=side*.12*cut;Dg.pz-=.16*cut;
    rx-=.08*cut;ry+=side*.13*cut;rz-=side*.06*cut;
   }else if(action==='dash'){
-   // 양팔을 가슴 앞으로 교차해 얼음 갑옷처럼 몸을 감싸고, 돌진 순간 양옆 뒤로 강하게 젖힌다.
-   const drive=smooth01(.18,.48,q)*(1-smooth01(.68,.98,q));
-   B.rx+=-.95*prep+.62*drive-.18*recover;Dg.rx+=-1.02*prep+.7*drive-.2*recover;
-   B.rz+=.92*prep-.72*drive;Dg.rz+=-.92*prep+.72*drive;
-   B.px-=.34*prep+.16*drive;Dg.px+=.34*prep+.16*drive;
-   B.py+=.18*prep-.12*drive;Dg.py+=.18*prep-.12*drive;
-   B.pz-=.38*prep+.22*drive;Dg.pz-=.38*prep+.22*drive;
-   rx-=.22*drive;rz+=.08*drive;vz-=.3*drive;
+   // 돌진 구간 동안 양팔을 몸 중앙으로 모아 두 칼날이 X자로 겹치게 유지한다.
+   const cross=1-smooth01(.58,.9,q),drive=smooth01(.62,.92,q)*(1-smooth01(.94,1,q));
+   B.rx+=-1.12*cross+.28*drive-.12*recover;Dg.rx+=-1.08*cross+.32*drive-.12*recover;
+   B.rz+=1.22*cross-.28*drive;Dg.rz+=-1.22*cross+.28*drive;
+   B.px-=.52*cross+.12*drive;Dg.px+=.52*cross+.12*drive;
+   B.py+=.24*cross-.08*drive;Dg.py+=.24*cross-.08*drive;
+   B.pz-=.48*cross+.18*drive;Dg.pz-=.48*cross+.18*drive;
+   rx-=.18*cross+.22*drive;rz+=.07*drive;vz-=.26*drive;
   }else if(action==='barrier'){
    // 방벽을 세우는 순간 팔을 얼굴 높이까지 벌려 얼음 방패를 밀어 올린 뒤 유지.
    B.rx+=-1.12*prep-.28*hold+.12*recover;Dg.rx+=-1.08*prep-.3*hold+.12*recover;
@@ -2552,9 +2552,11 @@ function frogUlt(){frogRegenT=4.5;frogRegenFxTick=0;toast('늪의 재생 발동!
 function heroFxColor(h){return h==='frost'?0x6fe0ff:h==='genji'?0x58f29a:h==='volt'?0x25cfff:h==='novar'?0xa66bff:h==='frog'?0x9bdf45:h==='drake'?0x168fff:h==='eclipse'?0xff315e:0xffa13a}
 function setFrostPose(action,duration=.7){
  if(chosen!=='frost')return;
- window.__frostPoseAction=action;window.__frostPoseStarted=performance.now();window.__frostPoseDuration=duration;
- const rig=player?.userData?.motionRig;
- if(rig){rig.poseAction=action==='ult'?'ult':action==='attack'?'attack':action==='barrier'?'skill2':action==='shards'?'skill3':'skill1';rig.poseHero='frost';rig.poseStarted=performance.now();rig.poseDuration=duration;}
+ const started=performance.now();
+ window.__frostPoseAction=action;window.__frostPoseStarted=started;window.__frostPoseDuration=duration;
+ // 로컬 플레이어에도 3인칭 모션 리그를 연결해 1인칭/3인칭 자세가 함께 바뀌게 한다.
+ const rig=player?.userData?.motionRig||buildHeroMotionRig(player);
+ if(rig){rig.poseAction=action==='ult'?'ult':action==='attack'?'attack':action==='barrier'?'skill2':action==='shards'?'skill3':'skill1';rig.poseHero='frost';rig.poseStarted=started;rig.poseDuration=duration;}
 }
 function combatCastFeedback(power=1){const c=heroFxColor(chosen),p=player.position.clone();window.__heroSkillPoseStarted=performance.now();window.__heroSkillPoseHero=chosen;const rig=player?.userData?.motionRig;if(rig){rig.poseAction='skill1';rig.poseHero=chosen;rig.poseStarted=performance.now();rig.poseDuration=.78;}shake=Math.max(shake,.18*power);hitstop=Math.max(hitstop,.025*power);fovP=Math.max(fovP,2.2*power);sfx(115+Math.random()*35,.12,'sawtooth',.055*power,.48);ring(p.clone().setY(.08),c,.12,2.2*power,.18,true);spawnBurst(p.clone().add(new THREE.Vector3(0,.8,0)),c,7,1.8*power)}
 function hitBot(t,n,from,kb,stun,slow){const impact=t.position.clone().add(new THREE.Vector3(0,1.05,0)),col=heroFxColor(chosen);sfx(105+Math.random()*55,.105,'square',.19,.32);damage(t,n);spawnBurst(impact,col,10,2.8);ring(impact,col,.1,1.25,.16,true);shake=Math.max(shake,.16);hitstop=Math.max(hitstop,.065);if(!t.userData.alive)return;const u=t.userData,dv=t.position.clone().sub(from).setY(0).normalize();u.kb=(u.kb||new THREE.Vector3()).copy(dv).multiplyScalar(kb||0);u.stun=Math.max(u.stun||0,stun||0);u.slow=Math.max(u.slow||0,slow||0)}
