@@ -539,7 +539,7 @@ setInterval(()=>{
    broadcast(room,{type:'projectileHit',id,position:center,exploded:true,breakShot:!!b.breakShot});
    let totalDamage=0,killedAny=false,hitCount=0;
    for(const q of room.players){if(q.id===owner.id||q.team===owner.team||!q.alive)continue;const qp=positionAt(q,queryAt),d=Math.hypot(qp.x-center.x,qp.z-center.z);if(q!==hit&&(!radius||d>radius))continue;if(q.defensiveUntil>now)continue;
-    const ap=b.aimPitch||0,rx=b.dx*Math.cos(ap),ry=-Math.sin(ap),rz=b.dz*Math.cos(ap),hx=qp.x-(b.originX??owner.position.x),hy=1.98-(b.y??1.58),hz=qp.z-(b.originZ??owner.position.z),along=hx*rx+hy*ry+hz*rz,projectileHead=b.hero==='raven'&&along>0&&(hx*hx+hy*hy+hz*hz-along*along)<=.26*.26,marked=owner.hero==='raven'&&q.ravenMarkedUntil>now;const focusedHead=!!b.focused&&projectileHead,damage=focusedHead?200:Math.round((q===hit?b.damage:(b.splashDamage??Math.round(b.damage*.6)))*(projectileHead?1.8:1)*(marked?1.2:1));
+    const ap=b.aimPitch||0,rx=b.dx*Math.cos(ap),ry=-Math.sin(ap),rz=b.dz*Math.cos(ap),hx=qp.x-(b.originX??owner.position.x),hy=1.98-1.58,hz=qp.z-(b.originZ??owner.position.z),along=hx*rx+hy*ry+hz*rz,projectileHead=b.hero==='raven'&&!!b.focused&&along>0&&along<=(b.traveled||0)+1.25&&(hx*hx+hy*hy+hz*hz-along*along)<=.29*.29,marked=owner.hero==='raven'&&q.ravenMarkedUntil>now;const focusedHead=!!b.focused&&projectileHead,damage=focusedHead?200:Math.round((q===hit?b.damage:(b.splashDamage??Math.round(b.damage*.6)))*(projectileHead?1.8:1)*(marked?1.2:1));
     q.hp=Math.max(0,q.hp-damage);totalDamage+=damage;hitCount++;owner.ult=clamp(owner.ult+damage*.18,0,100);
     if(b.hero==='novarRock'&&damage>0){
      const kx=qp.x-center.x,kz=qp.z-center.z,kl=Math.hypot(kx,kz)||1;
