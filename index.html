@@ -1512,6 +1512,13 @@ function buildHeroMotionRig(model){
    const tip=new THREE.Mesh(new THREE.SphereGeometry(.025,7,6),palmMat);tip.position.set(x,-.18-len*.43,-.018);hand.add(tip);
   }
   const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.03,.09,3,6),glove);thumb.position.set(side*.13,-.055,-.015);thumb.rotation.z=side*-.72;thumb.castShadow=true;hand.add(thumb);
+  hand.userData.fingers=[];
+  for(let finger=0;finger<4;finger++){
+   const digit=hand.children.find(o=>o.isCapsuleGeometry&&false);
+  }
+  hand.userData.fingerBases=hand.children.filter(o=>o.isMesh&&o.geometry?.type==='CapsuleGeometry');
+  hand.userData.thumb=hand.children.find(o=>o.isMesh&&o.geometry?.type==='CapsuleGeometry'&&Math.abs(o.position.x)>.1)||null;
+  hand.userData.palm=palm;
   rig[side<0?'leftHand':'rightHand']=hand;
   // Raven의 저격총을 오른손 관절에 부착해 조준과 반동 모션을 함께 움직인다.
   if(heroType==='raven'&&side>0){
@@ -1686,6 +1693,44 @@ function animateHeroMotion(model,speed,dt,weightOverride){
  set(rig.torso,'z',torsoZ);
  set(rig.head,'x',.025*amount-Math.sin(now*2.1)*.008+(hero==='genji'?.08:0)*pose);
  rig.torso.position.y=1.14+Math.sin(now*2.1)*.012+Math.abs(wave)*.012*amount-crouch*amount;
+ // 손가락과 손목을 영웅의 행동에 맞춰 별도로 연출한다.
+ const action=rig.poseAction||'';
+ const elapsed=action?Math.max(0,(performance.now()-rig.poseStarted)*.001):0;
+ const duration=rig.poseDuration||.6;
+ const q=action?THREE.MathUtils.clamp(elapsed/duration,0,1):0;
+ const pulse=action?Math.sin(Math.PI*q):0;
+ const isUlt=action==='ult',isSkill=action.startsWith('skill');
+ const handStyle={
+  frost:{open:.72,grip:.18,wrist:.18},genji:{open:.08,grip:.92,wrist:.62},
+  titan:{open:.04,grip:1,wrist:.22},volt:{open:.88,grip:.08,wrist:.48},
+  frog:{open:.48,grip:.42,wrist:.72},novar:{open:.96,grip:.02,wrist:.28},
+  drake:{open:.22,grip:.78,wrist:.5},eclipse:{open:.05,grip:.96,wrist:.82},
+  raven:{open:.12,grip:.88,wrist:.16}
+ }[hero]||{open:.5,grip:.5,wrist:.2};
+ for(const side of ['left','right']){
+  const hand=rig[side+'Hand'];if(!hand)continue;
+  const dominant=side==='right';
+  let curl=handStyle.grip,spread=handStyle.open,turn=handStyle.wrist;
+  if(action==='attack'){curl=hero==='raven'||hero==='volt'?.96:handStyle.grip;spread=hero==='novar'?.15:handStyle.open;turn+=.18*pulse;}
+  else if(isSkill){
+   if(hero==='raven'){curl=dominant?.96:.12;spread=dominant?.04:.92;turn=dominant?.08:-.72;}
+   else if(hero==='novar'||hero==='volt'||hero==='frost'){curl=dominant?.18:.04;spread=dominant?.92:1;turn=dominant?.24:-.42;}
+   else if(hero==='eclipse'||hero==='genji'||hero==='drake'){curl=.98;spread=.03;turn=dominant?1.05:-.18;}
+   else if(hero==='frog'){curl=dominant?.35:.08;spread=dominant?.25:.9;turn=dominant?.82:-.5;}
+   else {curl=.9;spread=.08;turn=.36;}
+  }
+  if(isUlt){curl=hero==='raven'?.98:.42;spread=hero==='novar'||hero==='volt'?.98:.72;turn=hero==='eclipse'?1.2:.72;}
+  hand.rotation.x+=( (dominant?-.08:.04)-hand.rotation.x)*ease;
+  hand.rotation.y+=((dominant?turn:-turn)*pulse-hand.rotation.y)*ease;
+  hand.rotation.z+=((dominant?-.18:.18)*pulse-hand.rotation.z)*ease;
+  const fingers=hand.userData.fingerBases||[];
+  fingers.forEach((digit,index)=>{
+   const amount=THREE.MathUtils.clamp(curl*(.48+index*.1)-spread*.16,0,1);
+   digit.rotation.x+=(amount*(dominant?-.82:-.62)-digit.rotation.x)*ease;
+   digit.rotation.z+=((index-1.5)*spread*.12-digit.rotation.z)*ease;
+  });
+  if(hand.userData.thumb)hand.userData.thumb.rotation.z+=( (dominant?-.72:.72)*(curl*.7+spread*.12)-hand.userData.thumb.rotation.z)*ease;
+ }
  const floatBob=hero==='novar'?Math.sin(now*2.2)*.025:0;
  model.position.y=rig.baseY+floatBob+Math.abs(Math.sin(rig.phase*2))*.022*amount+Math.sin(rig.phase*2)*.008*amount;
  model.rotation.z=rig.baseZ-side*.012*amount;
