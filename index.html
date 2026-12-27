@@ -2690,8 +2690,8 @@ function bladeVault(){
   const flank=new THREE.Vector3(-away.z,0,away.x).multiplyScalar(i%2?1.15:-1.15);
   return {target:t,dir:away,dest:t.position.clone().addScaledVector(away,-1.65).add(flank).setY(0)};
  }):[0,1,2].map(i=>({target:null,dir:baseDir.clone(),dest:origin.clone().addScaledVector(baseDir,3.1+i*2.45).addScaledVector(side,(i%2?1:-1)*1.05).setY(0)}));
- castT=1.05;castK='eclipseTriple';iframe=Math.max(iframe,.68);shake=.28;fovP=Math.max(fovP,3.8);
- window.__eclipseThirdPersonUntil=performance.now()+3.25;
+ castT=1.25;castK='eclipseTriple';iframe=Math.max(iframe,1.25);shake=.34;fovP=Math.max(fovP,5.2);
+ window.__eclipseThirdPersonUntil=performance.now()+1.65;
  skillCd[2]=Math.max(skillCd[2],7.5);
  const makeTravelRift=(from,to,index)=>{
   const flatFrom=from.clone().setY(.055),flatTo=to.clone().setY(.055),delta=flatTo.clone().sub(flatFrom),length=delta.length();
@@ -2738,18 +2738,19 @@ function bladeVault(){
   makeDanceSlash(desired,travelDir,i);
   castT=.46;castK='eclipseTriple';
   if(step.target&&step.target.userData.alive){
-   hitBot(step.target,38,previous,.15,.22,0);addUlt(5);
-   eclipseRiftImpact(step.target.position.clone(),travelDir,1.05);
+   eclipseRiftImpact(step.target.position.clone(),travelDir,1.25);
   }else{
    for(const t of targets){
     if(!t.userData.alive)continue;
     const rel=t.position.clone().sub(previous).setY(0),along=rel.dot(travelDir),across=rel.clone().addScaledVector(travelDir,-along).length();
-    if(along>=0&&along<=travel.length()+1.25&&across<1.35){hitBot(t,24,previous,.1,.18,0);addUlt(3);}
+    if(along>=0&&along<=travel.length()+1.25&&across<1.35){eclipseRiftImpact(t.position.clone(),travelDir,.9);}
    }
   }
   if(i===steps.length-1){
-   flash('#ff527b');shake=Math.max(shake,.58);hitstop=Math.max(hitstop,.045);
-   toast('삼연 단절 · 차원 연무!');sfx(280,.22,'sawtooth',.12,2.2);
+   // 마지막 동작에서 시작 지점 반경 8m를 휩쓸며 50 피해를 준다.
+   for(const t of targets){if(!t.userData.alive)continue;if(t.position.distanceTo(origin)<=8){hitBot(t,50,origin,.12,.24,0);addUlt(6);}}
+   flash('#ff527b');shake=Math.max(shake,.72);hitstop=Math.max(hitstop,.06);
+   toast('삼연 단절 · 반경 8m / 50 피해!');sfx(280,.25,'sawtooth',.14,2.5);
    // 마지막 베기가 끝나면 시전 직전 위치로 귀환한다.
    setTimeout(()=>{
     if(!running||chosen!=='eclipse'||!player)return;
@@ -3793,10 +3794,10 @@ function animateOriginal(){
   // 기본 1인칭 카메라 갱신보다 마지막에 실행해 3인칭 위치를 매 프레임 고정한다.
   player.visible=true;player.rotation.y=yaw;
   if(viewModel)viewModel.visible=false;
-  const backX=-Math.sin(yaw)*4.6,backZ=Math.cos(yaw)*4.6;
-  camera.position.set(player.position.x+backX,player.position.y+2.35,player.position.z+backZ);
-  camera.lookAt(player.position.x,player.position.y+1.15,player.position.z);
-  camera.updateMatrixWorld(true);
+  const backX=-Math.sin(yaw)*5.2,backZ=Math.cos(yaw)*5.2;
+  camera.position.set(player.position.x+backX,player.position.y+2.65,player.position.z+backZ);
+  const focus=new THREE.Vector3(player.position.x,player.position.y+1.05,player.position.z);
+  camera.up.set(0,1,0);camera.lookAt(focus);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
  }else{
   if(player)player.visible=false;
   if(viewModel)viewModel.visible=true;
