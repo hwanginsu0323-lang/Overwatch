@@ -2074,35 +2074,32 @@ function playKillStinger(){
  try{
   ac=ac||new(window.AudioContext||window.webkitAudioContext)();
   if(ac.state==='suspended')ac.resume();
-  const t=ac.currentTime,master=ac.createGain(),comp=ac.createDynamicsCompressor(),clip=ac.createWaveShaper();
-  master.gain.setValueAtTime(.0001,t);master.gain.exponentialRampToValueAtTime(.72,t+.003);master.gain.setValueAtTime(.58,t+.045);master.gain.exponentialRampToValueAtTime(.0001,t+.48);
-  comp.threshold.setValueAtTime(-19,t);comp.knee.setValueAtTime(5,t);comp.ratio.setValueAtTime(7,t);comp.attack.setValueAtTime(.002,t);comp.release.setValueAtTime(.09,t);
-  const curve=new Float32Array(2048);for(let i=0;i<curve.length;i++){const x=i*2/(curve.length-1)-1;curve[i]=Math.tanh(x*4.8)*.96;}
-  clip.curve=curve;clip.oversample='4x';master.connect(clip);clip.connect(comp);comp.connect(ac.destination);
-  const tone=(f1,f2,type,level,delay,dur,cut)=>{
-   const o=ac.createOscillator(),g=ac.createGain(),filter=ac.createBiquadFilter(),at=t+delay;
-   o.type=type;o.frequency.setValueAtTime(f1,at);o.frequency.exponentialRampToValueAtTime(Math.max(24,f2),at+dur);
-   filter.type='lowpass';filter.frequency.setValueAtTime(cut||3200,at);filter.frequency.exponentialRampToValueAtTime(Math.max(100,(cut||3200)*.2),at+dur);
-   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(level,at+.002);g.gain.exponentialRampToValueAtTime(.0001,at+dur);
-   o.connect(filter);filter.connect(g);g.connect(master);o.start(at);o.stop(at+dur+.012);
+  const t=ac.currentTime,master=ac.createGain(),comp=ac.createDynamicsCompressor();
+  master.gain.setValueAtTime(.0001,t);master.gain.exponentialRampToValueAtTime(.68,t+.004);master.gain.setValueAtTime(.48,t+.055);master.gain.exponentialRampToValueAtTime(.0001,t+.36);
+  comp.threshold.setValueAtTime(-22,t);comp.knee.setValueAtTime(8,t);comp.ratio.setValueAtTime(5,t);comp.attack.setValueAtTime(.003,t);comp.release.setValueAtTime(.1,t);
+  master.connect(comp);comp.connect(ac.destination);
+  const ping=(freq,delay,duration,level,type='sine')=>{
+   const at=t+delay,o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();
+   o.type=type;o.frequency.setValueAtTime(freq,at);o.frequency.exponentialRampToValueAtTime(freq*.72,at+duration);
+   f.type='lowpass';f.frequency.setValueAtTime(5200,at);f.frequency.exponentialRampToValueAtTime(1500,at+duration);
+   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(level,at+.003);g.gain.exponentialRampToValueAtTime(.0001,at+duration);
+   o.connect(f);f.connect(g);g.connect(master);o.start(at);o.stop(at+duration+.01);
   };
-  const noise=(delay,dur,level,center,q)=>{
-   const n=Math.max(1,Math.ceil(ac.sampleRate*dur)),buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
-   for(let i=0;i<n;i++){const x=i/n;d[i]=(Math.random()*2-1)*Math.pow(1-x,5);}
-   const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),at=t+delay;
-   f.type='bandpass';f.frequency.setValueAtTime(center,at);f.Q.setValueAtTime(q,at);
-   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(level,at+.002);g.gain.exponentialRampToValueAtTime(.0001,at+dur);
-   src.buffer=buf;src.connect(f);f.connect(g);g.connect(master);src.start(at);src.stop(at+dur);
+  const impact=(delay,duration,level)=>{
+   const at=t+delay,n=Math.ceil(ac.sampleRate*duration),buf=ac.createBuffer(1,n,ac.sampleRate),data=buf.getChannelData(0);
+   for(let i=0;i<n;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/n,4);
+   const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),g=ac.createGain();
+   filter.type='bandpass';filter.frequency.setValueAtTime(2600,at);filter.Q.setValueAtTime(1.1,at);
+   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(level,at+.002);g.gain.exponentialRampToValueAtTime(.0001,at+duration);
+   src.buffer=buf;src.connect(filter);filter.connect(g);g.connect(master);src.start(at);src.stop(at+duration);
   };
-  // 경쾌한 금속성 '챙'을 앞세우고, 짧은 저역 펀치로 무게감을 받친다.
-  noise(0,.055,.62,3900,1.6);
-  tone(1480,920,'triangle',.22,.002,.12,5200);
-  tone(1120,760,'sine',.13,.045,.14,3400);
-  tone(190,62,'sine',.72,.004,.34,650);
-  tone(82,38,'triangle',.32,.012,.32,300);
-  // 뒤에 짧은 금속성 잔향을 붙여 리듬감만 남기고 귀여운 멜로디는 피한다.
-  noise(.075,.105,.18,2100,1.2);
-  tone(620,390,'triangle',.12,.09,.16,2400);
+  // 독자적인 FPS 처치 확인음: 짧은 전자성 타격음, 선명한 고음 확인음, 묵직한 저음 마감.
+  impact(0,.045,.34);
+  ping(1046.5,.002,.105,.28,'triangle');
+  ping(1568,.052,.16,.2,'sine');
+  ping(784,.105,.18,.12,'triangle');
+  ping(118,.004,.19,.48,'sine');
+  ping(62,.012,.22,.2,'sine');
  }catch(e){}
 }
 function flash(c){const v=$('flash');v.style.background=c||'#cff6ff';v.style.transition='none';v.style.opacity=.85;setTimeout(()=>{v.style.transition='opacity .5s';v.style.opacity=0},30)}
