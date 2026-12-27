@@ -767,13 +767,13 @@ function makeHero(type,addToScene=true){
   const hood=new THREE.Mesh(new THREE.SphereGeometry(.39,24,16,0,Math.PI*2,0,Math.PI*.62),dark);hood.position.set(0,2.08,.04);hood.scale.set(1.12,1.08,1.05);g.add(hood);
   plate(0,2.05,-.29,.34,.12,.07,silver);plate(0,2.07,-.36,.26,.035,.025,crimson);
   for(const side of [-1,1]){
-   ring(side*.57,1.84,-.23,.16,.025,cyan,Math.PI/2);
+   ring(side*.57,1.84,-.23,.16,.025,crimson,Math.PI/2);
    plate(side*.2,1.12,-.2,.17,.22,.11,silver);
    const antenna= new THREE.Mesh(new THREE.CylinderGeometry(.018,.035,.34,8),silver);antenna.position.set(side*.34,2.3,.05);antenna.rotation.z=side*-.35;g.add(antenna);
-   orb(side*.34,2.48,.05,.045,.045,.045,cyan,12);
+   orb(side*.34,2.48,.05,.045,.045,.045,crimson,12);
   }
   plate(0,1.46,.42,.38,.44,.22,dark);
-  for(let side of [-1,1]){plate(side*.29,1.55,.58,.12,.3,.09,silver);ring(side*.29,1.62,.62,.11,.018,cyan,Math.PI/2);}
+  for(let side of [-1,1]){plate(side*.29,1.55,.58,.12,.3,.09,silver);ring(side*.29,1.62,.62,.11,.018,crimson,Math.PI/2);}
  }
  return g;
 }
