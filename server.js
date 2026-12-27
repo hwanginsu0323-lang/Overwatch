@@ -322,7 +322,7 @@ wss.on('connection', ws => {
           p.ult=clamp(p.ult+damage*.18,0,100);
           const killed=target.hp<=0;
           if(killed){target.alive=false;target.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);target.respawnAt=now+3500;killedAny=true;}
-          broadcast(room,{type:'hit',attackerId:p.id,targetId:target.id,damage,hp:target.hp,killed,attackerUlt:p.ult,targetTeam:target.team,attackerTeam:p.team});
+          broadcast(room,{type:'hit',attackerId:p.id,targetId:target.id,damage,headshot,hp:target.hp,killed,attackerUlt:p.ult,targetTeam:target.team,attackerTeam:p.team});
           broadcast(room,{type:'state',playerId:target.id,team:target.team,position:target.position,yaw:target.yaw,hero:target.hero,hp:target.hp,ult:target.ult,alive:target.alive});
           if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:target.id,attackerHero:p.hero,targetHero:target.hero,attackerTeam:p.team,targetTeam:target.team});
         }
@@ -459,7 +459,7 @@ wss.on('connection', ws => {
           if(target.hero==='genji')applyPeriodicDamage(room,target,p,25,now);
           continue;
         }
-        const headshot=m.action==='attack'&&['frost','genji','volt'].includes(hero)&&rayHitsHead(hit.q.position);
+        const headshot=m.action==='attack'&&hero==='volt'&&rayHitsHead(hit.q.position);
         const damage=headshot?Math.round(hit.damage*1.8):hit.damage;
         target.hp=Math.max(0,target.hp-damage);totalDamage+=damage;
         p.ult=clamp(p.ult+damage*.18,0,100);
@@ -468,7 +468,7 @@ wss.on('connection', ws => {
         if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:target.id,attackerHero:p.hero,targetHero:target.hero,attackerTeam:p.team,targetTeam:target.team,resetSkill1:p.hero==='genji'});
       }
       if(!totalDamage){send(ws,{type:'combatResult',hit:false,blocked:true,ult:p.ult});return;}
-      send(ws,{type:'combatResult',hit:true,damage:totalDamage,headshot:hits.some(hit=>m.action==='attack'&&['frost','genji','volt'].includes(hero)&&rayHitsHead(hit.q.position)),killed:killedAny,ult:p.ult});
+      send(ws,{type:'combatResult',hit:true,damage:totalDamage,headshot:hits.some(hit=>m.action==='attack'&&hero==='volt'&&rayHitsHead(hit.q.position)),killed:killedAny,ult:p.ult});
       broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});
     }
   });
