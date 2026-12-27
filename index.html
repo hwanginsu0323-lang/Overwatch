@@ -196,6 +196,35 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
  #menu .sub{font-size:13px}
 }
 
+/* Overwatch-inspired role-based hero roster */
+#heroesPage{max-width:1120px}
+.heroSelectLayout{display:grid;grid-template-columns:minmax(220px,.9fr) minmax(340px,1.35fr);gap:22px;align-items:stretch;margin:18px 0}
+.heroShowcase{position:relative;min-height:360px;overflow:hidden;display:flex;align-items:flex-end;padding:24px;border:1px solid #9eb9d45c;background:radial-gradient(ellipse at 50% 25%,#46627a 0%,#172b42 48%,#091421 100%);box-shadow:inset 0 0 60px #0008}
+.heroShowcase:before{content:"";position:absolute;inset:12px;border:1px solid #ffffff18;clip-path:polygon(0 0,100% 0,100% 85%,85% 100%,0 100%)}
+.heroShowcaseGlow{position:absolute;width:230px;height:230px;left:50%;top:37%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#6ddff755,#3a87a522 48%,transparent 72%);filter:blur(8px)}
+.heroShowcaseMark{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);font-size:clamp(100px,15vw,190px);font-weight:1000;color:#ffffff17;text-shadow:0 0 35px #7deaff22}
+.heroShowcaseText{position:relative;z-index:1;text-shadow:0 2px 8px #000}.heroShowcaseText span{font-size:12px;letter-spacing:4px;color:#7fe9f0;font-weight:900}.heroShowcaseText h3{font-size:clamp(28px,4vw,46px);margin:5px 0;text-transform:uppercase}.heroShowcaseText p{margin:0;color:#c6d4e1}
+.heroRoster{display:flex;flex-direction:column;gap:13px;min-width:0}
+.heroRoleGroup{padding:12px 14px;background:linear-gradient(110deg,#102239df,#0a1524d9);border:1px solid #9eb9d438;border-left:3px solid #49c7d8}
+.heroRoleGroup h3{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:15px;letter-spacing:1px}.heroRoleGroup h3 small{font-size:9px;letter-spacing:2px;color:#8299ae}
+.heroPick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;width:100%;margin:0}
+.heroPick>.hero{position:relative;min-height:82px;padding:48px 4px 8px;display:flex;align-items:flex-end;justify-content:center;text-align:center;font-size:11px;font-weight:900;letter-spacing:0;background:linear-gradient(145deg,#34485d,#14243a 70%);border:1px solid #8196aa88;clip-path:none;overflow:hidden}
+.heroPick>.hero:before{content:attr(data-short);position:absolute;left:50%;top:7px;transform:translateX(-50%);width:48px;height:43px;display:grid;place-items:center;font-size:17px;font-weight:1000;letter-spacing:1px;color:#dffaff;background:linear-gradient(145deg,#6c8798,#1a2e43);border:1px solid #b8d3df88;box-shadow:0 3px 12px #0008}
+.heroPick>.hero.active{border:2px solid #f5c35b;background:linear-gradient(145deg,#66512b,#24354a);box-shadow:0 0 14px #ffc65a66,inset 0 0 16px #ffc65a22}
+.heroPick>.hero.active:before{border-color:#ffe4a1;background:linear-gradient(145deg,#c38e42,#4a3927);color:#fff}
+#pickDrake:before,#pickNovar:before,#pickEclipse:before,#pickRaven:before,#pickFrost:before,#pickTitan:before,#pickGenji:before,#pickVolt:before,#pickFrog:before{content:attr(data-short);width:48px;height:43px;left:50%;top:7px;transform:translateX(-50%)}
+#heroStart{margin-top:8px}
+@media(max-width:800px),(pointer:coarse){
+ #heroesPage{max-width:none}.heroSelectLayout{grid-template-columns:1fr;gap:12px;margin:12px 0}
+ .heroShowcase{min-height:175px;padding:16px}.heroShowcaseGlow{width:140px;height:140px;left:75%;top:40%}.heroShowcaseMark{left:75%;top:40%;font-size:100px}
+ .heroShowcaseText h3{font-size:27px}.heroRoster{gap:9px}.heroRoleGroup{padding:10px}
+ .heroPick{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .heroPick>.hero{min-height:68px;padding:42px 2px 6px;font-size:10px}
+ .heroPick>.hero:before{width:38px;height:34px;top:5px;font-size:14px}
+ #pickDrake:before,#pickNovar:before,#pickEclipse:before,#pickRaven:before,#pickFrost:before,#pickTitan:before,#pickGenji:before,#pickVolt:before,#pickFrog:before{width:38px;height:34px;top:5px}
+}
+@media(max-width:390px){.heroPick{grid-template-columns:repeat(3,minmax(0,1fr))}.heroShowcase{min-height:150px}}
+
 </style>
 </head>
 <body>
@@ -248,12 +277,24 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
   <section class="menuPage" id="heroesPage">
    <div class="eyebrow">HERO ROSTER</div><h2 class="menuHeading">영웅 선택</h2>
    <p class="sub">전투에 사용할 영웅을 선택하세요.</p>
-   <div class="heroPick">
-    <button class="hero active" id="pickFrost">보레아스 · 빙결의 추격자</button><button class="hero" id="pickTitan">그라나이트 · 철벽의 수호자</button>
-    <button class="hero" id="pickGenji">겐지 · 사이보그 닌자</button><button class="hero" id="pickVolt">볼트 · 전류 추적자</button>
-    <button class="hero" id="pickFrog">크록스 · 늪의 포식자</button><button class="hero" id="pickNovar">노바르 · 중력 조작자</button>
-    <button class="hero" id="pickDrake">드레이크 · 푸른 용의 화염</button><button class="hero" id="pickEclipse">이클립스 · 공간 검객</button>
-    <button class="hero" id="pickRaven">레이븐 · 관통 저격수</button>
+   <div class="heroSelectLayout">
+    <div class="heroShowcase">
+     <div class="heroShowcaseGlow"></div><div class="heroShowcaseMark" id="heroShowcaseMark">B</div>
+     <div class="heroShowcaseText"><span id="heroSelectedRole">TANK</span><h3 id="heroSelectedName">보레아스</h3><p id="heroSelectedDesc">빙결의 추격자</p></div>
+    </div>
+    <div class="heroRoster">
+     <div class="heroRoleGroup"><h3>방어 <small>TANK</small></h3><div class="heroPick">
+      <button class="hero active" id="pickFrost" data-short="BO">보레아스</button><button class="hero" id="pickTitan" data-short="GR">그라나이트</button>
+     </div></div>
+     <div class="heroRoleGroup"><h3>공격 <small>DAMAGE</small></h3><div class="heroPick">
+      <button class="hero" id="pickGenji" data-short="GE">겐지</button><button class="hero" id="pickVolt" data-short="VO">볼트</button>
+      <button class="hero" id="pickNovar" data-short="NO">노바르</button><button class="hero" id="pickDrake" data-short="DR">드레이크</button>
+      <button class="hero" id="pickEclipse" data-short="EC">이클립스</button><button class="hero" id="pickRaven" data-short="RA">레이븐</button>
+     </div></div>
+     <div class="heroRoleGroup"><h3>지원 <small>SUPPORT</small></h3><div class="heroPick">
+      <button class="hero" id="pickFrog" data-short="CR">크록스</button>
+     </div></div>
+    </div>
    </div>
    <button class="btn" id="heroStart">이 영웅으로 훈련장 입장</button>
   </section>
@@ -3252,6 +3293,9 @@ function ultimate(){if(!running||ult<100)return;combatCastFeedback(2.1);if(chose
 }
 function choose(type){
  chosen=type;
+ const heroInfo={frost:['TANK','보레아스','빙결의 추격자','BO'],titan:['TANK','그라나이트','철벽의 수호자','GR'],genji:['DAMAGE','겐지','사이보그 닌자','GE'],volt:['DAMAGE','볼트','전류 추적자','VO'],frog:['SUPPORT','크록스','늪의 포식자','CR'],novar:['DAMAGE','노바르','중력 조작자','NO'],drake:['DAMAGE','드레이크','푸른 용의 화염','DR'],eclipse:['DAMAGE','이클립스','공간 검객','EC'],raven:['DAMAGE','레이븐','관통 저격수','RA']}[type];
+ if(heroInfo){$('heroSelectedRole').textContent=heroInfo[0];$('heroSelectedName').textContent=heroInfo[1];$('heroSelectedDesc').textContent=heroInfo[2];$('heroShowcaseMark').textContent=heroInfo[3];}
+
  const mobileNames=type==='raven'?{attack:'레일 샷',skill1:'관통 사격',skill2:'정밀 조준',skill3:'추적 표식',ult:'라스트 챔버'}:type==='eclipse'?{attack:'참격',skill1:'섬광 발도',skill2:'공허 낙인',skill3:'삼연 단절',ult:'차원 연속 참격'}:type==='drake'?{attack:'용염탄',skill1:'용의 강습',skill2:'화염 브레스',skill3:'용의 포효',ult:'청룡 강림'}:type==='novar'?{attack:'중력 구체',skill1:'반중력 지대',skill2:'궤도 폭격',skill3:'중력 장벽',ult:'중력 지배'}:type==='frog'?{attack:'혀 후려치기',skill1:'늪지 도약',skill2:'물감옥',skill3:'잠복 사냥',ult:'늪의 지배자'}:type==='volt'?{attack:'전류 사슬',skill1:'자기장 붕괴',skill2:'플라즈마 방전',skill3:'뇌전 구체',ult:'천뢰 강하'}:type==='genji'?{attack:'표창',skill1:'질풍참',skill2:'튕겨내기',skill3:'환영 난무',ult:'용검'}:type==='titan'?{attack:'공격',skill1:'사슬 해머',skill2:'철벽 방어',skill3:'지각 붕괴',ult:'대지 분쇄'}:{attack:'공격',skill1:'빙결 사격',skill2:'서리 방벽',skill3:'빙결 파편',ult:'서리 용의 강림'};
  document.querySelectorAll('#mobile [data-act]').forEach(b=>{b.textContent=mobileNames[b.dataset.act]||b.textContent;});$('pickFrost').classList.toggle('active',type==='frost');$('pickTitan').classList.toggle('active',type==='titan');$('pickGenji').classList.toggle('active',type==='genji');$('pickVolt').classList.toggle('active',type==='volt');$('pickFrog').classList.toggle('active',type==='frog');$('pickNovar').classList.toggle('active',type==='novar');$('pickDrake').classList.toggle('active',type==='drake');$('pickEclipse').classList.toggle('active',type==='eclipse');$('pickRaven').classList.toggle('active',type==='raven');
 }
