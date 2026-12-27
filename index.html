@@ -1137,14 +1137,27 @@ function updateViewModel(dt){
  let vx=ravenScopeStable?0:Math.sin(localMovePhase)*.014*localMoveBlend,vy=ravenScopeStable?0:-(Math.abs(Math.sin(localMovePhase*2))*.018*localMoveBlend+Math.sin(t*1.6)*.004)-e*.7,vz=castK==='dash'?castT*.18:0,rx=-castT*(castK==='u'?.35:.2),ry=0,rz=keys.KeyA?.04:keys.KeyD?-.04:0;
  const swx=ravenScopeStable?0:Math.max(-50,Math.min(50,swayX)),swy=ravenScopeStable?0:Math.max(-50,Math.min(50,swayY));if(ravenScopeStable){swayX=0;swayY=0}else{swayX*=Math.pow(.0005,dt);swayY*=Math.pow(.0005,dt)}ry-=swx*.0022;rx-=swy*.0018;
  const gait=Math.sin(localMovePhase),gaitSide=Math.cos(localMovePhase);const B={rx:gait*.055*localMoveBlend,ry:0,rz:Math.sin(t*1.6)*.01+gaitSide*.035*localMoveBlend,px:.52,py:-.12+Math.abs(gait)*.01*localMoveBlend,pz:-.76},Dg={rx:-gait*.055*localMoveBlend,ry:0,rz:-Math.sin(t*1.6)*.01-gaitSide*.035*localMoveBlend,px:-.44,py:-.1+Math.abs(gait)*.01*localMoveBlend,pz:-.8},Hm={rx:gait*.06*localMoveBlend,ry:0,rz:Math.sin(t*1.6)*.008+gaitSide*.025*localMoveBlend,px:.57,py:-.25,pz:-.8};
-// 오버워치식 1인칭 팔 관성: 호흡, 보행, 좌우 이동에 팔과 무기가 함께 반응한다.
-const strafe=(keys.KeyD?1:0)-(keys.KeyA?1:0),moveBob=Math.sin(localMovePhase*2),breath=Math.sin(t*1.7);
-B.rx+=-.035*breath-.105*moveBob*localMoveBlend;B.ry+=-.055*strafe;B.rz+=.045*strafe+.018*breath;
-B.px+=.035*strafe;B.py+=.018*breath-.028*Math.abs(moveBob)*localMoveBlend;B.pz-=.035*localMoveBlend;
-Dg.rx+=-.028*breath+.09*moveBob*localMoveBlend;Dg.ry-=.045*strafe;Dg.rz-=.04*strafe-.014*breath;
-Dg.px+=.025*strafe;Dg.py+=.014*breath-.022*Math.abs(moveBob)*localMoveBlend;Dg.pz-=.025*localMoveBlend;
-Hm.rx+=-.032*breath-.09*moveBob*localMoveBlend;Hm.ry+=-.045*strafe;Hm.rz+=.035*strafe+.014*breath;
-Hm.px+=.025*strafe;Hm.py+=.016*breath-.025*Math.abs(moveBob)*localMoveBlend;Hm.pz-=.03*localMoveBlend;
+// 강한 1인칭 FPS 팔 애니메이션: 정지 호흡, 보행 바운스, 좌우 관성, 전진 가속을 팔 전체에 전달.
+const strafe=(keys.KeyD?1:0)-(keys.KeyA?1:0),forwardMove=(keys.KeyW?1:0)-(keys.KeyS?1:0);
+const step=Math.sin(localMovePhase*2),stepLift=Math.abs(Math.cos(localMovePhase*2));
+const breath=Math.sin(t*1.55),move=THREE.MathUtils.clamp(localMoveBlend,0,1);
+const sprint=keys.ShiftLeft||keys.ShiftRight?1:0,run=move*(1+sprint*.28);
+// 기본 대기 자세도 미세하게 살아 있도록 어깨와 손목을 서로 다른 위상으로 움직인다.
+B.rx+=-.055*breath-.22*step*run-.08*forwardMove*move;
+B.ry+=-.12*strafe*move;B.rz+=.105*strafe*move+.028*breath;
+B.px+=.105*strafe*move;B.py+=.035*breath-.095*stepLift*run;
+B.pz-=.075*move;
+Dg.rx+=-.042*breath+.19*step*run-.055*forwardMove*move;
+Dg.ry-=.09*strafe*move;Dg.rz-=.085*strafe*move-.022*breath;
+Dg.px+=.075*strafe*move;Dg.py+=.026*breath-.072*stepLift*run;
+Dg.pz-=.055*move;
+// 좌우 팔의 리듬을 어긋나게 해 기계적인 동시 흔들림을 방지한다.
+Hm.rx+=-.05*breath-.18*step*run-.06*forwardMove*move;
+Hm.ry-=.1*strafe*move;Hm.rz+=.075*strafe*move+.02*breath;
+Hm.px+=.07*strafe*move;Hm.py+=.03*breath-.08*stepLift*run;Hm.pz-=.06*move;
+// 점프/낙하와 착지 충격도 팔에 전달한다.
+const airBob=jump>0?Math.min(1,jump/1.2):0;
+B.rx-=.16*airBob;Dg.rx-=.12*airBob;B.py+=.055*airBob;Dg.py+=.04*airBob;
  if(p<1){
   const wind=1-smooth01(0,.25,p),cut=smooth01(.14,.48,p)*(1-smooth01(.58,.9,p)),follow=smooth01(.48,.68,p)*(1-smooth01(.76,1,p));
   if(fr){
