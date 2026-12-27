@@ -2691,7 +2691,7 @@ function bladeVault(){
   return {target:t,dir:away,dest:t.position.clone().addScaledVector(away,-1.65).add(flank).setY(0)};
  }):[0,1,2].map(i=>({target:null,dir:baseDir.clone(),dest:origin.clone().addScaledVector(baseDir,3.1+i*2.45).addScaledVector(side,(i%2?1:-1)*1.05).setY(0)}));
  castT=1.25;castK='eclipseTriple';iframe=Math.max(iframe,1.25);shake=.34;fovP=Math.max(fovP,5.2);
- window.__eclipseThirdPersonActive=true;window.__eclipseThirdPersonUntil=performance.now()+3.2;
+ window.__eclipseThirdPersonActive=true;window.__eclipseThirdPersonUntil=performance.now()+1.25;
  // 3인칭에서 보이는 전용 검과 전신 베기 포즈를 영웅 모델에 부착한다.
  let eclipseSword=player.userData.eclipseTripleSword;
  if(!eclipseSword){
@@ -2779,8 +2779,8 @@ function bladeVault(){
     player.rotation.x=0;player.rotation.z=0;player.position.y=0;
     if(player.userData.eclipseTripleSword)player.userData.eclipseTripleSword.visible=false;
     // 귀환 연출이 끝난 뒤에만 1인칭으로 복귀한다.
-    window.__eclipseThirdPersonUntil=performance.now()+1.8;
-    setTimeout(()=>{window.__eclipseThirdPersonActive=false;},1800);
+    window.__eclipseThirdPersonUntil=performance.now()+.45;
+    setTimeout(()=>{window.__eclipseThirdPersonActive=false;},450);
     spawnBurst(returnPos.clone().add(new THREE.Vector3(0,1,0)),0xffdce8,22,3.8);
     ring(returnPos.clone().setY(.08),0xff315e,.16,2.8,.28,true);
    },280);
