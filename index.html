@@ -1373,7 +1373,8 @@ if(fr){
    // 돌진 구간 동안 양팔을 몸 중앙으로 모아 두 칼날이 X자로 겹치게 유지한다.
    const cross=1-smooth01(.58,.9,q),drive=smooth01(.62,.92,q)*(1-smooth01(.94,1,q));
    B.rx+=-1.12*cross+.28*drive-.12*recover;Dg.rx+=-1.08*cross+.32*drive-.12*recover;
-   B.rz+=1.22*cross-.28*drive;Dg.rz+=-1.22*cross+.28*drive;
+   // 기존 바깥으로 벌어지던 손목 회전만 반전해 칼을 몸 안쪽으로 당긴다.
+   B.rz+=-1.22*cross+.28*drive;Dg.rz+=1.22*cross-.28*drive;
    B.px-=.52*cross+.12*drive;Dg.px+=.52*cross+.12*drive;
    B.py+=.24*cross-.08*drive;Dg.py+=.24*cross-.08*drive;
    B.pz-=.48*cross+.18*drive;Dg.pz-=.48*cross+.18*drive;
@@ -1752,7 +1753,8 @@ function animateHeroMotion(model,speed,dt,weightOverride){
    const smooth=v=>v*v*(3-2*v),fold=smooth(THREE.MathUtils.clamp(q/.16,0,1))*(1-smooth(THREE.MathUtils.clamp((q-.86)/.14,0,1)));
    // 빙결 돌진: 양팔과 검을 가슴 앞에서 강하게 X자로 교차해 돌진 자세를 만든다.
    pa=(-.92*fold);pl=(-1.02*fold);
-   plz=1.38*fold;prz=-1.38*fold;pry=-.18*fold;
+   // 3인칭에서도 양손의 회전 방향을 반대로 해 검을 가슴 안쪽으로 모은다.
+   plz=-1.38*fold;prz=1.38*fold;pry=-.18*fold;
    pt=-.2*fold;legL=-.2*fold;legR=.2*fold;
   }
   if(hero==='frost'&&act==='ult'){
