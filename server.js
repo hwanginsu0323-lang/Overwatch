@@ -193,7 +193,7 @@ wss.on('connection', ws => {
         send(ws,{type:'combatResult',hit:!!hit,headshot,damage,ult:p.ult});if(hit)broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});return;
       }
       if(m.action==='attack'&&hero==='raven'){
-        const focused=!!m.focused&&p.ravenFocusUntil>now;p.ravenFocusUntil=0;
+        const focused=!!m.focused&&p.ravenFocusUntil>now;
         if(focused){
           const lag=clamp((ws.rttMs||120)*.5+65,65,220),start=positionAt(p,now-lag),origin={x:start.x,y:1.58,z:start.z},aim={x:dir.x*Math.cos(aimPitch),y:-Math.sin(aimPitch),z:dir.z*Math.cos(aimPitch)},maxRange=85;
           let best=maxRange,hit=null,headshot=false;
@@ -209,7 +209,7 @@ wss.on('connection', ws => {
         const id=Math.random().toString(36).slice(2,10),originX=pos.x+dir.x*.9,originZ=pos.z+dir.z*.9,projectile={id,roomId:room.id,ownerId:p.id,team:p.team,x:originX,z:originZ,y:1.58,originX,originZ,dx:dir.x,dz:dir.z,aimPitch,splashDamage:13,blastRadius:1.7,damage:24,speed:27,maxRange:23,radius:1.35,expires:now+1900,lastAt:now,traveled:0,hero:'drake'};
         projectiles.set(id,projectile);broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});broadcast(room,{type:'projectile',id,ownerId:p.id,team:p.team,hero:'drake',position:{x:projectile.x,y:projectile.y,z:projectile.z},direction:dir,damage:24});send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
       }
-      if(m.action==='skill2'&&hero==='raven'){p.ravenFocusUntil=now+3500;broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});send(ws,{type:'combatResult',hit:false,ult:p.ult});return;}
+      if(m.action==='skill2'&&hero==='raven'){p.ravenFocusUntil=m.cancelAim?0:(p.ravenFocusUntil>now?0:Number.MAX_SAFE_INTEGER);broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir,cancelAim:!!m.cancelAim});send(ws,{type:'combatResult',hit:false,ult:p.ult});return;}
       if(m.action==='skill3'&&hero==='raven'){
         const hook=m.hook&&Number.isFinite(m.hook.x)&&Number.isFinite(m.hook.y)&&Number.isFinite(m.hook.z)?{x:clamp(m.hook.x,-22,22),y:clamp(m.hook.y,0,4),z:clamp(m.hook.z,-22,22)}:null;
         broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir,hook});send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
