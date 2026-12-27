@@ -1505,19 +1505,22 @@ function buildHeroMotionRig(model){
   const hand=new THREE.Group();hand.position.set(0,-.43,-.015);arm.add(hand);
   const palm=new THREE.Mesh(new THREE.BoxGeometry(.19,.22,.105),palmMat);palm.position.set(0,-.025,-.015);palm.castShadow=true;hand.add(palm);
   const cuff=new THREE.Mesh(new THREE.TorusGeometry(.105,.035,7,16),glove);cuff.rotation.x=Math.PI/2;cuff.position.y=.075;hand.add(cuff);
+  hand.userData.fingerBases=[];hand.userData.fingerTips=[];
   for(let finger=0;finger<4;finger++){
    const x=(finger-1.5)*.052,len=finger===1||finger===2?.145:.12;
-   const digit=new THREE.Mesh(new THREE.CapsuleGeometry(.025,len*.48,3,6),glove);
-   digit.position.set(x,-.18,-.018);digit.rotation.z=(finger-1.5)*-.075;digit.castShadow=true;hand.add(digit);
-   const tip=new THREE.Mesh(new THREE.SphereGeometry(.025,7,6),palmMat);tip.position.set(x,-.18-len*.43,-.018);hand.add(tip);
+   const root=new THREE.Group();root.position.set(x,-.105,-.018);hand.add(root);
+   const proximal=new THREE.Mesh(new THREE.CapsuleGeometry(.022,len*.29,3,6),glove);
+   proximal.position.y=-len*.27;proximal.castShadow=true;root.add(proximal);
+   const distal=new THREE.Group();distal.position.y=-len*.49;root.add(distal);
+   const distalMesh=new THREE.Mesh(new THREE.CapsuleGeometry(.018,len*.22,3,6),glove);
+   distalMesh.position.y=-len*.19;distalMesh.castShadow=true;distal.add(distalMesh);
+   const tip=new THREE.Mesh(new THREE.SphereGeometry(.021,7,6),palmMat);tip.position.y=-len*.39;distal.add(tip);
+   root.rotation.z=(finger-1.5)*-.055;
+   hand.userData.fingerBases.push(root);hand.userData.fingerTips.push(distal);
   }
-  const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.03,.09,3,6),glove);thumb.position.set(side*.13,-.055,-.015);thumb.rotation.z=side*-.72;thumb.castShadow=true;hand.add(thumb);
-  hand.userData.fingers=[];
-  for(let finger=0;finger<4;finger++){
-   const digit=hand.children.find(o=>o.isCapsuleGeometry&&false);
-  }
-  hand.userData.fingerBases=hand.children.filter(o=>o.isMesh&&o.geometry?.type==='CapsuleGeometry');
-  hand.userData.thumb=hand.children.find(o=>o.isMesh&&o.geometry?.type==='CapsuleGeometry'&&Math.abs(o.position.x)>.1)||null;
+  const thumbRoot=new THREE.Group();thumbRoot.position.set(side*.105,-.055,-.015);thumbRoot.rotation.z=side*-.62;hand.add(thumbRoot);
+  const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.028,.085,3,6),glove);thumb.position.set(side*.025,-.035,0);thumb.castShadow=true;thumbRoot.add(thumb);
+  hand.userData.thumb=thumbRoot;
   hand.userData.palm=palm;
   rig[side<0?'leftHand':'rightHand']=hand;
   // Raven의 저격총을 오른손 관절에 부착해 조준과 반동 모션을 함께 움직인다.
@@ -1711,25 +1714,38 @@ function animateHeroMotion(model,speed,dt,weightOverride){
   const hand=rig[side+'Hand'];if(!hand)continue;
   const dominant=side==='right';
   let curl=handStyle.grip,spread=handStyle.open,turn=handStyle.wrist;
-  if(action==='attack'){curl=hero==='raven'||hero==='volt'?.96:handStyle.grip;spread=hero==='novar'?.15:handStyle.open;turn+=.18*pulse;}
-  else if(isSkill){
+  if(action==='attack'){
+   curl=hero==='raven'||hero==='volt'?.98:hero==='genji'||hero==='eclipse'?.94:handStyle.grip;
+   spread=hero==='novar'?.12:hero==='frost'?.62:handStyle.open;turn+=.24*pulse;
+  }else if(isSkill){
    if(hero==='raven'){curl=dominant?.96:.12;spread=dominant?.04:.92;turn=dominant?.08:-.72;}
    else if(hero==='novar'||hero==='volt'||hero==='frost'){curl=dominant?.18:.04;spread=dominant?.92:1;turn=dominant?.24:-.42;}
    else if(hero==='eclipse'||hero==='genji'||hero==='drake'){curl=.98;spread=.03;turn=dominant?1.05:-.18;}
    else if(hero==='frog'){curl=dominant?.35:.08;spread=dominant?.25:.9;turn=dominant?.82:-.5;}
    else {curl=.9;spread=.08;turn=.36;}
   }
-  if(isUlt){curl=hero==='raven'?.98:.42;spread=hero==='novar'||hero==='volt'?.98:.72;turn=hero==='eclipse'?1.2:.72;}
+  if(isUlt){
+   curl=hero==='raven'?.99:hero==='genji'||hero==='eclipse'?.98:hero==='titan'||hero==='drake'?.88:.22;
+   spread=hero==='novar'||hero==='volt'||hero==='frost'?.99:hero==='frog'?.82:.12;
+   turn=hero==='eclipse'?1.32:hero==='raven'?.12:.88;
+  }
   hand.rotation.x+=( (dominant?-.08:.04)-hand.rotation.x)*ease;
   hand.rotation.y+=((dominant?turn:-turn)*pulse-hand.rotation.y)*ease;
   hand.rotation.z+=((dominant?-.18:.18)*pulse-hand.rotation.z)*ease;
-  const fingers=hand.userData.fingerBases||[];
+  // 손가락은 마디별로 접히고 펴져 총 파지·검 파지·에너지 방출을 구분한다.
+  const fingers=hand.userData.fingerBases||[],tips=hand.userData.fingerTips||[];
   fingers.forEach((digit,index)=>{
-   const amount=THREE.MathUtils.clamp(curl*(.48+index*.1)-spread*.16,0,1);
-   digit.rotation.x+=(amount*(dominant?-.82:-.62)-digit.rotation.x)*ease;
-   digit.rotation.z+=((index-1.5)*spread*.12-digit.rotation.z)*ease;
+   const amount=THREE.MathUtils.clamp(curl*(.52+index*.08)-spread*.2,0,1);
+   const baseX=amount*(dominant?-.92:-.76),baseZ=(index-1.5)*spread*.16;
+   digit.rotation.x+=(baseX-digit.rotation.x)*ease;
+   digit.rotation.z+=(baseZ-digit.rotation.z)*ease;
+   const tip=tips[index];if(tip){const distalX=amount*(dominant?-.72:-.58);tip.rotation.x+=(distalX-tip.rotation.x)*ease;}
   });
-  if(hand.userData.thumb)hand.userData.thumb.rotation.z+=( (dominant?-.72:.72)*(curl*.7+spread*.12)-hand.userData.thumb.rotation.z)*ease;
+  if(hand.userData.thumb){
+   const thumbZ=(dominant?-1:1)*(curl*.82+spread*.18);
+   hand.userData.thumb.rotation.z+=(thumbZ-hand.userData.thumb.rotation.z)*ease;
+   hand.userData.thumb.rotation.x+=((curl*.34-spread*.16)-hand.userData.thumb.rotation.x)*ease;
+  }
  }
  const floatBob=hero==='novar'?Math.sin(now*2.2)*.025:0;
  model.position.y=rig.baseY+floatBob+Math.abs(Math.sin(rig.phase*2))*.022*amount+Math.sin(rig.phase*2)*.008*amount;
