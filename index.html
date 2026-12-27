@@ -2339,9 +2339,9 @@ function updateEclipse(dt){
   if(Math.random()<dt*30)part(r.C.clone().add(new THREE.Vector3((Math.random()-.5)*6,Math.random()*3,0)),new THREE.Vector3(0,1,0),0xff3355,.5,.06);
   if(r.t<=0){targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(r.C)<7){hitBot(t,60,r.C,0,.8,0);addUlt(6)}});ring(r.C.clone().setY(.08),0xff3355,.4,9,.4);ring(r.C.clone().setY(1.5),0xffffff,.4,8,.3,true);spawnBurst(r.C.clone().setY(1.5),0xff3355,34,8);shake=Math.max(shake,.8);sfx(100,.3,'sawtooth',.2,.3);scene.remove(r.g);return false}return true});
 }
-function fireRavenHitscan(){camera.updateMatrixWorld(true);const dir=camera.getWorldDirection(new THREE.Vector3()).normalize(),origin=camera.position.clone(),ray=new THREE.Raycaster(origin,dir,0,85);let hitTarget=null,hitPoint=null,headshot=false,best=85;if(!netMode){const live=targets.filter(t=>t.userData.alive);for(const t of live){const parts=ray.intersectObject(t,true);if(parts.length&&parts[0].distance<best){best=parts[0].distance;hitTarget=t;hitPoint=parts[0].point.clone();headshot=hitPoint.y>=t.position.y+1.68;}}}const end=origin.clone().addScaledVector(dir,Math.min(best,85));const trace=new THREE.Line(new THREE.BufferGeometry().setFromPoints([origin,end]),new THREE.LineBasicMaterial({color:0xcfffff,transparent:true,opacity:.95}));scene.add(trace);fx.push({mesh:trace,vel:new THREE.Vector3(),life:.075,max:.075,update:q=>{q.mesh.material.opacity=q.life/q.max;}});spawnBurst(origin.clone().addScaledVector(dir,.8),0xbaf5ff,7,2);if(hitTarget&&!netMode){const damage=headshot?200:65;hitBot(hitTarget,damage,hitPoint||end,1.25,.35,.2);if(headshot)headshotHitMark();else hitMark();toast('명중! '+damage+' 피해');addUlt(4);}castT=.16;castK='throw';sfx(390,.13,'triangle',.13,1.5);}function fireRavenShot(damage=30,speed=62,kind='ravenShot'){camera.updateMatrixWorld(true);const dir=camera.getWorldDirection(new THREE.Vector3()).normalize(),origin=camera.position.clone().addScaledVector(dir,.95),g=new THREE.Group(),breaker=kind==='ravenBreak',core=new THREE.Mesh(new THREE.CylinderGeometry(breaker?.07:.035,breaker?.12:.07,breaker?1.12:.78,10),new THREE.MeshBasicMaterial({color:breaker?0xffffff:0xeaffff})),shell=new THREE.Mesh(new THREE.CylinderGeometry(breaker?.17:.085,breaker?.2:.11,breaker?.96:.66,10,1,true),new THREE.MeshBasicMaterial({color:breaker?0x8feaff:0x45e5dc,wireframe:true,transparent:true,opacity:.95}));core.rotation.x=shell.rotation.x=Math.PI/2;g.add(core,shell);if(breaker){const halo=new THREE.Mesh(new THREE.TorusGeometry(.27,.035,8,28),new THREE.MeshBasicMaterial({color:0xeaffff,transparent:true,opacity:.95}));halo.rotation.x=Math.PI/2;g.add(halo);}g.position.copy(origin);scene.add(g);bolts.push({g,l:1.4,kind,dir:dir.clone(),hit:new Set(),speed,damage,focused:damage===65,traveled:0,maxRange:kind==='ravenPierce'?72:kind==='ravenBreak'?62:60});castT=.3;castK='throw';spawnBurst(origin,breaker?0x9feeff:0x45e5dc,breaker?18:9,breaker?3.4:2);sfx(breaker?360:760,breaker?.18:.1,'triangle',breaker?.14:.08,breaker?1.7:1.2);}
+function fireRavenHitscan(bodyDamage=65,headDamage=200){camera.updateMatrixWorld(true);const dir=camera.getWorldDirection(new THREE.Vector3()).normalize(),origin=camera.position.clone(),ray=new THREE.Raycaster(origin,dir,0,85);let hitTarget=null,hitPoint=null,headshot=false,best=85;if(!netMode){const live=targets.filter(t=>t.userData.alive);for(const t of live){const parts=ray.intersectObject(t,true);if(parts.length&&parts[0].distance<best){best=parts[0].distance;hitTarget=t;hitPoint=parts[0].point.clone();headshot=hitPoint.y>=t.position.y+1.68;}}}const end=origin.clone().addScaledVector(dir,Math.min(best,85));const trace=new THREE.Line(new THREE.BufferGeometry().setFromPoints([origin,end]),new THREE.LineBasicMaterial({color:0xcfffff,transparent:true,opacity:.95}));scene.add(trace);fx.push({mesh:trace,vel:new THREE.Vector3(),life:.075,max:.075,update:q=>{q.mesh.material.opacity=q.life/q.max;}});spawnBurst(origin.clone().addScaledVector(dir,.8),0xbaf5ff,7,2);if(hitTarget&&!netMode){const damage=headshot?headDamage:bodyDamage;hitBot(hitTarget,damage,hitPoint||end,1.25,.35,.2);if(headshot)headshotHitMark();else hitMark();toast('명중! '+damage+' 피해');addUlt(4);}castT=.16;castK='throw';sfx(390,.13,'triangle',.13,1.5);}function fireRavenShot(damage=30,speed=62,kind='ravenShot'){camera.updateMatrixWorld(true);const dir=camera.getWorldDirection(new THREE.Vector3()).normalize(),origin=camera.position.clone().addScaledVector(dir,.95),g=new THREE.Group(),breaker=kind==='ravenBreak',core=new THREE.Mesh(new THREE.CylinderGeometry(breaker?.07:.035,breaker?.12:.07,breaker?1.12:.78,10),new THREE.MeshBasicMaterial({color:breaker?0xffffff:0xeaffff})),shell=new THREE.Mesh(new THREE.CylinderGeometry(breaker?.17:.085,breaker?.2:.11,breaker?.96:.66,10,1,true),new THREE.MeshBasicMaterial({color:breaker?0x8feaff:0x45e5dc,wireframe:true,transparent:true,opacity:.95}));core.rotation.x=shell.rotation.x=Math.PI/2;g.add(core,shell);if(breaker){const halo=new THREE.Mesh(new THREE.TorusGeometry(.27,.035,8,28),new THREE.MeshBasicMaterial({color:0xeaffff,transparent:true,opacity:.95}));halo.rotation.x=Math.PI/2;g.add(halo);}g.position.copy(origin);scene.add(g);bolts.push({g,l:1.4,kind,dir:dir.clone(),hit:new Set(),speed,damage,focused:damage===65,traveled:0,maxRange:kind==='ravenPierce'?72:kind==='ravenBreak'?62:60});castT=.3;castK='throw';spawnBurst(origin,breaker?0x9feeff:0x45e5dc,breaker?18:9,breaker?3.4:2);sfx(breaker?360:760,breaker?.18:.1,'triangle',breaker?.14:.08,breaker?1.7:1.2);}
 function attack(){if(!running||attackCd>0||dash)return;if(shieldTime>0){const now=performance.now();if(now>defenseBlockToastAt){defenseBlockToastAt=now+1100;toast('방어 중에는 기본 공격을 사용할 수 없어!')}return;}const fr=chosen==='frost',now=performance.now();
- if(chosen==='raven'){const focused=(window.ravenFocusUntil||0)>now;sendNetEvent('attack',{focused});attackCd=focused?1.4:.48;attackDur=.34;attackAnim=1;if(focused){fireRavenHitscan();skillCd[1]=8;}else fireRavenShot(30,62);if(focused){window.ravenFocusUntil=0;camera.fov=82;camera.updateProjectionMatrix();}return;}
+ if(chosen==='raven'){const chambered=!!window.ravenLastChamberLoaded,focused=(window.ravenFocusUntil||0)>now;sendNetEvent('attack',{focused,lastChamber:chambered});attackCd=chambered?1.65:focused?1.4:.48;attackDur=.34;attackAnim=1;if(chambered){fireRavenHitscan(140,200);window.ravenLastChamberLoaded=false;window.ravenLastChamberUntil=0;toast('특수탄 발사!');skillCd[1]=8;}else if(focused){fireRavenHitscan();skillCd[1]=8;}else fireRavenShot(30,62);if(focused){window.ravenFocusUntil=0;camera.fov=82;camera.updateProjectionMatrix();}return;}
  if(chosen==='drake'){sendNetEvent('attack');attackCd=.48;attackDur=.28;attackAnim=1;fireDrakeFlame();return}
  if(chosen==='eclipse'){eclipseSlash();return}
  if(chosen==='novar'){sendNetEvent('attack');attackCd=.55;attackDur=.22;attackAnim=1;castT=.18;castK='novarShot';fireNovarOrb();return}
@@ -3018,41 +3018,15 @@ function updateDrakeUltimate(dt){
   }
 }
 
-function ravenDeadeye(){
- const origin=player.position.clone().add(new THREE.Vector3(0,1.55,0)),dir=camera.getWorldDirection(new THREE.Vector3()).normalize();
- const candidates=[];
- if(netMode){
-  for(const [id,r] of remotePlayers){if(!r.data?.alive||r.data.team===netTeam||!r.group.visible)continue;const p=r.group.position.clone().add(new THREE.Vector3(0,1.35,0)),v=p.clone().sub(origin),d=v.length();if(d>78||d<1)continue;const dot=v.normalize().dot(dir);if(dot>.91)candidates.push({id,group:r.group,pos:p,dot,d});}
- }else{
-  for(const t of targets){if(!t.userData.alive)continue;const p=t.position.clone().add(new THREE.Vector3(0,1.25,0)),v=p.clone().sub(origin),d=v.length();if(d>78||d<1)continue;const dot=v.normalize().dot(dir);if(dot>.91)candidates.push({bot:t,pos:p,dot,d});}
- }
- candidates.sort((a,b)=>a.d-b.d);const chosenTargets=candidates.slice(0,3);
- const marks=[];
- for(const c of chosenTargets){
-  const ringMesh=new THREE.Mesh(new THREE.TorusGeometry(.62,.045,8,36),new THREE.MeshBasicMaterial({color:0xff3b55,transparent:true,opacity:.98}));
-  ringMesh.position.copy(c.pos);ringMesh.rotation.x=Math.PI/2;scene.add(ringMesh);marks.push(ringMesh);
-  const halo=new THREE.Mesh(new THREE.TorusGeometry(.34,.025,8,32),new THREE.MeshBasicMaterial({color:0xffd5dc,transparent:true,opacity:.95}));
-  halo.position.copy(c.pos).add(new THREE.Vector3(0,.5,0));scene.add(halo);marks.push(halo);
- }
- const overlay=document.getElementById('toast');toast(chosenTargets.length?'데드아이 · '+chosenTargets.length+'명 조준 완료':'데드아이 · 조준할 적이 없어!');
- banner('DEAD EYE');flash('#c9f6ff');fovP=16;shake=.35;slowT=Math.max(slowT,.75);sfx(170,.42,'sawtooth',.2,2.4);
- if(netMode)sendNetEvent('ult',{targets:chosenTargets.map(c=>c.id)});
- const fire=()=>{
-  chosenTargets.forEach((c,i)=>{
-   setTimeout(()=>{
-    if(!running)return;
-    const end=c.pos.clone(),beam=new THREE.Line(new THREE.BufferGeometry().setFromPoints([origin.clone(),end]),new THREE.LineBasicMaterial({color:0xc9fbff,transparent:true,opacity:1}));
-    scene.add(beam);spawnBurst(end,0xbaf8ff,24,4.8);spawnBurst(end,0xffffff,10,2.8);ring(end.clone().setY(.08),0x9feeff,.25,2.8,.22,true);
-    setTimeout(()=>{scene.remove(beam);beam.geometry.dispose();beam.material.dispose()},180);
-    if(c.bot&&c.bot.userData.alive)hitBot(c.bot,90,end,0,.3,.2);
-    flash('#e5fbff');shake=Math.max(shake,.5);hitstop=Math.max(hitstop,.045);sfx(920-i*120,.12,'triangle',.14,.6);
-   },i*260);
-  });
-  setTimeout(()=>{marks.forEach(m=>{scene.remove(m);m.geometry.dispose();m.material.dispose()})},chosenTargets.length*260+650);
- };
- setTimeout(fire,1050);
+function ravenLastChamber(){
+ window.ravenLastChamberLoaded=true;window.ravenLastChamberUntil=performance.now()+8000;
+ banner('LAST CHAMBER');flash('#d9fbff');fovP=12;shake=.28;slowT=Math.max(slowT,.35);
+ toast('라스트 챔버 · 특수탄 장전 완료');sfx(105,.42,'sawtooth',.2,.42);
+ const muzzle=camera.position.clone().addScaledVector(camera.getWorldDirection(new THREE.Vector3()),.7);
+ spawnBurst(muzzle,0xd9fbff,30,4.5);ring(player.position.clone().setY(.08),0x45e5dc,.35,5.5,.42);
 }
-function ultimate(){if(!running||ult<100)return;combatCastFeedback(2.1);if(chosen==='raven'){ult=0;ultTime=0;ravenDeadeye();return;}const novarTarget=chosen==='novar'?novarUltAimPoint():null;sendNetEvent("ult",{target:novarTarget?{x:novarTarget.x,z:novarTarget.z}:undefined,direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});ult=0;ultTime=chosen==='novar'?2.2:chosen==='frog'?3.2:chosen==='frost'?1.65:chosen==='genji'?5.5:chosen==='volt'?6:1.15;castT=1;castK='u';shake=1.4;{const c=chosen==='frog'?0x9bdf45:chosen==='frost'?0x6fe0ff:chosen==='genji'?0x58f29a:chosen==='volt'?0x25cfff:0xff762b;[0,150,300].forEach((d,i)=>setTimeout(()=>ring(player.position.clone().setY(.05),c,.5,10-i*2,.7),d))}toast(chosen==='novar'?'중력 지배!':chosen==='frog'?'늪의 지배자!':chosen==='frost'?'서리 용의 강림!':chosen==='genji'?'용검!':chosen==='volt'?'전류 폭풍!':'대지 분쇄!');
+
+function ultimate(){if(!running||ult<100)return;combatCastFeedback(2.1);if(chosen==='raven'){sendNetEvent('ult');ult=0;ultTime=0;ravenLastChamber();return;}const novarTarget=chosen==='novar'?novarUltAimPoint():null;sendNetEvent("ult",{target:novarTarget?{x:novarTarget.x,z:novarTarget.z}:undefined,direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});ult=0;ultTime=chosen==='novar'?2.2:chosen==='frog'?3.2:chosen==='frost'?1.65:chosen==='genji'?5.5:chosen==='volt'?6:1.15;castT=1;castK='u';shake=1.4;{const c=chosen==='frog'?0x9bdf45:chosen==='frost'?0x6fe0ff:chosen==='genji'?0x58f29a:chosen==='volt'?0x25cfff:0xff762b;[0,150,300].forEach((d,i)=>setTimeout(()=>ring(player.position.clone().setY(.05),c,.5,10-i*2,.7),d))}toast(chosen==='novar'?'중력 지배!':chosen==='frog'?'늪의 지배자!':chosen==='frost'?'서리 용의 강림!':chosen==='genji'?'용검!':chosen==='volt'?'전류 폭풍!':'대지 분쇄!');
  if(chosen==='novar'){
   const center=novarTarget?novarTarget.clone():novarUltAimPoint(),radius=9;
   castT=2.2;castK='novarUlt';iframe=.35;shake=1.1;flash('#c8a6ff');fovP=8;
