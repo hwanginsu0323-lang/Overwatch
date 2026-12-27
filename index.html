@@ -210,13 +210,15 @@ function maxHeroHp(type){return type==='titan'?275:type==='frog'?225:type==='vol
 const mats={navy:new THREE.MeshStandardMaterial({color:0x17263b,roughness:.8}),dark:new THREE.MeshStandardMaterial({color:0x101722,metalness:.35,roughness:.45}),steel:new THREE.MeshStandardMaterial({color:0x9eabb9,metalness:.75,roughness:.28}),green:new THREE.MeshStandardMaterial({color:0x5ad8ff,metalness:.25}),orange:new THREE.MeshStandardMaterial({color:0xf2a13a,metalness:.25}),red:new THREE.MeshStandardMaterial({color:0xd64c55}),white:new THREE.MeshStandardMaterial({color:0xe3e9ef})};
 function box(parent,w,h,d,mat,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o}
 function softBox(parent,w,h,d,mat,x,y,z){
- const r=Math.min(w,h,d)*.13,sh=new THREE.Shape();
+ // 넓은 곡률과 둥근 실루엣을 가진 매끈한 장갑 패널
+ const r=Math.min(w,h,d)*.3,sh=new THREE.Shape();
  sh.moveTo(-w/2+r,-h/2);sh.lineTo(w/2-r,-h/2);sh.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);
  sh.lineTo(w/2,h/2-r);sh.quadraticCurveTo(w/2,h/2,w/2-r,h/2);
  sh.lineTo(-w/2+r,h/2);sh.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);
  sh.lineTo(-w/2,-h/2+r);sh.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);
- const depth=Math.max(.001,d-2*r),geo=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:r*.48,bevelThickness:r*.48,curveSegments:6});
- geo.translate(0,0,-d/2+r);
+ const depth=Math.max(.001,d-2*r),bevel=Math.max(.001,r*.88);
+ const geo=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelSegments:6,steps:1,bevelSize:bevel,bevelThickness:bevel,curveSegments:12});
+ geo.translate(0,0,-d/2+r);geo.computeVertexNormals();
  const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o
 }
 function sphere(parent,r,mat,x,y,z){let o=new THREE.Mesh(new THREE.SphereGeometry(r,28,20),mat);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
@@ -266,7 +268,7 @@ function makeHero(type,addToScene=true){
   sphere(g,.34,armor,0,2.08,0);softBox(g,.49,.12,.13,plate,0,2.1,-.19);softBox(g,.42,.045,.035,violet,0,2.09,-.275);
   const crest=new THREE.Mesh(new THREE.ConeGeometry(.13,.32,6),plate);crest.position.set(0,2.38,.02);crest.rotation.x=-.18;g.add(crest);
   for(const side of [-1,1]){
-   const shoulder=new THREE.Mesh(new THREE.DodecahedronGeometry(.29,1),plate);shoulder.scale.set(1.25,.78,1.12);shoulder.position.set(side*.58,1.83,0);g.add(shoulder);
+   const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.29,28,20),plate);shoulder.scale.set(1.25,.78,1.12);shoulder.position.set(side*.58,1.83,0);g.add(shoulder);
    const shoulderGlow=new THREE.Mesh(new THREE.TorusGeometry(.13,.026,7,22),violet);shoulderGlow.position.set(side*.59,1.86,-.19);g.add(shoulderGlow);
    const upper=softBox(g,.23,.43,.27,armor,side*.52,1.43,0);upper.rotation.z=side*-.12;
    const fore=softBox(g,.25,.38,.3,plate,side*.58,1.12,-.05);fore.rotation.z=side*-.08;softBox(g,.3,.18,.32,dark,side*.58,.91,-.08);
@@ -296,7 +298,7 @@ function makeHero(type,addToScene=true){
   for(const side of [-1,1]){
    const horn=new THREE.Mesh(new THREE.ConeGeometry(.105,.48,7),steel);horn.position.set(side*.22,2.42,.015);horn.rotation.z=side*-.42;g.add(horn);
    const ear=new THREE.Mesh(new THREE.ConeGeometry(.12,.34,5),scale);ear.position.set(side*.36,2.18,.04);ear.rotation.z=side*-.8;g.add(ear);
-   const shoulder=new THREE.Mesh(new THREE.DodecahedronGeometry(.29,1),scale);shoulder.scale.set(1.38,.88,1.2);shoulder.position.set(side*.59,1.79,0);g.add(shoulder);
+   const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.29,28,20),scale);shoulder.scale.set(1.38,.88,1.2);shoulder.position.set(side*.59,1.79,0);g.add(shoulder);
    const glow=new THREE.Mesh(new THREE.TorusGeometry(.16,.026,7,24),flame);glow.position.set(side*.59,1.82,-.19);g.add(glow);
    const upper=softBox(g,.24,.43,.29,armor,side*.54,1.42,0);upper.rotation.z=side*-.12;
    const fore=softBox(g,.27,.4,.31,scale,side*.59,1.1,-.06);fore.rotation.z=side*-.08;
@@ -318,7 +320,7 @@ function makeHero(type,addToScene=true){
   sphere(g,.33,armor,0,2.05,-.015);softBox(g,.48,.17,.16,black,0,2.04,-.24);softBox(g,.42,.045,.035,glow,0,2.08,-.33);
   const crest=new THREE.Mesh(new THREE.ConeGeometry(.12,.38,5),steel);crest.position.set(0,2.4,.01);crest.rotation.x=-.18;g.add(crest);
   for(const side of [-1,1]){
-   const shoulder=new THREE.Mesh(new THREE.DodecahedronGeometry(.28,1),red);shoulder.scale.set(1.35,.78,1.15);shoulder.position.set(side*.56,1.82,0);g.add(shoulder);
+   const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.28,28,20),red);shoulder.scale.set(1.35,.78,1.15);shoulder.position.set(side*.56,1.82,0);g.add(shoulder);
    const ringGlow=new THREE.Mesh(new THREE.TorusGeometry(.14,.025,7,22),glow);ringGlow.position.set(side*.58,1.84,-.19);g.add(ringGlow);
    const upper=softBox(g,.22,.46,.26,armor,side*.52,1.43,0);upper.rotation.z=side*-.12;
    const fore=softBox(g,.24,.4,.29,steel,side*.57,1.1,-.04);fore.rotation.z=side*-.08;
@@ -344,7 +346,7 @@ function makeHero(type,addToScene=true){
   const reactorCore=new THREE.Mesh(new THREE.IcosahedronGeometry(.14,1),new THREE.MeshBasicMaterial({color:0xeaffff}));reactorCore.position.set(0,1.43,-.27);g.add(reactorCore);
   const chest=new THREE.Mesh(new THREE.SphereGeometry(.43,8,6),white);chest.scale.set(1,.72,.24);chest.position.set(0,1.48,-.19);g.add(chest);
   for(let side of [-1,1]){
-   const shoulder=new THREE.Mesh(new THREE.DodecahedronGeometry(.29,1),white);shoulder.scale.set(1.25,.72,1);shoulder.position.set(side*.57,1.88,-.02);g.add(shoulder);
+   const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.29,28,20),white);shoulder.scale.set(1.25,.72,1);shoulder.position.set(side*.57,1.88,-.02);g.add(shoulder);
    const shoulderCore=new THREE.Mesh(new THREE.TorusGeometry(.13,.028,6,18),cyan);shoulderCore.position.set(side*.59,1.9,-.2);g.add(shoulderCore);
    softBox(g,.12,.52,.16,dark,side*.36,.57,-.16);
    softBox(g,.32,.18,.35,white,side*.2,.65,-.12);
