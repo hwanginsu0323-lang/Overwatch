@@ -130,6 +130,8 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 .hm.headshot:before,.hm.headshot:after{background:#fff;box-shadow:0 0 5px #ff354b,0 0 9px #ff354b}
 .hm.headshot:before{width:34px;height:2px;left:-4px;top:12px}
 .hm.headshot:after{width:2px;height:34px;left:12px;top:-4px}
+.hm.headshot span{position:absolute;left:50%;top:34px;transform:translateX(-50%);padding:3px 7px;border:1px solid #ff5968;border-radius:3px;background:rgba(35,5,14,.88);color:#fff;font:900 9px/1.2 Arial,sans-serif;letter-spacing:2px;white-space:nowrap;text-shadow:0 0 7px #ff4055;box-shadow:0 0 12px #ff263f;animation:headshotLabel .24s ease-out both}
+@keyframes headshotLabel{0%{opacity:0;transform:translate(-50%,-5px) scale(.7)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
 @keyframes headshotConfirm{0%{opacity:0;transform:translate(-50%,-50%) scale(.35)}45%{opacity:1;transform:translate(-50%,-50%) scale(1.28)}75%{transform:translate(-50%,-50%) scale(.92)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 </style>
 </head>
@@ -162,7 +164,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 <div id="help">1인칭 시점 · WASD 이동 · 마우스 시점<br>클릭 공격 · Shift / E 스킬 · Q 궁극기 · Esc 메뉴</div>
 <div id="hud">
  <div class="top">HERO STRIKE 3D　/　TRAINING ZONE</div><div id="teamHud"></div>
- <div class="cross">+</div><div class="hm" id="hm"></div><div id="vig"></div><div id="spd"></div><div id="flash"></div><div id="banner"></div>
+ <div class="cross">+</div><div class="hm" id="hm"><span>HEADSHOT</span></div><div id="vig"></div><div id="spd"></div><div id="flash"></div><div id="banner"></div>
  <div class="stats"><div class="name" id="heroName">BOREAS</div><div class="hp"><span id="hpbar"></span></div><div class="small" id="hptext">200 / 200 HP</div><div class="small" id="ulttext">궁극기 0%</div></div>
  <div class="skills" id="skillbar"></div>
 </div>
