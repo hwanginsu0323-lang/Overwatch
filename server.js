@@ -459,7 +459,7 @@ wss.on('connection', ws => {
           if(target.hero==='genji')applyPeriodicDamage(room,target,p,25,now);
           continue;
         }
-        const headshot=m.action==='attack'&&hero==='volt'&&rayHitsHead(hit.q.position);
+        const headshot=m.action==='attack'&&(hero==='volt'||(hero==='genji'&&!m.ultActive))&&rayHitsHead(hit.q.position);
         const damage=headshot?Math.round(hit.damage*1.8):hit.damage;
         target.hp=Math.max(0,target.hp-damage);totalDamage+=damage;
         p.ult=clamp(p.ult+damage*.18,0,100);
@@ -468,7 +468,7 @@ wss.on('connection', ws => {
         if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:target.id,attackerHero:p.hero,targetHero:target.hero,attackerTeam:p.team,targetTeam:target.team,resetSkill1:p.hero==='genji'});
       }
       if(!totalDamage){send(ws,{type:'combatResult',hit:false,blocked:true,ult:p.ult});return;}
-      send(ws,{type:'combatResult',hit:true,damage:totalDamage,headshot:hits.some(hit=>m.action==='attack'&&hero==='volt'&&rayHitsHead(hit.q.position)),killed:killedAny,ult:p.ult});
+      send(ws,{type:'combatResult',hit:true,damage:totalDamage,headshot:hits.some(hit=>m.action==='attack'&&(hero==='volt'||(hero==='genji'&&!m.ultActive))&&rayHitsHead(hit.q.position)),killed:killedAny,ult:p.ult});
       broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});
     }
   });
