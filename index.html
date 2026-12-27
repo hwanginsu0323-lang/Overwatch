@@ -1594,21 +1594,37 @@ function playKillStinger(){
  try{
   ac=ac||new(window.AudioContext||window.webkitAudioContext)();
   if(ac.state==='suspended')ac.resume();
-  const now=ac.currentTime,master=ac.createGain();master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(.72,now+.012);master.gain.exponentialRampToValueAtTime(.0001,now+.72);master.connect(ac.destination);
-  const tone=(freq,end,type,gain,delay,dur)=>{
-   const o=ac.createOscillator(),v=ac.createGain(),t=now+delay;
-   o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(Math.max(25,end),t+dur);
-   v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(gain,t+.012);v.gain.exponentialRampToValueAtTime(.0001,t+dur);
-   o.connect(v);v.connect(master);o.start(t);o.stop(t+dur+.025);
+  const now=ac.currentTime,master=ac.createGain(),comp=ac.createDynamicsCompressor();
+  master.gain.setValueAtTime(.0001,now);master.gain.exponentialRampToValueAtTime(.9,now+.008);master.gain.setValueAtTime(.72,now+.16);master.gain.exponentialRampToValueAtTime(.0001,now+1.05);
+  comp.threshold.setValueAtTime(-18,now);comp.knee.setValueAtTime(12,now);comp.ratio.setValueAtTime(4,now);comp.attack.setValueAtTime(.003,now);comp.release.setValueAtTime(.22,now);
+  master.connect(comp);comp.connect(ac.destination);
+  const osc=(freq,end,type,level,delay,dur,pan=0)=>{
+   const o=ac.createOscillator(),g=ac.createGain(),p=ac.createStereoPanner();const t=now+delay;
+   o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(Math.max(22,end),t+dur);
+   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(level,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+   p.pan.setValueAtTime(pan,t);o.connect(g);g.connect(p);p.connect(master);o.start(t);o.stop(t+dur+.03);
   };
-  // 묵직한 저역 충격 + 금속성 상승 스팅 + 짧은 전자 노이즈
-  tone(92,34,'sawtooth',.52,0,.34);
-  tone(740,1480,'triangle',.23,.025,.22);
-  tone(1120,1680,'sine',.16,.11,.3);
-  tone(460,230,'square',.1,.02,.16);
-  const length=Math.floor(ac.sampleRate*.19),buffer=ac.createBuffer(1,length,ac.sampleRate),data=buffer.getChannelData(0);
-  for(let i=0;i<length;i++){const t=i/length;data[i]=(Math.random()*2-1)*Math.pow(1-t,3);}
-  const noise=ac.createBufferSource(),filter=ac.createBiquadFilter(),ng=ac.createGain();noise.buffer=buffer;filter.type='lowpass';filter.frequency.setValueAtTime(1800,now);filter.frequency.exponentialRampToValueAtTime(240,now+.18);ng.gain.setValueAtTime(.22,now);ng.gain.exponentialRampToValueAtTime(.0001,now+.19);noise.connect(filter);filter.connect(ng);ng.connect(master);noise.start(now);noise.stop(now+.2);
+  const noise=(delay,dur,level,low,high)=>{
+   const len=Math.ceil(ac.sampleRate*dur),buf=ac.createBuffer(1,len,ac.sampleRate),data=buf.getChannelData(0);
+   for(let i=0;i<len;i++){const x=i/len;data[i]=(Math.random()*2-1)*Math.pow(1-x,2.6)}
+   const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain(),t=now+delay;
+   filter.type='bandpass';filter.frequency.setValueAtTime(high,t);filter.frequency.exponentialRampToValueAtTime(low,t+dur);filter.Q.setValueAtTime(.7,t);
+   gain.gain.setValueAtTime(level,t);gain.gain.exponentialRampToValueAtTime(.0001,t+dur);
+   src.buffer=buf;src.connect(filter);filter.connect(gain);gain.connect(master);src.start(t);src.stop(t+dur);
+  };
+  // 1) 단단한 저역 임팩트와 짧은 공기 압력음
+  osc(104,38,'sine',.62,0,.34);
+  osc(58,29,'triangle',.34,.012,.43);
+  noise(0,.22,.28,95,1250);
+  // 2) 처치 확인을 알리는 두 번의 선명한 금속성 히트
+  osc(980,690,'triangle',.23,.045,.24,-.18);
+  osc(1480,1120,'sine',.15,.055,.32,.18);
+  osc(1760,1320,'triangle',.11,.19,.36,.12);
+  osc(660,990,'sawtooth',.10,.09,.22,-.12);
+  // 3) 짧은 상승 스윕과 잔향으로 마무리
+  noise(.08,.34,.12,420,4200);
+  osc(420,1260,'sine',.13,.12,.42);
+  osc(1240,820,'sine',.075,.38,.52,.2);
  }catch(e){}
 }
 function flash(c){const v=$('flash');v.style.background=c||'#cff6ff';v.style.transition='none';v.style.opacity=.85;setTimeout(()=>{v.style.transition='opacity .5s';v.style.opacity=0},30)}
