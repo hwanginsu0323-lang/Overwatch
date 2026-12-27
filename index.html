@@ -799,21 +799,21 @@ function makeViewModel(type){
   // 둥근 리시버 측면 볼록 패널과 금속 립으로 소총의 네모난 상자 실루엣 완화
   for(const side of [-1,1]){
    const cheek=new THREE.Mesh(new THREE.SphereGeometry(.16,20,14),side===1?silver:armor);cheek.scale.set(.62,.78,2.25);cheek.position.set(side*.145,.015,-.39);rifle.add(cheek);
-   const rail=new THREE.Mesh(new THREE.TorusGeometry(.105,.012,7,24),cyan);rail.position.set(side*.17,.035,-.38);rail.rotation.y=Math.PI/2;rail.scale.set(1,1.55,1);rifle.add(rail);
+   const rail=new THREE.Mesh(new THREE.TorusGeometry(.105,.012,7,24),crimson);rail.position.set(side*.17,.035,-.38);rail.rotation.y=Math.PI/2;rail.scale.set(1,1.55,1);rifle.add(rail);
   }
-  for(const side of [-1,1]){box(.025,.13,.64,side===1?silver:armor,side*.145,.005,-.43);box(.018,.045,.48,cyan,side*.16,.075,-.55);for(let k=0;k<4;k++)box(.012,.025,.075,silver,side*.174,-.015,-.69+k*.13);}
-  tube(.052,.07,1.42,silver,0,.025,-1.25);tube(.092,.105,.82,armor,0,.025,-1.12);tube(.105,.105,.035,cyan,0,.025,-1.54);tube(.085,.085,.12,dark,0,.025,-1.98);tube(.11,.11,.045,silver,0,.025,-2.04);
+  for(const side of [-1,1]){box(.025,.13,.64,side===1?silver:armor,side*.145,.005,-.43);box(.018,.045,.48,crimson,side*.16,.075,-.55);for(let k=0;k<4;k++)box(.012,.025,.075,silver,side*.174,-.015,-.69+k*.13);}
+  tube(.052,.07,1.42,silver,0,.025,-1.25);tube(.092,.105,.82,armor,0,.025,-1.12);tube(.105,.105,.035,crimson,0,.025,-1.54);tube(.085,.085,.12,dark,0,.025,-1.98);tube(.11,.11,.045,silver,0,.025,-2.04);
   for(let k=0;k<4;k++){const port=box(.025,.055,.07,dark,k%2?.09:-.09,.025,-1.96+Math.floor(k/2)*.055);port.rotation.z=k%2?.2:-.2;}
   box(.075,.055,1.35,dark,0,.145,-.76);for(let k=0;k<13;k++)box(.085,.025,.055,silver,0,.184,-1.35+k*.095);
   tube(.105,.105,.38,armor,0,.265,-.48);tube(.14,.14,.075,silver,0,.265,-.3);tube(.14,.14,.075,silver,0,.265,-.66);
   const lens1=new THREE.Mesh(new THREE.CircleGeometry(.112,32),glass);lens1.position.set(0,.265,-.263);rifle.add(lens1);const lens2=new THREE.Mesh(new THREE.CircleGeometry(.112,32),glass);lens2.position.set(0,.265,-.697);lens2.rotation.y=Math.PI;rifle.add(lens2);
-  const scopeBand=new THREE.Mesh(new THREE.TorusGeometry(.145,.018,8,32),cyan);scopeBand.position.set(0,.265,-.48);rifle.add(scopeBand);
-  box(.19,.19,.55,armor,0,-.035,.42);box(.22,.07,.34,silver,0,.075,.37);box(.2,.22,.085,dark,0,-.035,.705);box(.17,.11,.22,cyan,0,-.015,.12);
+  const scopeBand=new THREE.Mesh(new THREE.TorusGeometry(.145,.018,8,32),crimson);scopeBand.position.set(0,.265,-.48);rifle.add(scopeBand);
+  box(.19,.19,.55,armor,0,-.035,.42);box(.22,.07,.34,silver,0,.075,.37);box(.2,.22,.085,dark,0,-.035,.705);box(.17,.11,.22,crimson,0,-.015,.12);
   const grip=box(.145,.31,.2,dark,0,-.235,.025);grip.rotation.x=-.22;const trigger=new THREE.Mesh(new THREE.TorusGeometry(.105,.016,8,24),silver);trigger.scale.set(.8,1,.58);trigger.position.set(0,-.17,-.105);rifle.add(trigger);
   const mag=box(.145,.31,.25,armor,0,-.235,-.46);mag.rotation.x=-.12;box(.12,.045,.2,silver,0,-.395,-.46);
-  const cell=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.31,6,12),dark);cell.rotation.z=Math.PI/2;cell.scale.set(1,.8,1);cell.position.set(.19,-.005,-.52);rifle.add(cell);const core=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.25,20),cyan);core.rotation.z=Math.PI/2;core.position.set(.205,.005,-.52);rifle.add(core);
-  for(let k=0;k<5;k++){const vent=box(.012,.025,.12,cyan,.19,.095,-.9+k*.13);vent.rotation.x=-.15;}tube(.045,.055,.62,dark,0,-.15,-1.02);box(.12,.22,.15,armor,0,-.235,-.94);
-  for(let k=0;k<3;k++){const led=new THREE.Mesh(new THREE.SphereGeometry(.018,10,8),cyan);led.position.set(.16,.055,-.25-k*.075);rifle.add(led);}
+  const cell=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.31,6,12),dark);cell.rotation.z=Math.PI/2;cell.scale.set(1,.8,1);cell.position.set(.19,-.005,-.52);rifle.add(cell);const core=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.25,20),crimson);core.rotation.z=Math.PI/2;core.position.set(.205,.005,-.52);rifle.add(core);
+  for(let k=0;k<5;k++){const vent=box(.012,.025,.12,crimson,.19,.095,-.9+k*.13);vent.rotation.x=-.15;}tube(.045,.055,.62,dark,0,-.15,-1.02);box(.12,.22,.15,armor,0,-.235,-.94);
+  for(let k=0;k<3;k++){const led=new THREE.Mesh(new THREE.SphereGeometry(.018,10,8),crimson);led.position.set(.16,.055,-.25-k*.075);rifle.add(led);}
   const overlay=document.getElementById('ravenScopeOverlay');if(!overlay){const el=document.createElement('div');el.id='ravenScopeOverlay';el.innerHTML='<div class="scope-vignette"></div><div class="scope-circle"><i class="scope-cross-h"></i><i class="scope-cross-v"></i><i class="scope-dot"></i><b class="scope-tick t1"></b><b class="scope-tick t2"></b><b class="scope-tick t3"></b><b class="scope-tick t4"></b><span class="scope-label">RAVEN // PRECISION SYSTEM</span></div><div class="scope-edge"></div>';document.body.appendChild(el);}
   bladeG=dagG=hamG=shurikenG=null;weapon=null;barrier=new THREE.Group();barrier.visible=false;V.add(barrier);return;
  }
