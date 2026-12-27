@@ -626,12 +626,12 @@ setInterval(()=>{
   const contested=blue>0&&red>0;
   if(!contested&&blue!==red){
    const delta=(blue>red?1:-1)*(100/42)*(Math.min(Math.abs(blue-red),3)/3);
-   room.controlProgress=clamp((room.controlProgress||0)+delta,0,100);
+   room.controlProgress=clamp((room.controlProgress||0)+delta,-100,100);
    if(room.controlProgress>=100){room.controlOwner=0;room.controlEnded=true;}
-   if(room.controlProgress<=0){room.controlOwner=1;room.controlEnded=true;}
+   if(room.controlProgress<=-100){room.controlOwner=1;room.controlEnded=true;}
   }
   const owner=room.controlOwner;
-  broadcast(room,{type:'objective',progress:room.controlProgress||0,owner,blue:owner===0?100:Math.max(0,room.controlProgress||0),red:owner===1?100:Math.max(0,100-(room.controlProgress||0)),contested,winner:room.controlEnded?(owner===0?0:1):undefined});
+  broadcast(room,{type:'objective',progress:room.controlProgress||0,owner,blue:Math.max(0,room.controlProgress||0),red:Math.max(0,-(room.controlProgress||0)),contested,winner:room.controlEnded?(owner===0?0:1):undefined});
  }
 },500);
 setInterval(()=>{
