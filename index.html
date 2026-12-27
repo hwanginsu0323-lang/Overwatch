@@ -2748,6 +2748,8 @@ function bladeVault(){
   }
   if(i===steps.length-1){
    // 마지막 동작에서 시작 지점 반경 8m를 휩쓸며 50 피해를 준다.
+   ring(origin.clone().setY(.08),0xff315e,.28,8,.48,true);
+   spawnBurst(origin.clone().add(new THREE.Vector3(0,.35,0)),0xffdce8,34,4.8);
    for(const t of targets){if(!t.userData.alive)continue;if(t.position.distanceTo(origin)<=8){hitBot(t,50,origin,.12,.24,0);addUlt(6);}}
    flash('#ff527b');shake=Math.max(shake,.72);hitstop=Math.max(hitstop,.06);
    toast('삼연 단절 · 반경 8m / 50 피해!');sfx(280,.25,'sawtooth',.14,2.5);
