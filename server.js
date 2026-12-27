@@ -97,17 +97,18 @@ function makeMatches() {
     while (waiting.filter(p => p.mode === size).length >= size*2) {
       const group=[];
       for(let i=waiting.length-1;i>=0&&group.length<size*2;i--) {
-        if(waiting[i].mode===size) group.unshift(waiting.splice(i,1)[0]);
+        if(waiting[i].mode===size&&waiting[i].gameMode===waiting.find(q=>q.mode===size)?.gameMode) group.unshift(waiting.splice(i,1)[0]);
       }
       if(group.length!==size*2)break;
-      const room = { id: Math.random().toString(36).slice(2, 9).toUpperCase(), size, players: [] };
+      const gameMode=group[0]?.gameMode||'deathmatch';
+      const room = { id: Math.random().toString(36).slice(2, 9).toUpperCase(), size, gameMode, players: [], controlProgress:0, controlOwner:-1, controlEnded:false };
       group.forEach((p, i) => {
         const count=size*2,angle=Math.PI*2*i/count,x=Math.sin(angle)*14,z=Math.cos(angle)*14,yaw=Math.atan2(x,z),spawn={x,z};
         const player = { ws:p.ws,id:p.id,team:i%2,hero:p.hero||'frost',position:{...spawn},spawn,spawnYaw:yaw,yaw,hp:maxHpFor(p.hero),ult:0,kills:0,deaths:0,alive:true,lastAction:{},lastState:performance.now(),respawnAt:0,pulledBy:null,defensiveUntil:0,voltNodes:[],voltFieldUntil:0,voltFieldNextTick:0,voltUltUntil:0,voltUltNextTick:0,positionHistory:[{time:performance.now(),x:spawn.x,z:spawn.z}] };
         room.players.push(player); p.ws.roomId = room.id; p.ws.playerId = p.id; p.ws.team = player.team;
       });
       rooms.set(room.id, room);
-      room.players.forEach(p => send(p.ws, { type:'match', room:room.id, size, playerId:p.id, team:p.team, players:roomSnapshot(room) }));
+      room.players.forEach(p => send(p.ws, { type:'match', room:room.id, size, gameMode:room.gameMode, playerId:p.id, team:p.team, players:roomSnapshot(room) }));
     }
   }
 }
@@ -121,7 +122,8 @@ wss.on('connection', ws => {
       if (ws.roomId) return;
       removeFromQueue(ws);
       const mode=[1,2,3].includes(Number(m.mode))?Number(m.mode):3;
-      waiting.push({ ws, id: ws.id, hero: String(m.hero || 'frost').slice(0, 16), mode });
+      const gameMode=m.gameMode==='control'?'control':'deathmatch';
+      waiting.push({ ws, id: ws.id, hero: String(m.hero || 'frost').slice(0, 16), mode, gameMode });
       send(ws, { type: 'queued', waiting: waiting.filter(p=>p.mode===mode).length, mode });
       makeMatches();
     } else if (m.type === 'cancel') {
@@ -615,6 +617,23 @@ setInterval(()=>{
   broadcast(room,{type:'hookMove',id,position:{x:h.x,z:h.z},ownerPosition:owner.position,phase:h.phase});
  }
 },30);
+setInterval(()=>{
+ const now=performance.now();
+ for(const room of rooms.values()){
+  if(room.gameMode!=='control'||room.controlEnded)continue;
+  const inside=room.players.filter(p=>p.alive&&Math.hypot(p.position.x,p.position.z)<5.8);
+  const blue=inside.filter(p=>p.team===0).length,red=inside.filter(p=>p.team===1).length;
+  const contested=blue>0&&red>0;
+  if(!contested&&blue!==red){
+   const delta=(blue>red?1:-1)*(100/42)*(Math.min(Math.abs(blue-red),3)/3);
+   room.controlProgress=clamp((room.controlProgress||0)+delta,0,100);
+   if(room.controlProgress>=100){room.controlOwner=0;room.controlEnded=true;}
+   if(room.controlProgress<=0){room.controlOwner=1;room.controlEnded=true;}
+  }
+  const owner=room.controlOwner;
+  broadcast(room,{type:'objective',progress:room.controlProgress||0,owner,blue:owner===0?100:Math.max(0,room.controlProgress||0),red:owner===1?100:Math.max(0,100-(room.controlProgress||0)),contested,winner:room.controlEnded?(owner===0?0:1):undefined});
+ }
+},500);
 setInterval(()=>{
  const now=performance.now();
  for(const room of rooms.values())for(const owner of room.players){
