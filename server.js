@@ -137,6 +137,7 @@ wss.on('connection', ws => {
       if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(yaw))return;
       const now=performance.now(),dt=Math.max(.02,(now-p.lastState)/1000);
       p.lastState=now;p.yaw=yaw;p.hero=String(m.hero||p.hero).slice(0,16);
+      if(p.ravenRootUntil&&p.ravenRootUntil>now){send(ws,{type:'state',playerId:p.id,team:p.team,position:p.position,yaw:p.yaw,hero:p.hero,hp:p.hp,ult:p.ult,alive:p.alive,rootedUntil:p.ravenRootUntil});return;}else if(p.ravenRootUntil){p.ravenRootUntil=0;}
       if(p.pulledBy){
         send(ws,{type:'pullState',position:p.position,yaw:p.yaw});
         broadcast(room,{type:'state',playerId:p.id,team:p.team,position:p.position,yaw:p.yaw,hero:p.hero,hp:p.hp,ult:p.ult,alive:p.alive},ws);
@@ -223,9 +224,13 @@ wss.on('connection', ws => {
         projectiles.set(id,projectile);broadcast(room,{type:'combat',playerId:p.id,action:m.action,hero:p.hero,position:pos,yaw,direction:dir});broadcast(room,{type:'projectile',id,ownerId:p.id,team:p.team,hero:'raven',breakShot:true,position:{x:originX,y:1.5,z:originZ},direction:dir,damage:72});send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
       }
       if(m.action==='ult'&&hero==='raven'){
-        p.ravenLastChamberUntil=now+8000;
-        broadcast(room,{type:'combat',playerId:p.id,action:'ult',hero:p.hero,position:pos,yaw,direction:dir,lastChamber:true});
-        send(ws,{type:'combatResult',hit:false,loaded:true,ult:p.ult});return;
+        const lag=clamp((ws.rttMs||120)*.5+65,65,220),start=positionAt(p,now-lag),origin={x:start.x,y:1.58,z:start.z},aim={x:dir.x*Math.cos(aimPitch),y:-Math.sin(aimPitch),z:dir.z*Math.cos(aimPitch)},maxRange=46;
+        let best=maxRange,hit=null;
+        for(const q of room.players){if(q.id===p.id||q.team===p.team||!q.alive||q.pulledBy||q.defensiveUntil>now)continue;const qp=positionAt(q,now-lag),cx=qp.x-origin.x,cy=1.98-origin.y,cz=qp.z-origin.z,along=cx*aim.x+cy*aim.y+cz*aim.z;if(along<0||along>best)continue;const hx=cx-aim.x*along,hy=cy-aim.y*along,hz=cz-aim.z*along;if(hx*hx+hy*hy+hz*hz<=1.05*1.05){best=along;hit=q;}}
+        let damage=0,killed=false;
+        if(hit){damage=35;hit.hp=Math.max(0,hit.hp-damage);hit.ravenRootUntil=now+2800;killed=hit.hp<=0;if(killed){hit.alive=false;hit.deaths++;p.kills++;p.ult=clamp(p.ult+18,0,100);hit.respawnAt=now+3500;hit.ravenRootUntil=0;}broadcast(room,{type:'ravenSleep',ownerId:p.id,targetId:hit.id,duration:2800,position:hit.position});broadcast(room,{type:'hit',attackerId:p.id,targetId:hit.id,damage,hp:hit.hp,killed,attackerUlt:p.ult,targetTeam:hit.team,attackerTeam:p.team});if(killed)broadcast(room,{type:'kill',attackerId:p.id,targetId:hit.id,attackerHero:'raven',targetHero:hit.hero,attackerTeam:p.team,targetTeam:hit.team});}
+        broadcast(room,{type:'combat',playerId:p.id,action:'ult',hero:'raven',position:pos,yaw,direction:dir,hit:!!hit});
+        send(ws,{type:'combatResult',hit:!!hit,damage,ult:p.ult});if(hit)broadcast(room,{type:'scoreboard',players:roomSnapshot(room)});return;
       }
       if(m.action==='ult'&&hero==='chrono'){
         const center={x:clamp(pos.x+dir.x*15,-ARENA_LIMIT,ARENA_LIMIT),z:clamp(pos.z+dir.z*15,-ARENA_LIMIT,ARENA_LIMIT)};
