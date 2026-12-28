@@ -471,11 +471,16 @@ function cyl(p,rt,rb,h,mat,x,y,z,rx=0,rz=0){let o=new THREE.Mesh(new THREE.Cylin
 function makeHeroBase(type,addToScene=true){
  let g=new THREE.Group();if(addToScene)scene.add(g);
  if(type==='chrono'){
-  const armor=new THREE.MeshStandardMaterial({color:0x17243b,metalness:.82,roughness:.22}),silver=new THREE.MeshStandardMaterial({color:0xa9c5d8,metalness:.9,roughness:.18}),violet=new THREE.MeshStandardMaterial({color:0x8c7bff,emissive:0x4935d8,emissiveIntensity:2.7,metalness:.3,roughness:.2}),dark=new THREE.MeshStandardMaterial({color:0x080e1d,metalness:.65,roughness:.28});
-  softBox(g,.72,.9,.42,armor,0,1.34,0);softBox(g,.76,.24,.46,silver,0,1.82,0);sphere(g,.32,armor,0,2.08,0);softBox(g,.48,.1,.08,dark,0,2.05,-.28);softBox(g,.34,.045,.035,violet,0,2.09,-.33);
-  const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.2,1),violet);core.position.set(0,1.48,-.27);g.add(core);const ringCore=new THREE.Mesh(new THREE.TorusGeometry(.3,.035,8,32),silver);ringCore.position.set(0,1.48,-.28);g.add(ringCore);
-  for(const side of [-1,1]){const shoulder=sphere(g,.29,silver,side*.56,1.83,0);shoulder.scale.set(1.25,.78,1.1);softBox(g,.23,.56,.27,armor,side*.52,1.4,0);softBox(g,.25,.35,.29,silver,side*.56,1.08,-.05);softBox(g,.29,.78,.31,armor,side*.22,.55,.02);softBox(g,.31,.16,.34,dark,side*.22,.16,-.02);const coil=new THREE.Mesh(new THREE.TorusGeometry(.14,.026,7,24),violet);coil.position.set(side*.59,1.85,-.19);g.add(coil);const fin=softBox(g,.1,.5,.16,violet,side*.34,1.52,.34);fin.rotation.z=side*.2;}
-  softBox(g,.45,.7,.28,dark,0,1.48,.3);for(let k=-1;k<=1;k++){const blade=softBox(g,.045,.72,.035,violet,k*.14,1.62,.48);blade.rotation.z=k*.22;}
+  const armor=new THREE.MeshStandardMaterial({color:0x18202b,metalness:.86,roughness:.2}),silver=new THREE.MeshStandardMaterial({color:0xd7d1bd,metalness:.9,roughness:.17}),gold=new THREE.MeshStandardMaterial({color:0xf2bd3f,emissive:0xb87808,emissiveIntensity:2.5,metalness:.55,roughness:.2}),dark=new THREE.MeshStandardMaterial({color:0x080d15,metalness:.7,roughness:.25}),goldLight=new THREE.MeshStandardMaterial({color:0xffdf75,emissive:0xe6a91e,emissiveIntensity:3.4,metalness:.35,roughness:.16});
+  // 크로노: 흑철 갑주와 백금 패널, 황금 시간 에너지 코어
+  softBox(g,.72,.9,.42,armor,0,1.34,0);softBox(g,.76,.24,.46,silver,0,1.82,0);sphere(g,.32,armor,0,2.08,0);softBox(g,.48,.1,.08,dark,0,2.05,-.28);softBox(g,.34,.045,.035,goldLight,0,2.09,-.33);
+  const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.2,1),goldLight);core.position.set(0,1.48,-.27);g.add(core);const ringCore=new THREE.Mesh(new THREE.TorusGeometry(.3,.035,8,32),gold);ringCore.position.set(0,1.48,-.28);g.add(ringCore);
+  for(const side of [-1,1]){const shoulder=sphere(g,.29,silver,side*.56,1.83,0);shoulder.scale.set(1.25,.78,1.1);softBox(g,.23,.56,.27,armor,side*.52,1.4,0);softBox(g,.25,.35,.29,silver,side*.56,1.08,-.05);softBox(g,.29,.78,.31,armor,side*.22,.55,.02);softBox(g,.31,.16,.34,dark,side*.22,.16,-.02);const coil=new THREE.Mesh(new THREE.TorusGeometry(.14,.026,7,24),goldLight);coil.position.set(side*.59,1.85,-.19);g.add(coil);const fin=softBox(g,.1,.5,.16,gold,side*.34,1.52,.34);fin.rotation.z=side*.2;}
+  softBox(g,.45,.7,.28,dark,0,1.48,.3);for(let k=-1;k<=1;k++){const blade=softBox(g,.045,.72,.035,gold,k*.14,1.62,.48);blade.rotation.z=k*.22;}
+  // 허리의 황금 시간축 장식과 등 뒤의 분할 링
+  const waist=new THREE.Mesh(new THREE.TorusGeometry(.34,.035,8,32),gold);waist.position.set(0,.91,.02);waist.rotation.x=Math.PI/2;g.add(waist);
+  const backRing=new THREE.Mesh(new THREE.TorusGeometry(.48,.025,8,40),goldLight);backRing.position.set(0,1.55,.34);backRing.rotation.y=Math.PI/2;g.add(backRing);
+  for(let side of [-1,1]){const rune=softBox(g,.055,.32,.045,goldLight,side*.39,1.45,-.22);rune.rotation.z=side*.28;}
   return g;
  }
  if(type==='raven'){
