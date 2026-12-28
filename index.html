@@ -1702,6 +1702,7 @@ function connectOnline(){
   if(m.type==='state'){if(m.playerId!==netPlayerId)updateRemotePlayer(m)}
   if(m.type==='novarLift'){if(m.targetId===netPlayerId){novarLift={start:performance.now(),duration:1500};netPullLockUntil=performance.now()+1500;keys={};dash=null;pend=null;toast('반중력 지대에 휘말림!');}else{const r=remotePlayers.get(m.targetId);if(r){r.liftStartedAt=performance.now();r.liftDuration=1500;r.targetLiftY=4.2;}}}
   if(m.type==='novarUltLift'){const dur=m.duration||2200;if(m.targetId===netPlayerId){novarLift={start:performance.now(),duration:dur};netPullLockUntil=performance.now()+dur;keys={};dash=null;pend=null;toast('중력 지배 · 공중에 붙잡힘!');}else{const r=remotePlayers.get(m.targetId);if(r){r.liftStartedAt=performance.now();r.liftDuration=dur;r.targetLiftY=4.8;}}}
+  if(m.type==='ravenSleep'){const dur=m.duration||2800;if(m.targetId===netPlayerId){netPullLockUntil=Math.max(netPullLockUntil,performance.now()+dur);keys={};dash=null;pend=null;toast('레이븐의 수면 속박에 걸림!');}const target=remotePlayers.get(m.targetId);const p=target?.group?.position||new THREE.Vector3(m.position?.x||0,0,m.position?.z||0);ring(p.clone().setY(.08),0xff6d9b,.5,4.2,.8,true);spawnBurst(p.clone().add(new THREE.Vector3(0,1.2,0)),0xffc1d5,22,3.2);}
   if(m.type==='pullState'&&m.position&&player){player.position.set(m.position.x,0,m.position.z);netPullLockUntil=performance.now()+120;keys={};dash=null;pend=null;if(m.started)toast('갈고리에 끌려가는 중!');}
   if(m.type==='combat'){if(m.playerId!==netPlayerId)showRemoteEvent(m)}
   if(m.type==='projectile')showNetProjectile(m);
@@ -4003,6 +4004,17 @@ function ravenLastChamber(){
  const muzzle=camera.position.clone().addScaledVector(camera.getWorldDirection(new THREE.Vector3()),.7);
  spawnBurst(muzzle,0xd9fbff,30,4.5);ring(player.position.clone().setY(.08),0x45e5dc,.35,5.5,.42);
 }
+function ravenSleepUlt(){
+ const dir=camera.getWorldDirection(new THREE.Vector3()).normalize(),origin=camera.position.clone(),maxRange=46;
+ let best=maxRange,hit=null,impact=null;
+ for(const t of targets){if(!t.userData.alive)continue;const center=t.position.clone().add(new THREE.Vector3(0,1.15,0)),v=center.clone().sub(origin),along=v.dot(dir);if(along<0||along>best)continue;const closest=origin.clone().addScaledVector(dir,along);if(center.distanceTo(closest)<1.05){best=along;hit=t;impact=center;}}
+ const muzzle=origin.clone().addScaledVector(dir,.7),end=hit?impact:origin.clone().addScaledVector(dir,maxRange);
+ const beamFx=bolt(muzzle,end,0xff6d9b);if(beamFx)fx.push({mesh:beamFx,life:.24,max:.24,vel:new THREE.Vector3()});
+ spawnBurst(end,0xffc1d5,hit?28:12,hit?4.2:2.5);ring(end.clone().setY(.08),0xff6d9b,.25,hit?3.2:1.5,.42,true);
+ if(hit){hitBot(hit,35,player.position,0,2.8,0);hit.userData.ravenSleepUntil=performance.now()+2800;const p=hit.position.clone().add(new THREE.Vector3(0,1.15,0));for(let i=0;i<3;i++){const halo=new THREE.Mesh(new THREE.TorusGeometry(.48+i*.16,.035,8,32),new THREE.MeshBasicMaterial({color:i===1?0xffe4ef:0xff6d9b,transparent:true,opacity:.9,depthWrite:false}));halo.position.copy(p);halo.rotation.x=Math.PI/2;scene.add(halo);fx.push({mesh:halo,life:2.8,max:2.8,vel:new THREE.Vector3(0,.18,0)});}toast('수면 속박! · 2.8초');sfx(210,.38,'sine',.16,.35);}
+ else{toast('속박탄 빗나감');sfx(360,.18,'triangle',.1,.55);}
+ banner('SLEEP BIND');flash('#ffc4d8');shake=.38;fovP=5;
+}
 
 function chronoFinalSecond(center,damageBots=false){
  const duration=3.2,start=performance.now(),clock=new THREE.Group();clock.position.copy(center).add(new THREE.Vector3(0,10.5,0));clock.scale.setScalar(.08);scene.add(clock);
@@ -4024,7 +4036,7 @@ function chronoFinalSecond(center,damageBots=false){
   if(damageBots)for(const t of targets){if(!t.userData.alive||t.position.distanceTo(center)>7)continue;hitBot(t,125,center,2.8,.65,.9);}
  },duration*1000);
 }
-function ultimate(){if(!running||ult<100||castT>0||dash)return;combatCastFeedback(2.1);heroActionSfx('ult');if(chosen==='raven'){sendNetEvent('ult');ult=0;ultTime=0;ravenLastChamber();return;}const novarTarget=chosen==='novar'?novarUltAimPoint():null;sendNetEvent("ult",{target:novarTarget?{x:novarTarget.x,z:novarTarget.z}:undefined,direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});ult=0;ultTime=chosen==='chrono'?3.2:chosen==='novar'?2.2:chosen==='frog'?3.2:chosen==='frost'?1.65:chosen==='genji'?5.5:chosen==='volt'?6:1.15;castT=1;castK='u';shake=1.4;{const c=chosen==='frog'?0x9bdf45:chosen==='frost'?0x6fe0ff:chosen==='genji'?0x58f29a:chosen==='volt'?0x25cfff:0xff762b;[0,150,300].forEach((d,i)=>setTimeout(()=>ring(player.position.clone().setY(.05),c,.5,10-i*2,.7),d))}toast(chosen==='chrono'?'종말의 초침!':chosen==='novar'?'중력 지배!':chosen==='frog'?'늪의 지배자!':chosen==='frost'?'서리 용의 강림!':chosen==='genji'?'용검!':chosen==='volt'?'전류 폭풍!':'대지 분쇄!');
+function ultimate(){if(!running||ult<100||castT>0||dash)return;combatCastFeedback(2.1);heroActionSfx('ult');if(chosen==='raven'){ult=0;ultTime=0;ravenSleepUlt();return;}const novarTarget=chosen==='novar'?novarUltAimPoint():null;sendNetEvent("ult",{target:novarTarget?{x:novarTarget.x,z:novarTarget.z}:undefined,direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});ult=0;ultTime=chosen==='chrono'?3.2:chosen==='novar'?2.2:chosen==='frog'?3.2:chosen==='frost'?1.65:chosen==='genji'?5.5:chosen==='volt'?6:1.15;castT=1;castK='u';shake=1.4;{const c=chosen==='frog'?0x9bdf45:chosen==='frost'?0x6fe0ff:chosen==='genji'?0x58f29a:chosen==='volt'?0x25cfff:0xff762b;[0,150,300].forEach((d,i)=>setTimeout(()=>ring(player.position.clone().setY(.05),c,.5,10-i*2,.7),d))}toast(chosen==='chrono'?'종말의 초침!':chosen==='novar'?'중력 지배!':chosen==='frog'?'늪의 지배자!':chosen==='frost'?'서리 용의 강림!':chosen==='genji'?'용검!':chosen==='volt'?'전류 폭풍!':'대지 분쇄!');
  if(chosen==='chrono'){window.__chronoSkillPose={start:performance.now(),duration:3.2,kind:'ult'};const dir=forward().setY(0).normalize(),center=player.position.clone().addScaledVector(dir,15);castT=3.2;castK='chronoUlt';iframe=.35;shake=.55;fovP=7;flash('#bdb2ff');chronoFinalSecond(center,true);return;}
  if(chosen==='novar'){
   const center=novarTarget?novarTarget.clone():novarUltAimPoint(),radius=9;
