@@ -15,7 +15,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 .name{font-size:20px;font-weight:900}.hp{height:10px;background:#3b2530;margin:7px 0}.hp span{display:block;height:100%;background:#55d58a;width:100%}
 .small{font-size:12px;color:#c4d0dc}.skills{position:absolute;right:18px;bottom:18px;display:flex;gap:8px}
 .skill{background:#111d2ddd;border:1px solid #8794a8;padding:10px 12px;min-width:62px;text-align:center;font-size:12px}
-.skill{position:relative}.skill[data-cd]:not([data-cd=""]):after{content:attr(data-cd);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;background:#000a}.skill b{display:block;font-size:18px;color:#ffbd54}.hm{position:absolute;left:50%;top:50%;z-index:12;width:22px;height:22px;transform:translate(-50%,-50%) rotate(45deg) scale(.7);border:2px solid rgba(255,255,255,.95);border-radius:2px;box-shadow:0 0 5px #fff,0 0 13px #ffd34d,0 0 22px #ff9d24;opacity:0;pointer-events:none;will-change:transform,opacity;filter:drop-shadow(0 0 3px #fff)}.hm.on{opacity:1;animation:hitConfirm .24s cubic-bezier(.16,.9,.25,1) forwards;border-color:#fff36b}.hm:before,.hm:after{content:"";position:absolute;background:#fff36b;box-shadow:0 0 4px #fff,0 0 9px #ffcf38}.hm:before{width:30px;height:2px;left:-6px;top:8px}.hm:after{width:2px;height:30px;left:8px;top:-6px}@keyframes hitConfirm{0%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(.38)}35%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1.28)}68%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(.94)}100%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1)}}#flash{position:absolute;inset:0;opacity:0}#banner{position:fixed;top:26%;left:0;right:0;text-align:center;font-size:clamp(36px,10vw,78px);font-weight:900;letter-spacing:.08em;color:#ffb347;text-shadow:0 0 28px #ff6a00,0 5px 0 #3a1500;opacity:0;pointer-events:none;z-index:7}#spd{position:absolute;inset:0;opacity:0;background:radial-gradient(circle,transparent 38%,rgba(160,235,255,.65) 100%)}#vig{position:absolute;inset:0;box-shadow:inset 0 0 120px 40px #d6283a;opacity:0}
+.skill{position:relative}.skill[data-cd]:not([data-cd=""]):after{content:attr(data-cd);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;background:#000a}.skill b{display:block;font-size:18px;color:#ffbd54}.hm{position:absolute;left:50%;top:50%;z-index:12;width:14px;height:14px;transform:translate(-50%,-50%) rotate(45deg) scale(.7);border:1.5px solid rgba(255,255,255,.95);border-radius:2px;box-shadow:0 0 3px #fff,0 0 7px #ffd34d;opacity:0;pointer-events:none;will-change:transform,opacity;filter:drop-shadow(0 0 2px #fff)}.hm.on{opacity:1;animation:hitConfirm .2s cubic-bezier(.16,.9,.25,1) forwards;border-color:#fff36b}.hm:before,.hm:after{content:"";position:absolute;background:#fff36b;box-shadow:0 0 3px #fff,0 0 5px #ffcf38}.hm:before{width:18px;height:1.5px;left:-3px;top:5px}.hm:after{width:1.5px;height:18px;left:5px;top:-3px}@keyframes hitConfirm{0%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(.55)}45%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1.08)}100%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1)}}#flash{position:absolute;inset:0;opacity:0}#banner{position:fixed;top:26%;left:0;right:0;text-align:center;font-size:clamp(36px,10vw,78px);font-weight:900;letter-spacing:.08em;color:#ffb347;text-shadow:0 0 28px #ff6a00,0 5px 0 #3a1500;opacity:0;pointer-events:none;z-index:7}#spd{position:absolute;inset:0;opacity:0;background:radial-gradient(circle,transparent 38%,rgba(160,235,255,.65) 100%)}#vig{position:absolute;inset:0;box-shadow:inset 0 0 120px 40px #d6283a;opacity:0}
 
 #settingsBtn{position:fixed;top:max(58px,calc(env(safe-area-inset-top) + 54px));right:max(10px,env(safe-area-inset-right));z-index:120;display:none;width:42px;height:42px;padding:0;border:1px solid #d5e9ff;border-radius:10px;background:#10243bf2;color:#fff;font-size:21px;font-weight:900;box-shadow:0 3px 14px #000b;pointer-events:auto;touch-action:manipulation}
 #settingsModal{position:fixed;z-index:200;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:#020812c9;backdrop-filter:blur(8px);pointer-events:auto}
@@ -139,13 +139,13 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 @media(max-width:700px){#ravenScopeOverlay .scope-circle{width:min(82vw,72vh);height:min(82vw,72vh)}#ravenScopeOverlay .scope-label{font-size:8px;letter-spacing:1px}}
 
 /* 헤드샷은 글자 없이 짧고 날카로운 조준선 파편으로만 구분 */
-.hm.headshot{width:22px;height:22px;border:1.5px solid #ff3b45;border-radius:50%;background:radial-gradient(circle,#fff 0 1.5px,#ff3545 2px 3px,transparent 4px);box-shadow:0 0 5px #fff,0 0 12px #ff2638;animation:headshotConfirm .19s cubic-bezier(.16,.9,.25,1) forwards}
-.hm.headshot:before,.hm.headshot:after{background:#ff3545;box-shadow:0 0 5px #ff2638,0 0 10px #ff2638}
-.hm.headshot:before{width:30px;height:1.5px;left:-5px;top:9px}
+.hm.headshot{width:16px;height:16px;border:1.5px solid #ff3b45;border-radius:50%;background:radial-gradient(circle,#fff 0 1px,#ff3545 1.5px 2px,transparent 3px);box-shadow:0 0 3px #fff,0 0 7px #ff2638;animation:headshotConfirm .18s cubic-bezier(.16,.9,.25,1) forwards}
+.hm.headshot:before,.hm.headshot:after{background:#ff3545;box-shadow:0 0 3px #ff2638,0 0 6px #ff2638}
+.hm.headshot:before{width:20px;height:1.5px;left:-3px;top:6px}
 .hm.headshot:after{width:1.5px;height:30px;left:9px;top:-5px}
-@keyframes headshotConfirm{0%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(.35)}55%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1.2)}100%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1)}}
+@keyframes headshotConfirm{0%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(.55)}55%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1.08)}100%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1)}}55%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1.2)}100%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1)}}
 /* 오버워치 스타일 처치 확인: 조준선 중앙에 짧게 나타나는 해골 */
-.hm.kill{width:30px;height:30px;border:0;border-radius:0;background:none;box-shadow:none;transform:translate(-50%,-50%) scale(.55);animation:killConfirm .42s cubic-bezier(.16,.9,.25,1) forwards}
+.hm.kill{width:22px;height:22px;border:0;border-radius:0;background:none;box-shadow:none;transform:translate(-50%,-50%) scale(.55);animation:killConfirm .42s cubic-bezier(.16,.9,.25,1) forwards}
 .hm.kill:before{content:"☠";position:absolute;left:50%;top:50%;transform:translate(-50%,-54%) rotate(0);width:auto;height:auto;background:none;color:#ff2638;font:900 27px/1 Arial,sans-serif;-webkit-text-stroke:.45px #ff7882;text-shadow:0 0 2px #ffb0b5,0 0 6px #ff2638,0 0 13px #e00020;box-shadow:none}
 .hm.kill:after{display:none}
 @keyframes killConfirm{0%{opacity:0;transform:translate(-50%,-50%) scale(.45)}35%{opacity:1;transform:translate(-50%,-50%) scale(1.18)}65%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.92)}}
@@ -1324,15 +1324,15 @@ function updateViewModel(dt){
    const trigger=i===2?attackPulse*.48:attackPulse*.12;
    const rightCurl=THREE.MathUtils.clamp(fingerCurl+(i===0?.08:0)+(i===3?-.04:0)+trigger,0,.98);
    const lf=chronoVM.leftFingers[i],rf=chronoVM.rightFingers[i];
-   lf.pivot.rotation.set(leftCurl*.82,-spread,-.025*gesture);
-   lf.midPivot.rotation.x=leftCurl*.98;
-   rf.pivot.rotation.set(rightCurl*.9,spread,.035*gesture+attackPulse*(i===2?.13:0));
-   rf.midPivot.rotation.x=rightCurl*1.08;
+   const fan=(i-1.5)*(.075+.055*Math.sin(t*2.1+i*.7))+(splitPose?.12:0)*gesture;
+   const knuckleWave=.045*Math.sin(t*3.2-i*.65);
+   lf.pivot.rotation.set(leftCurl*.68+knuckleWave,-spread+fan,-.035*gesture+fan*.35);
+   lf.midPivot.rotation.set(leftCurl*.88+knuckleWave*.7,fan*.22,-fan*.42);
+   rf.pivot.rotation.set(rightCurl*.72+knuckleWave,spread-fan,.035*gesture-fan*.35+attackPulse*(i===2?.1:0));
+   rf.midPivot.rotation.set(rightCurl*.94+knuckleWave*.8,-fan*.2,fan*.38+attackPulse*(i===2?-.06:0));
   }
-  chronoVM.leftThumb.rotation.x=fingerCurl*.58;
-  chronoVM.rightThumb.rotation.x=fingerCurl*.58+attackPulse*.32;
-  chronoVM.leftThumb.rotation.z=-.68-fingerCurl*.22;
-  chronoVM.rightThumb.rotation.z=.68+fingerCurl*.22-attackPulse*.22;
+  chronoVM.leftThumb.rotation.set(fingerCurl*.42+.04*Math.sin(t*2.7),-.12+fingerCurl*.12,-.68-fingerCurl*.22-.08*Math.sin(t*2));
+  chronoVM.rightThumb.rotation.set(fingerCurl*.42+attackPulse*.18+.04*Math.sin(t*2.5),.12-fingerCurl*.12,.68+fingerCurl*.22-attackPulse*.22+.06*Math.sin(t*2.2));
   chronoVM.dial.visible=!!chronoPose;
   const dialBreath=1+.035*Math.sin(t*5)*gesture;
   chronoVM.dial.scale.setScalar(1+(dialScale-1)*gesture*dialBreath);
