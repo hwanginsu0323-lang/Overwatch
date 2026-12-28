@@ -1453,8 +1453,8 @@ function updateViewModel(dt){
    const leftCurl=THREE.MathUtils.clamp(idleCurl+curl*.78*skill+fingerWave,-.35,1.45);
    const rightCurl=THREE.MathUtils.clamp(idleCurl+curl*.78*skill+(i===1?attack*1.2:attack*.16)+fingerWave,-.35,1.5);
    const lf=chronoVM.leftFingers[i],rf=chronoVM.rightFingers[i];
-   lf.pivot.rotation.set(leftCurl+fan*.12,0,-fan*.5+skillFan);lf.midPivot.rotation.set(leftCurl*1.18+fingerWave,0,fan*.2);
-   rf.pivot.rotation.set(rightCurl+fan*.12,0,fan*.5-skillFan);rf.midPivot.rotation.set(rightCurl*1.22+fingerWave,0,-fan*.2);
+   lf.pivot.rotation.set(leftCurl+fan*.12,0,-fan*.5+skillFan);lf.midPivot.rotation.set(leftCurl*1.18+fingerWave,0,fan*.2);if(lf.tipPivot)lf.tipPivot.rotation.set(leftCurl*.72,0,0);
+   rf.pivot.rotation.set(rightCurl+fan*.12,0,fan*.5-skillFan);rf.midPivot.rotation.set(rightCurl*1.22+fingerWave,0,-fan*.2);if(rf.tipPivot)rf.tipPivot.rotation.set(rightCurl*.76+attack*.12,0,0);
   }
   chronoVM.leftThumb.rotation.set(.12*skill,-.08-wristYaw*.3*skill,.55+.62*skill+curl*.22*skill);
   chronoVM.rightThumb.rotation.set(.12*skill,-.08+wristYaw*.3*skill,-.55-.55*skill-.22*attack-curl*.2*skill);
