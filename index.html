@@ -4005,6 +4005,7 @@ function ravenLastChamber(){
  spawnBurst(muzzle,0xd9fbff,30,4.5);ring(player.position.clone().setY(.08),0x45e5dc,.35,5.5,.42);
 }
 function ravenSleepUlt(){
+ sendNetEvent('ult');
  const dir=camera.getWorldDirection(new THREE.Vector3()).normalize(),origin=camera.position.clone(),maxRange=46;
  let best=maxRange,hit=null,impact=null;
  for(const t of targets){if(!t.userData.alive)continue;const center=t.position.clone().add(new THREE.Vector3(0,1.15,0)),v=center.clone().sub(origin),along=v.dot(dir);if(along<0||along>best)continue;const closest=origin.clone().addScaledVector(dir,along);if(center.distanceTo(closest)<1.05){best=along;hit=t;impact=center;}}
