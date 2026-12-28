@@ -1303,29 +1303,36 @@ function updateViewModel(dt){
   const armZ=-.9-.12*gesture+lean*gesture+.012*Math.sin(t*1.2);
   chronoVM.left.position.set(leftX,armY+.018*wave*gesture,armZ);
   chronoVM.right.position.set(rightX,armY-.014*wave*gesture,armZ-.16*jab);
-  const fingerCurl=THREE.MathUtils.clamp(.12+.12*Math.sin(t*1.8)+(fieldPose?.18:0)+(rewindPose?-.08:0)+(splitPose?-.22:0)+(ultPose?.28:0)+jab*.2,0,.78);
-  chronoVM.left.rotation.set(-.12*gesture+.035*wave*gesture, .08*gesture, -.08+roll*gesture-wrist*gesture*.22+.018*Math.sin(t*2.2));
-  chronoVM.right.rotation.set(-.12*gesture-.025*wave*gesture, -.08*gesture, .08-roll*gesture+wrist*gesture*.22-.2*jab-.015*Math.sin(t*2));
-  // 팔꿈치가 먼저 접히고 어깨가 따라오는 지연 보간으로 기계적인 통째 회전을 줄인다.
-  const shoulderSwing=.055*Math.sin(t*1.65)+reach*.48*gesture+.12*jab;
+  // 평타 입력을 손가락 관절에 직접 연결하는 독립 타격 펄스
+  const attackPulse=attackAnim>0?Math.sin(Math.PI*THREE.MathUtils.clamp(1-attackAnim,0,1)):0;
+  const fingerCurl=THREE.MathUtils.clamp(.07+.045*Math.sin(t*1.8)+(fieldPose?.22:0)+(rewindPose?.16:0)+(splitPose?-.16:0)+(ultPose?.34:0)+attackPulse*.34,0,.88);
+  chronoVM.left.rotation.set(-.12*gesture+.035*wave*gesture-.08*attackPulse,.08*gesture,-.08+roll*gesture-wrist*gesture*.22+.018*Math.sin(t*2.2));
+  chronoVM.right.rotation.set(-.12*gesture-.025*wave*gesture-.16*attackPulse,-.08*gesture,.08-roll*gesture+wrist*gesture*.22-.28*attackPulse-.015*Math.sin(t*2));
+  // 어깨-팔꿈치-손목의 반응을 서로 다른 위상으로 연결
+  const shoulderSwing=.055*Math.sin(t*1.65)+reach*.48*gesture+.12*attackPulse;
   chronoVM.leftUpper.rotation.z=-.08+shoulderSwing+roll*.24*gesture;
   chronoVM.rightUpper.rotation.z=.08-shoulderSwing-roll*.24*gesture;
   chronoVM.leftUpper.rotation.x=.035*Math.sin(t*1.2)+.12*gesture;
-  chronoVM.rightUpper.rotation.x=-.03*Math.sin(t*1.2)+.1*gesture;
+  chronoVM.rightUpper.rotation.x=-.03*Math.sin(t*1.2)+.1*gesture+.08*attackPulse;
   chronoVM.leftElbow.rotation.x=.08+.18*gesture+.05*Math.sin(t*2.4);
-  chronoVM.rightElbow.rotation.x=.08+.2*gesture+.04*Math.sin(t*2.1)-.1*jab;
+  chronoVM.rightElbow.rotation.x=.08+.2*gesture+.04*Math.sin(t*2.1)-.1*attackPulse;
   chronoVM.leftShoulder.rotation.z=-.1+shoulderSwing*.35;
   chronoVM.rightShoulder.rotation.z=.1-shoulderSwing*.35;
   for(let i=0;i<4;i++){
-   const spread=(splitPose?.16:fieldPose?.08:0)*gesture*(i-1.5);
-   for(const [hand,side] of [[chronoVM.leftFingers,-1],[chronoVM.rightFingers,1]]){
-    const f=hand[i],curl=fingerCurl+(i===0?.06:0)+(i===3?-.035:0);
-    f.pivot.rotation.set(curl*.7,side*spread,side*.035*gesture);
-    f.midPivot.rotation.x=curl*.85;
-   }
+   const spread=(splitPose?.22:fieldPose?.13:0)*gesture*(i-1.5);
+   const leftCurl=THREE.MathUtils.clamp(fingerCurl+(i===0?.08:0)+(i===3?-.04:0)+(rewindPose?.12:0),0,.95);
+   const trigger=i===2?attackPulse*.48:attackPulse*.12;
+   const rightCurl=THREE.MathUtils.clamp(fingerCurl+(i===0?.08:0)+(i===3?-.04:0)+trigger,0,.98);
+   const lf=chronoVM.leftFingers[i],rf=chronoVM.rightFingers[i];
+   lf.pivot.rotation.set(leftCurl*.82,-spread,-.025*gesture);
+   lf.midPivot.rotation.x=leftCurl*.98;
+   rf.pivot.rotation.set(rightCurl*.9,spread,.035*gesture+attackPulse*(i===2?.13:0));
+   rf.midPivot.rotation.x=rightCurl*1.08;
   }
-  chronoVM.leftThumb.rotation.x=fingerCurl*.48;chronoVM.rightThumb.rotation.x=fingerCurl*.48;
-  chronoVM.leftThumb.rotation.z=-.7-fingerCurl*.18;chronoVM.rightThumb.rotation.z=.7+fingerCurl*.18;
+  chronoVM.leftThumb.rotation.x=fingerCurl*.58;
+  chronoVM.rightThumb.rotation.x=fingerCurl*.58+attackPulse*.32;
+  chronoVM.leftThumb.rotation.z=-.68-fingerCurl*.22;
+  chronoVM.rightThumb.rotation.z=.68+fingerCurl*.22-attackPulse*.22;
   chronoVM.dial.visible=!!chronoPose;
   const dialBreath=1+.035*Math.sin(t*5)*gesture;
   chronoVM.dial.scale.setScalar(1+(dialScale-1)*gesture*dialBreath);
