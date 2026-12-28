@@ -1211,21 +1211,42 @@ function makeViewModel(type){
 
  barrier.position.set(0,.05,-1.25);barrier.visible=false;V.add(barrier);
 }
-function spawnBurst(pos,color=0x6fe0ff,count=18,power=4){
- const group=new THREE.Group();group.position.copy(pos);scene.add(group);
- const mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95});
+// 공통 VFX 코어: 발광 코어·외곽 링·입자 층을 조합해 모든 영웅의 충돌 피드백을 강화
+function spawnBurst(pos,color=0x6fe0ff,count=24,power=4){
+ const coreMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false});
+ const glowMat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.72,blending:THREE.AdditiveBlending,depthWrite:false});
+ const flash=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),glowMat.clone());
+ flash.position.copy(pos);scene.add(flash);fx.push({mesh:flash,vel:new THREE.Vector3(),life:.2,max:.2,expand:true,grow:17});
+ const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.085,1),coreMat);
+ core.position.copy(pos);scene.add(core);fx.push({mesh:core,vel:new THREE.Vector3(),life:.13,max:.13,expand:true,grow:8});
  for(let i=0;i<count;i++){
-  const m=new THREE.Mesh(new THREE.SphereGeometry(.045+Math.random()*.045,6,6),mat);
-  m.position.set(0,0,0);group.add(m);
-  const v=new THREE.Vector3(Math.random()-.5,Math.random()-.2,Math.random()-.5).normalize().multiplyScalar(power*(.35+Math.random()));
-  fx.push({mesh:m,vel:v,life:.35+Math.random()*.35,max:.7});
+  const dir=new THREE.Vector3(Math.random()*2-1,(Math.random()*1.5)-.35,Math.random()*2-1).normalize();
+  const speed=power*(.32+Math.random()*.78),size=.025+Math.random()*.055;
+  const geo=i%3===0?new THREE.OctahedronGeometry(size,0):new THREE.IcosahedronGeometry(size,0);
+  const mat=(i%4===0?coreMat:glowMat).clone();
+  const m=new THREE.Mesh(geo,mat);m.position.copy(pos);m.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);scene.add(m);
+  fx.push({mesh:m,vel:dir.multiplyScalar(speed),life:.32+Math.random()*.32,max:.64});
  }
- const flash=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.7}));
- group.add(flash);fx.push({mesh:flash,vel:new THREE.Vector3(),life:.16,max:.16,expand:true});
+ ring(pos.clone().add(new THREE.Vector3(0,.035,0)),color,.24,1.7,.28,false);
+ ring(pos.clone().add(new THREE.Vector3(0,.055,0)),0xffffff,.12,1.15,.19,false);
 }
-function ring(pos,color,r0,grow,life,vert){const m=new THREE.Mesh(new THREE.RingGeometry(r0,r0*1.25,40),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false}));m.position.copy(pos);if(!vert)m.rotation.x=-Math.PI/2;scene.add(m);fx.push({mesh:m,vel:new THREE.Vector3(),life,max:life,expand:true,grow})}
-function part(pos,vel,color,life,size){const m=new THREE.Mesh(new THREE.SphereGeometry(size,6,6),new THREE.MeshBasicMaterial({color,transparent:true,opacity:1}));m.position.copy(pos);scene.add(m);fx.push({mesh:m,vel,life,max:life})}
-function trail(a,b,c){const delta=b.clone().sub(a),len=delta.length();if(len<.01)return;const beam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.19,len,8,1,true),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.58,side:THREE.DoubleSide,depthWrite:false}));beam.position.copy(a).add(b).multiplyScalar(.5);beam.position.y+=1;beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());scene.add(beam);fx.push({mesh:beam,vel:new THREE.Vector3(),life:.075,max:.075,expand:true,grow:1.2,projectileTrace:true});for(let i=0;i<5;i++){const q=a.clone().lerp(b,i/5);q.y+=.9;part(q,new THREE.Vector3((Math.random()-.5)*.7,.08,(Math.random()-.5)*.7),c,.09,.035)}}
+function ring(pos,color,r0,grow,life,vert){
+ const outer=new THREE.Mesh(new THREE.RingGeometry(r0,r0*1.22,64),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.88,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+ outer.position.copy(pos);if(!vert)outer.rotation.x=-Math.PI/2;scene.add(outer);fx.push({mesh:outer,vel:new THREE.Vector3(),life,max:life,expand:true,grow});
+}
+function part(pos,vel,color,life,size){
+ const m=new THREE.Mesh(new THREE.IcosahedronGeometry(size,0),new THREE.MeshBasicMaterial({color,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending}));
+ m.position.copy(pos);scene.add(m);fx.push({mesh:m,vel,life,max:life});
+}
+function trail(a,b,c){
+ const delta=b.clone().sub(a),len=delta.length();if(len<.01)return;
+ const axis=delta.clone().normalize(),mid=a.clone().add(b).multiplyScalar(.5);mid.y+=1;
+ const outer=new THREE.Mesh(new THREE.CylinderGeometry(.045,.22,len,12,1,true),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.42,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+ outer.position.copy(mid);outer.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis);scene.add(outer);fx.push({mesh:outer,vel:new THREE.Vector3(),life:.095,max:.095,expand:true,grow:1.35,projectileTrace:true});
+ const core=new THREE.Mesh(new THREE.CylinderGeometry(.012,.065,len,8,1,true),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.78,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+ core.position.copy(mid);core.quaternion.copy(outer.quaternion);scene.add(core);fx.push({mesh:core,vel:new THREE.Vector3(),life:.065,max:.065,expand:true,grow:1.2,projectileTrace:true});
+ for(let i=0;i<7;i++){const q=a.clone().lerp(b,i/7);q.y+=.9;part(q,new THREE.Vector3((Math.random()-.5)*.7,.08,(Math.random()-.5)*.7),c,.12,.025)}
+}
 function swirl(dt){if(Math.random()<dt*40){let a=Math.random()*6.28,r=1.5+Math.random()*3.5;part(player.position.clone().add(new THREE.Vector3(Math.cos(a)*r,.2,Math.sin(a)*r)),new THREE.Vector3(-Math.sin(a)*4,2+Math.random()*2,Math.cos(a)*4),0x9fefff,.7,.08)}}
 function speedFx(){const v=$('spd');v.style.transition='none';v.style.opacity=.9;setTimeout(()=>{v.style.transition='opacity .45s';v.style.opacity=0},30)}
 function swingFx(){
