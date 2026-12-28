@@ -802,6 +802,26 @@ function makeViewModel(type){
  bladeArmG=dagArmG=null;
  viewModel=new THREE.Group();camera.add(viewModel);
  const V=viewModel,fr=type==='frost',M=(c,m,r,e,ei)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r,emissive:e||0,emissiveIntensity:ei||0});
+ if(type==='chrono'){
+  const armor=M(0x18202b,.86,.2),silver=M(0xd7d1bd,.9,.17),gold=M(0xf2bd3f,.55,.2,0xb87808,2.5),light=M(0xffdf75,.35,.16,0xe6a91e,3.2),dark=M(0x080d15,.7,.25);
+  const makeHand=(side)=>{
+   const h=new THREE.Group();h.position.set(side*.48,-.48,-.9);h.rotation.z=side*-.08;V.add(h);
+   const fore=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.43,6,12),armor);fore.rotation.z=side*-.12;fore.position.set(side*-.04,-.13,.02);h.add(fore);
+   const cuff=new THREE.Mesh(new THREE.TorusGeometry(.145,.026,8,28),gold);cuff.position.set(0,.08,-.015);h.add(cuff);
+   const palm=new THREE.Mesh(new THREE.SphereGeometry(.145,18,14),silver);palm.scale.set(.88,.62,1.25);palm.position.set(0,.16,-.12);h.add(palm);
+   for(let f=0;f<4;f++){const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.16,4,8),silver);finger.position.set((f-1.5)*.075,.18,-.28);finger.rotation.x=-.25;h.add(finger);const tip=new THREE.Mesh(new THREE.SphereGeometry(.036,8,6),light);tip.position.set((f-1.5)*.075,.17,-.39);h.add(tip)}
+   const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.042,.12,4,8),silver);thumb.position.set(side*.15,.1,-.18);thumb.rotation.z=side*-.75;h.add(thumb);
+   const sigil=new THREE.Mesh(new THREE.TorusGeometry(.105,.012,6,24),light);sigil.position.set(0,.23,-.16);h.add(sigil);
+   return h;
+  };
+  const left=makeHand(-1),right=makeHand(1);
+  const dial=new THREE.Group();dial.position.set(0,-.02,-1.05);V.add(dial);
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(.2,40),new THREE.MeshBasicMaterial({color:0xf2bd3f,transparent:true,opacity:.1,side:THREE.DoubleSide,depthWrite:false}));dial.add(disc);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.22,.014,6,48),new THREE.MeshBasicMaterial({color:0xffdf75,transparent:true,opacity:.8,depthWrite:false}));dial.add(rim);
+  for(let n=0;n<12;n++){const tick=new THREE.Mesh(new THREE.BoxGeometry(.012,.045,.008),new THREE.MeshBasicMaterial({color:0xffdf75}));const a=n*Math.PI/6;tick.position.set(Math.sin(a)*.18,Math.cos(a)*.18,.005);tick.rotation.z=-a;dial.add(tick)}
+  const handA=new THREE.Mesh(new THREE.BoxGeometry(.012,.13,.012),new THREE.MeshBasicMaterial({color:0xfff4c5}));handA.position.z=.012;handA.position.y=.055;dial.add(handA);
+  window.__chronoVM={left,right,dial,handA,baseLeft:left.position.clone(),baseRight:right.position.clone()};barrier=new THREE.Group();barrier.visible=false;V.add(barrier);return;
+ }
  if(type==='raven'){
   const armor=M(0x101923,.88,.23),silver=M(0xa9bdc9,.92,.19),dark=M(0x070d15,.72,.3),crimson=M(0xe34b5b,.35,.16,0x650819,2.8),glass=new THREE.MeshPhysicalMaterial({color:0xff8290,metalness:.25,roughness:.08,transparent:true,opacity:.72,emissive:0x650819,emissiveIntensity:1.5});
   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.125,.46,8,16),armor);arm.position.set(.49,-.56,-.94);arm.rotation.z=-.12;V.add(arm);
@@ -1146,6 +1166,16 @@ function updateViewModel(dt){
  if(voltChargeActive){voltChargeT-=dt;if(voltChargeT<=0){voltChargeActive=false;voltChargeT=0;fireVoltPlasma();}}
  const t=performance.now()*.001,mvg=localMoveBlend>.06,fr=chosen==='frost',gj=chosen==='genji',ravenScopeStable=chosen==='raven'&&(window.ravenFocusUntil||0)>performance.now();
  equip=Math.max(0,equip-dt*2.6);genjiDrawT=Math.max(0,genjiDrawT-dt);genjiDashRoll=Math.max(0,genjiDashRoll-dt);genjiDeflectPulse=Math.max(0,genjiDeflectPulse-dt);castT=Math.max(0,castT-dt*(castK==='titanUlt'||castK==='genjiFlurry'||castK==='eclipseRift'||castK==='eclipseUltSlash'||castK==='eclipseUltSheath'?1:castK==='u'?1.2:3));
+ const chronoVM=chosen==='chrono'?window.__chronoVM:null,chronoPose=chosen==='chrono'?window.__chronoSkillPose:null;
+ if(chronoVM){
+  let q=0;if(chronoPose){q=THREE.MathUtils.clamp((performance.now()-chronoPose.start)/chronoPose.duration,0,1);if(q>=1)window.__chronoSkillPose=null;}
+  const wind=Math.sin(Math.PI*Math.min(1,q/.38)),pull=q>.34?Math.sin(Math.PI*THREE.MathUtils.clamp((q-.34)/.66,0,1)):0;
+  chronoVM.left.position.set(-.48-.2*wind+.08*pull,-.48+.12*wind-.04*pull,-.9-.18*wind+.08*pull);
+  chronoVM.right.position.set(.48+.2*wind-.08*pull,-.48+.12*wind-.04*pull,-.9-.18*wind+.08*pull);
+  chronoVM.left.rotation.set(-.2*wind+.08*pull,0,.22+wind*.48-pull*.25);
+  chronoVM.right.rotation.set(-.2*wind+.08*pull,0,-.22-wind*.48+pull*.25);
+  chronoVM.dial.visible=!!chronoPose;chronoVM.dial.rotation.z-=dt*(chronoPose?14:0);chronoVM.handA.rotation.z-=dt*18;
+ }
  const e=equip*equip,p=ravenScopeStable?1:(attackAnim>0?1-attackAnim:1);attackAnim=Math.max(0,attackAnim-dt/attackDur);
  let vx=ravenScopeStable?0:Math.sin(localMovePhase)*.014*localMoveBlend,vy=ravenScopeStable?0:-(Math.abs(Math.sin(localMovePhase*2))*.018*localMoveBlend+Math.sin(t*1.6)*.004)-e*.7,vz=castK==='dash'?castT*.18:0,rx=-castT*(castK==='u'?.35:.2),ry=0,rz=keys.KeyA?.04:keys.KeyD?-.04:0;
  const swx=ravenScopeStable?0:Math.max(-50,Math.min(50,swayX)),swy=ravenScopeStable?0:Math.max(-50,Math.min(50,swayY));if(ravenScopeStable){swayX=0;swayY=0}else{swayX*=Math.pow(.0005,dt);swayY*=Math.pow(.0005,dt)}ry-=swx*.0022;rx-=swy*.0018;
@@ -3317,7 +3347,7 @@ function novarGravityInversion(){
  castT=.55;castK='novarShift';shake=Math.max(shake,.28);fovP=Math.max(fovP,3);spawnBurst(center.clone().setY(.5),0x9b55ff,28,4.5);toast('반중력 지대 전개!');flash('#d9c1ff');sfx(115,.32,'sawtooth',.15,2.2);
 }
 function updateNovarGravityField(dt){const f=novarGravityField;if(!f)return;const now=performance.now();if(now>=f.until){scene.remove(f.group);novarGravityField=null;return;}f.group.rotation.y+=dt*.32;const pulse=.96+Math.sin(now*.006)*.035;f.group.scale.set(pulse,1,pulse);if(now>=f.nextTick){f.nextTick=now+180;for(const t of targets){const u=t.userData;if(!u.alive||Math.hypot(t.position.x-f.center.x,t.position.z-f.center.z)>f.radius)continue;u.novarFieldLiftUntil=now+600;if(!u.novarFieldNextDamage||now>=u.novarFieldNextDamage){u.novarFieldNextDamage=now+900;hitBot(t,3,f.center,0,.12,0);}if(!u.novarFieldFxAt||now-u.novarFieldFxAt>500){u.novarFieldFxAt=now;spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.2,0)),0xc6a0ff,7,1.8);}}}}
-function skill1(){if(!running||skillCd[0]>0||dash||castT>0)return;combatCastFeedback(1.15);if(chosen==='raven'){sendNetEvent('skill1');skillCd[0]=9;fireRavenShot(72,68,'ravenBreak');toast('브레이크 샷!');return;}if(chosen==='novar'){sendNetEvent('skill1');skillCd[0]=9;novarGravityInversion();return;}if(chosen==='eclipse'){sendNetEvent('skill1',{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});skillCd[0]=8;riftCut();return;}sendNetEvent("skill1",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});skillCd[0]=chosen==='drake'?9:chosen==='frost'?5.5:chosen==='genji'?8:chosen==='volt'?8.5:7.5;castT=1;castK='dash';const d=forward();
+function skill1(){if(!running||skillCd[0]>0||dash||castT>0)return;combatCastFeedback(1.15);if(chosen==='chrono'){sendNetEvent('skill1');skillCd[0]=8;castT=1.05;castK='chronoRewind';iframe=.35;window.__chronoSkillPose={start:performance.now(),duration:1.05};const from=player.position.clone(),dir=forward().setY(0).normalize(),to=from.clone().addScaledVector(dir,-3.8);to.x=THREE.MathUtils.clamp(to.x,-36,36);to.z=THREE.MathUtils.clamp(to.z,-36,36);ring(from.clone().setY(.06),0xf2bd3f,.35,5,.42);spawnBurst(from.clone().add(new THREE.Vector3(0,1,0)),0xffdf75,24,4);player.position.copy(to);ring(to.clone().setY(.06),0xffdf75,.25,5.5,.45);spawnBurst(to.clone().add(new THREE.Vector3(0,1,0)),0xfff0b0,28,4.8);flash('#ffe5a0');fovP=7;shake=.3;sfx(180,.25,'sawtooth',.12,.55);toast('시간 역행!');return;}if(chosen==='raven'){sendNetEvent('skill1');skillCd[0]=9;fireRavenShot(72,68,'ravenBreak');toast('브레이크 샷!');return;}if(chosen==='novar'){sendNetEvent('skill1');skillCd[0]=9;novarGravityInversion();return;}if(chosen==='eclipse'){sendNetEvent('skill1',{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});skillCd[0]=8;riftCut();return;}sendNetEvent("skill1",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});skillCd[0]=chosen==='drake'?9:chosen==='frost'?5.5:chosen==='genji'?8:chosen==='volt'?8.5:7.5;castT=1;castK='dash';const d=forward();
  if(chosen==='drake'){const aim=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).normalize();startDash('drakeLeap',aim,0,.32);dash.phase='rise';dash.aim=aim.clone();dash.rise=.32;dash.sp=0;dash.t=.32;dash.T=.32;dash.elapsed=0;jump=1;jumpH=6.2;jumpRate=1.08;iframe=1.15;shake=.22;fovP=7;castT=1.1;castK='drakeLeap';ring(player.position.clone().setY(.08),0x16cfff,.35,3.4,.38,true);spawnBurst(player.position.clone().add(new THREE.Vector3(0,.65,0)),0x168fff,26,4);toast('용의 강습!');sfx(115,.32,'sawtooth',.18,.75);return}
  if(chosen==='genji'){const from=player.position.clone();startDash('genji',d,19,.32);iframe=.32;genjiDashRoll=.32;speedFx();trail(from,from.clone().addScaledVector(d,7),0x58f29a);ring(from.clone().setY(.9),0x58f29a,.45,3.8,.28,true);toast('질풍참!');shake=.45;sfx(260,.22,'sawtooth',.13,2.4);return}
  if(chosen==='frog'){const from=player.position.clone();startDash('frog',forward(),13,.48);iframe=.25;jump=.7;jumpH=1.2;jumpRate=1.5;ring(from.clone().setY(.06),0x9bdf45,.35,6,.4);spawnBurst(from.clone().setY(.5),0xbaff62,22,4);toast('늪지 도약!');return}
