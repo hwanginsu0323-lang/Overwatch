@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.29-06</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.29-07</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -976,26 +976,29 @@ function makeViewModel(type){
    }
    const palmCore=new THREE.Mesh(new THREE.CircleGeometry(.072,28),glass);palmCore.position.set(0,.17,-.255);h.add(palmCore);
    const palmRing=new THREE.Mesh(new THREE.TorusGeometry(.083,.012,8,28),light);palmRing.position.set(0,.17,-.26);h.add(palmRing);
+   // 손가락은 손바닥 위쪽으로 뻗는 3단 관절 구조
    const fingers=[];
    for(let f=0;f<4;f++){
-    const x=(f-1.5)*.078,pivot=new THREE.Group();pivot.position.set(x,.19,-.255);h.add(pivot);
-    const base=new THREE.Mesh(new THREE.CapsuleGeometry(.036,.105,7,12),silver);base.position.set(0,0,-.055);base.rotation.set(Math.PI/2,0,0);pivot.add(base);
-    const midPivot=new THREE.Group();midPivot.position.set(0,0,-.125);pivot.add(midPivot);
-    const mid=new THREE.Mesh(new THREE.CapsuleGeometry(.031,.075,7,12),armor);mid.position.set(0,0,-.045);mid.rotation.set(Math.PI/2,0,0);midPivot.add(mid);
-    const tip=new THREE.Mesh(new THREE.SphereGeometry(.034,14,12),light);tip.position.set(0,0,-.105);midPivot.add(tip);
-    const knuckle=new THREE.Mesh(new THREE.SphereGeometry(.041,12,10),gold);knuckle.position.set(0,.018,-.015);pivot.add(knuckle);
-    const baseArmor=new THREE.Mesh(new THREE.CapsuleGeometry(.038,.095,5,10),armor);baseArmor.position.set(0,.002,-.058);baseArmor.rotation.set(Math.PI/2,0,0);pivot.add(baseArmor);
-    const midArmor=new THREE.Mesh(new THREE.CapsuleGeometry(.033,.064,5,10),silver);midArmor.position.set(0,.002,-.045);midPivot.add(midArmor);
-    const fingertip=new THREE.Mesh(new THREE.SphereGeometry(.031,14,10),gold);fingertip.position.set(0,.004,-.09);midPivot.add(fingertip);
-    const jointGlow=new THREE.Mesh(new THREE.SphereGeometry(.012,10,8),light);jointGlow.position.set(0,.02,-.022);midPivot.add(jointGlow);
-    fingers.push({pivot,midPivot});
+    const x=(f-1.5)*.067,baseLen=[.135,.16,.15,.125][f],midLen=baseLen*.66;
+    const pivot=new THREE.Group();pivot.position.set(x,.255,-.265);h.add(pivot);
+    const base=new THREE.Mesh(new THREE.CapsuleGeometry(.031,baseLen*.72,8,16),silver);base.position.y=baseLen*.42;pivot.add(base);
+    const shell=new THREE.Mesh(new THREE.CylinderGeometry(.027,.036,baseLen*.78,16,1),armor);shell.position.set(0,baseLen*.4,-.006);pivot.add(shell);
+    const knuckle=new THREE.Mesh(new THREE.SphereGeometry(.038,16,12),gold);knuckle.position.y=baseLen*.82;pivot.add(knuckle);
+    const midPivot=new THREE.Group();midPivot.position.set(0,baseLen*.82,0);pivot.add(midPivot);
+    const mid=new THREE.Mesh(new THREE.CapsuleGeometry(.025,midLen*.68,8,14),silver);mid.position.y=midLen*.38;midPivot.add(mid);
+    const midShell=new THREE.Mesh(new THREE.CylinderGeometry(.021,.03,midLen*.76,14,1),armor);midShell.position.set(0,midLen*.37,-.004);midPivot.add(midShell);
+    const jointRing=new THREE.Mesh(new THREE.TorusGeometry(.029,.006,6,16),light);jointRing.position.y=.006;midPivot.add(jointRing);
+    const tip=new THREE.Mesh(new THREE.SphereGeometry(.027,14,12),gold);tip.position.y=midLen*.78;midPivot.add(tip);
+    const nail=new THREE.Mesh(new THREE.SphereGeometry(.018,12,10),light);nail.scale.set(1,.45,.5);nail.position.set(0,midLen*.78,.018);midPivot.add(nail);
+    fingers.push({pivot,midPivot,baseLen,midLen});
    }
-   const thumbPivot=new THREE.Group();thumbPivot.position.set(side*.13,.105,-.17);thumbPivot.rotation.z=side*-.7;h.add(thumbPivot);
-   const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.13,7,12),silver);thumb.position.set(side*.035,0,-.045);thumb.rotation.set(Math.PI/2,0,side*.38);thumbPivot.add(thumb);
-   const thumbArmor=new THREE.Mesh(new THREE.CapsuleGeometry(.047,.075,5,10),armor);thumbArmor.position.set(side*.035,.006,-.04);thumbArmor.rotation.set(Math.PI/2,0,side*.38);thumbPivot.add(thumbArmor);
-   const thumbSeam=new THREE.Mesh(new THREE.TorusGeometry(.036,.008,6,16),light);thumbSeam.position.set(side*.035,.006,-.075);thumbSeam.rotation.x=Math.PI/2;thumbPivot.add(thumbSeam);
-   const thumbCap=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),gold);thumbCap.position.set(side*.045,.015,-.105);thumbPivot.add(thumbCap);
-   h.userData.fingers=fingers;h.userData.thumb=thumbPivot;
+   const thumbPivot=new THREE.Group();thumbPivot.position.set(side*.105,.13,-.245);thumbPivot.rotation.z=side*-.52;h.add(thumbPivot);
+   const thumbBase=new THREE.Mesh(new THREE.CapsuleGeometry(.037,.105,8,14),silver);thumbBase.position.set(side*.035,.045,0);thumbBase.rotation.z=side*.5;thumbPivot.add(thumbBase);
+   const thumbJoint=new THREE.Mesh(new THREE.SphereGeometry(.035,14,12),gold);thumbJoint.position.set(side*.07,.095,0);thumbPivot.add(thumbJoint);
+   const thumbMid=new THREE.Group();thumbMid.position.set(side*.07,.095,0);thumbPivot.add(thumbMid);
+   const thumbTip=new THREE.Mesh(new THREE.CapsuleGeometry(.03,.07,7,12),armor);thumbTip.position.set(side*.025,.045,0);thumbTip.rotation.z=side*.38;thumbMid.add(thumbTip);
+   const thumbNail=new THREE.Mesh(new THREE.SphereGeometry(.022,12,10),light);thumbNail.position.set(side*.035,.085,.018);thumbMid.add(thumbNail);
+   h.userData.fingers=fingers;h.userData.thumb=thumbPivot;h.userData.thumbMid=thumbMid;
    const sigil=new THREE.Mesh(new THREE.TorusGeometry(.105,.014,8,28),light);sigil.position.set(0,.23,-.16);h.add(sigil);
    const crest=new THREE.Mesh(new THREE.ConeGeometry(.045,.13,12),gold);crest.position.set(0,-.37,-.015);crest.rotation.x=Math.PI;h.add(crest);
    return h;
@@ -1014,7 +1017,7 @@ function makeViewModel(type){
   const launcherRails=[];
   for(let side of [-1,1]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.018,.035,.22),gold);rail.position.set(side*.083,.012,-.04);launcher.add(rail);launcherRails.push(rail);}
   // 손가락 마디마다 얇은 관절 링을 추가해 구부러짐이 읽히게 한다
-  for(const f of right.userData.fingers){const joint=new THREE.Mesh(new THREE.TorusGeometry(.028,.006,6,14),gold);joint.position.set(0,.012,-.11);f.midPivot.add(joint);}
+  for(const f of right.userData.fingers){const joint=new THREE.Mesh(new THREE.TorusGeometry(.026,.006,6,14),gold);joint.position.set(0,.008,0);f.midPivot.add(joint);}
   const dial=new THREE.Group();dial.position.set(0,-.02,-1.05);V.add(dial);
   const disc=new THREE.Mesh(new THREE.CircleGeometry(.23,48),new THREE.MeshBasicMaterial({color:0xf2bd3f,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false}));dial.add(disc);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(.25,.018,8,56),new THREE.MeshBasicMaterial({color:0xffdf75,transparent:true,opacity:.9,depthWrite:false}));dial.add(rim);
@@ -1023,7 +1026,7 @@ function makeViewModel(type){
   const handA=new THREE.Mesh(new THREE.BoxGeometry(.016,.16,.014),new THREE.MeshBasicMaterial({color:0xfff4c5}));handA.position.z=.014;handA.position.y=.065;dial.add(handA);
   const handB=new THREE.Mesh(new THREE.BoxGeometry(.012,.105,.012),new THREE.MeshBasicMaterial({color:0xffb92e}));handB.position.set(.025,-.035,.016);handB.rotation.z=1.05;dial.add(handB);
   const hub=new THREE.Mesh(new THREE.SphereGeometry(.025,12,10),new THREE.MeshBasicMaterial({color:0xffffff}));hub.position.z=.025;dial.add(hub);
-  window.__chronoVM={left,right,dial,handA,handB,launcher,barrel,muzzle,muzzleFlash,chargeRing,launcherRails,leftFingers:left.userData.fingers,rightFingers:right.userData.fingers,leftThumb:left.userData.thumb,rightThumb:right.userData.thumb,leftUpper:left.userData.upperPivot,rightUpper:right.userData.upperPivot,leftElbow:left.userData.elbow,rightElbow:right.userData.elbow,leftShoulder:left.userData.shoulder,rightShoulder:right.userData.shoulder,baseLeft:left.position.clone(),baseRight:right.position.clone()};barrier=new THREE.Group();barrier.visible=false;V.add(barrier);return;
+  window.__chronoVM={left,right,dial,handA,handB,launcher,barrel,muzzle,muzzleFlash,chargeRing,launcherRails,leftFingers:left.userData.fingers,rightFingers:right.userData.fingers,leftThumb:left.userData.thumb,rightThumb:right.userData.thumb,leftThumbMid:left.userData.thumbMid,rightThumbMid:right.userData.thumbMid,leftUpper:left.userData.upperPivot,rightUpper:right.userData.upperPivot,leftElbow:left.userData.elbow,rightElbow:right.userData.elbow,leftShoulder:left.userData.shoulder,rightShoulder:right.userData.shoulder,baseLeft:left.position.clone(),baseRight:right.position.clone()};barrier=new THREE.Group();barrier.visible=false;V.add(barrier);return;
  }
  if(type==='raven'){
   const armor=M(0x101923,.88,.23),silver=M(0xa9bdc9,.92,.19),dark=M(0x070d15,.72,.3),crimson=M(0xe34b5b,.35,.16,0x650819,2.8),light=M(0xffa2b4,.32,.14,0x8d1830,3.2),glass=new THREE.MeshPhysicalMaterial({color:0xff8290,metalness:.25,roughness:.08,transparent:true,opacity:.72,emissive:0x650819,emissiveIntensity:1.5});
@@ -1413,69 +1416,47 @@ function updateViewModel(dt){
  }
  const chronoVM=chosen==='chrono'?window.__chronoVM:null,chronoPose=chosen==='chrono'?window.__chronoSkillPose:null;
  if(chronoVM){
-  let q=0;
-  if(chronoPose){q=THREE.MathUtils.clamp((performance.now()-chronoPose.start)/chronoPose.duration,0,1);if(q>=1)window.__chronoSkillPose=null;}
-  const fieldPose=chronoPose?.kind==='field',rewindPose=chronoPose?.kind==='rewind',splitPose=chronoPose?.kind==='split',ultPose=chronoPose?.kind==='ult';
+  let q=0;if(chronoPose){q=THREE.MathUtils.clamp((performance.now()-chronoPose.start)/chronoPose.duration,0,1);if(q>=1)window.__chronoSkillPose=null;}
+  const kind=chronoPose?.kind||'',fieldPose=kind==='field',rewindPose=kind==='rewind',splitPose=kind==='split',ultPose=kind==='ult';
   const smooth=x=>{x=THREE.MathUtils.clamp(x,0,1);return x*x*(3-2*x);};
-  const enter=chronoPose?smooth(q/.2):0,leave=chronoPose?smooth((1-q)/.24):0,active=enter*leave;
-  const pulse=active*(.88+.12*Math.sin(t*8));
-  const idleWave=Math.sin(t*1.65),breath=Math.sin(t*2.1);
-  const attackProgress=attackAnim>0?1-attackAnim:0;
-  const attackPulse=attackAnim>0?Math.sin(Math.PI*THREE.MathUtils.clamp(attackProgress,0,1)):0;
-  const attackSnap=attackAnim>0?Math.sin(Math.PI*THREE.MathUtils.clamp(attackProgress,0,1))**.7:0;
-  let reach=0,lift=0,open=0,roll=0,wrist=0,lean=0,dialScale=1,spin=0;
-  if(fieldPose){reach=.2;lift=.2;open=.26;roll=.5;wrist=.38;dialScale=1.35;spin=13;}
-  if(rewindPose){reach=-.19;lift=.1;open=-.16;roll=-.55;wrist=-.4;dialScale=1.18;spin=18;}
-  if(splitPose){reach=-.28;lift=.16;open=.48;roll=-.82;wrist=.58;dialScale=1.68;spin=24;}
-  if(ultPose){reach=.2;lift=.4;open=.34;roll=-.72;wrist=-.62;lean=.16;dialScale=2.3;spin=34;}
-  const wave=Math.sin(t*3.4),gesture=pulse;
-  const leftX=-.48-reach*gesture-open*gesture*.48+.018*idleWave;
-  const rightX=.48+reach*gesture+open*gesture*.48+.018*idleWave+.17*attackSnap;
-  const armY=-.48+lift*gesture+.012*breath+.055*attackSnap;
-  const armZ=-.9-.12*gesture+lean*gesture-.2*attackSnap+.012*Math.sin(t*1.2);
-  chronoVM.left.position.set(leftX,armY+.018*wave*gesture,armZ+.08*attackSnap);
-  chronoVM.right.position.set(rightX,armY-.014*wave*gesture,armZ-.16*attackSnap);
-  // 공격은 손목을 앞으로 찌르고 팔꿈치를 접은 뒤 반동으로 되돌리는 3단 동작
-  chronoVM.left.rotation.set(-.12*gesture+.035*wave*gesture,-.08*gesture,-.08+roll*gesture-wrist*gesture*.22);
-  chronoVM.right.rotation.set(-.12*gesture-.025*wave*gesture-.42*attackSnap,-.08*gesture,.08-roll*gesture+wrist*gesture*.22-.48*attackSnap);
-  const shoulderSwing=.055*Math.sin(t*1.65)+reach*.48*gesture+.2*attackSnap;
-  chronoVM.leftUpper.rotation.set(.035*Math.sin(t*1.2)+.12*gesture,0,-.08+shoulderSwing+roll*.24*gesture);
-  chronoVM.rightUpper.rotation.set(-.03*Math.sin(t*1.2)+.1*gesture+.16*attackSnap,0,.08-shoulderSwing-roll*.24*gesture-.2*attackSnap);
-  chronoVM.leftElbow.rotation.set(.08+.18*gesture+.05*Math.sin(t*2.4),0,.06*gesture);
-  chronoVM.rightElbow.rotation.set(.08+.2*gesture+.12*attackSnap+.05*Math.sin(t*2.1),0,-.08*attackSnap);
-  chronoVM.leftShoulder.rotation.z=-.1+shoulderSwing*.35;
-  chronoVM.rightShoulder.rotation.z=.1-shoulderSwing*.35-.12*attackSnap;
-  // 스킬별 손 모양: 시간장 전개는 손바닥 개방, 역행은 손목을 당김, 분열은 손가락 확산, 궁은 양손을 들어올림
-  const baseCurl=.075+.04*Math.sin(t*1.8);
-  const skillCurl=fieldPose?.12:rewindPose?.2:splitPose?-.12:ultPose?.24:0;
-  const curl=THREE.MathUtils.clamp(baseCurl+skillCurl*gesture,0,.82);
+  const env=chronoPose?smooth(q/.16)*smooth((1-q)/.2):0;
+  const beat=attackAnim>0?Math.sin(Math.PI*THREE.MathUtils.clamp(1-attackAnim,0,1)):0,attack=beat*beat;
+  const breath=Math.sin(t*1.7),idle=Math.sin(t*1.15);
+  let spread=0,curl=0,reach=0,lift=0,roll=0;
+  if(fieldPose){spread=.72;curl=-.08;reach=.22;lift=.16;roll=.22;}
+  if(rewindPose){spread=-.12;curl=.62;reach=-.26;lift=.05;roll=-.42;}
+  if(splitPose){spread=1.05;curl=-.16;reach=.34;lift=.2;roll=-.72;}
+  if(ultPose){spread=.88;curl=.22;reach=.3;lift=.52;roll=-.5;}
+  const skill=env*(.65+.35*Math.sin(t*8));
+  chronoVM.left.position.set(-.49-reach*skill-spread*.12*skill+.012*idle,-.49+lift*skill+.012*breath,-.91-.08*skill);
+  chronoVM.right.position.set(.49+reach*skill+spread*.12*skill+.012*idle+.12*attack,-.49+lift*skill+.012*breath,-.91-.12*skill-.12*attack);
+  chronoVM.left.rotation.set(-.08*skill,-.06*skill,-.08+roll*skill);
+  chronoVM.right.rotation.set(-.1*skill-.28*attack,-.05*skill,.08-roll*skill-.36*attack);
+  const shoulder=.045*Math.sin(t*1.4)+reach*.34*skill;
+  chronoVM.leftUpper.rotation.set(.035*breath+.1*skill,0,-.08+shoulder+roll*.2*skill);
+  chronoVM.rightUpper.rotation.set(-.03*breath+.12*skill+.1*attack,0,.08-shoulder-roll*.2*skill-.12*attack);
+  chronoVM.leftElbow.rotation.set(.05+.12*skill,0,.04*skill);
+  chronoVM.rightElbow.rotation.set(.05+.18*skill+.18*attack,0,-.08*attack);
+  chronoVM.leftShoulder.rotation.z=-.1+shoulder*.3;chronoVM.rightShoulder.rotation.z=.1-shoulder*.3-.1*attack;
   for(let i=0;i<4;i++){
-   const spread=(splitPose?.34:fieldPose?.18:ultPose?.2:0)*gesture*(i-1.5);
-   const fan=(i-1.5)*(.075+.055*Math.sin(t*2.1+i*.7));
-   const knuckleWave=.045*Math.sin(t*3.2-i*.65);
-   const leftCurl=THREE.MathUtils.clamp(curl+(rewindPose?.1:0)+(ultPose?.1:0),0,.92);
-   const rightCurl=THREE.MathUtils.clamp(curl+(i===2?attackSnap*.82:attackSnap*.18)+(ultPose?.12:0),0,.98);
+   const fan=(i-1.5)*.12,skillFan=(i-1.5)*spread*.16*skill,idleCurl=.025+.018*Math.sin(t*2+i*.7);
+   const leftCurl=THREE.MathUtils.clamp(idleCurl+curl*.55*skill,-.2,.8);
+   const rightCurl=THREE.MathUtils.clamp(idleCurl+curl*.55*skill+(i===1?attack*.95:attack*.12),-.2,1.05);
    const lf=chronoVM.leftFingers[i],rf=chronoVM.rightFingers[i];
-   lf.pivot.rotation.set(leftCurl*.62+knuckleWave,-spread+fan,-.035*gesture+fan*.35);
-   lf.midPivot.rotation.set(leftCurl*.92+knuckleWave*.7,fan*.22,-fan*.42);
-   rf.pivot.rotation.set(rightCurl*.72+knuckleWave,spread-fan,.035*gesture-fan*.35+attackSnap*(i===2?.22:0));
-   rf.midPivot.rotation.set(rightCurl*1.02+knuckleWave*.8,-fan*.2,fan*.38+attackSnap*(i===2?-.12:0));
+   lf.pivot.rotation.set(leftCurl+fan*.08,0,-fan*.35+skillFan);lf.midPivot.rotation.set(leftCurl*.82,0,fan*.12);
+   rf.pivot.rotation.set(rightCurl+fan*.08,0,fan*.35-skillFan);rf.midPivot.rotation.set(rightCurl*.92,0,-fan*.12);
   }
-  chronoVM.leftThumb.rotation.set(curl*.5+.04*Math.sin(t*2.7),-.12+curl*.12,-.68-curl*.22-.08*Math.sin(t*2));
-  chronoVM.rightThumb.rotation.set(curl*.5+attackSnap*.3,.12-curl*.12,.68+curl*.22-attackSnap*.35);
-  chronoVM.launcher.rotation.set(-.08*gesture-.28*attackSnap,.05*gesture,.06*gesture);
-  chronoVM.launcher.scale.set(1+attackSnap*.08,1+attackSnap*.08,1+attackSnap*.18);
-  chronoVM.chargeRing.rotation.z+=dt*(5+gesture*spin+attackSnap*28);
-  chronoVM.chargeRing.scale.setScalar(1+gesture*.28+attackSnap*.32);
-  chronoVM.muzzleFlash.material.opacity=attackSnap*.95;
-  chronoVM.muzzleFlash.scale.setScalar(.25+attackSnap*1.8);
-  chronoVM.muzzle.material.emissiveIntensity=2.5+attackSnap*8+gesture*4;
+  chronoVM.leftThumb.rotation.set(.08*skill,-.08,.55+.35*skill);chronoVM.rightThumb.rotation.set(.08*skill,-.08,-.55-.3*skill-.22*attack);
+  chronoVM.leftThumbMid.rotation.x=.12*skill;chronoVM.rightThumbMid.rotation.x=.12*skill+.3*attack;
+  chronoVM.launcher.rotation.set(-.05*skill-.24*attack,.04*attack,.04*skill);
+  chronoVM.launcher.position.z=-.235-.055*attack;chronoVM.launcher.scale.set(1+attack*.1,1+attack*.08,1+attack*.16);
+  chronoVM.chargeRing.rotation.z+=dt*(4+skill*10+attack*30);chronoVM.chargeRing.scale.setScalar(1+skill*.18+attack*.42);
+  chronoVM.muzzleFlash.material.opacity=attack*.95;chronoVM.muzzleFlash.scale.setScalar(.2+attack*2);
+  chronoVM.muzzle.material.emissiveIntensity=2.5+skill*4+attack*9;
   chronoVM.dial.visible=!!chronoPose;
-  const dialBreath=1+.035*Math.sin(t*5)*gesture;
-  chronoVM.dial.scale.setScalar(1+(dialScale-1)*gesture*dialBreath);
-  chronoVM.dial.rotation.z+=dt*(chronoPose?spin:0);
-  chronoVM.handA.rotation.z+=dt*(chronoPose?(ultPose?48:26):0);
-  chronoVM.handB.rotation.z-=dt*(chronoPose?(ultPose?36:16):0);
+  chronoVM.dial.scale.setScalar(1+(ultPose?1.35:splitPose?.65:fieldPose?.3:rewindPose?.18:0)*env);
+  chronoVM.dial.rotation.z+=dt*(chronoPose?(ultPose?42:rewindPose?-22:splitPose?28:16):0);
+  chronoVM.handA.rotation.z+=dt*(ultPose?36*env:10*env);chronoVM.handB.rotation.z-=dt*(ultPose?29*env:8*env);
  } const e=equip*equip,p=ravenScopeStable?1:(attackAnim>0?1-attackAnim:1);attackAnim=Math.max(0,attackAnim-dt/attackDur);
  let vx=ravenScopeStable?0:Math.sin(localMovePhase)*.014*localMoveBlend,vy=ravenScopeStable?0:-(Math.abs(Math.sin(localMovePhase*2))*.018*localMoveBlend+Math.sin(t*1.6)*.004)-e*.7,vz=castK==='dash'?castT*.18:0,rx=-castT*(castK==='u'?.35:.2),ry=0,rz=keys.KeyA?.04:keys.KeyD?-.04:0;
  const swx=ravenScopeStable?0:Math.max(-50,Math.min(50,swayX)),swy=ravenScopeStable?0:Math.max(-50,Math.min(50,swayY));if(ravenScopeStable){swayX=0;swayY=0}else{swayX*=Math.pow(.0005,dt);swayY*=Math.pow(.0005,dt)}ry-=swx*.0022;rx-=swy*.0018;
