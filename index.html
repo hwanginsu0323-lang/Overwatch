@@ -138,12 +138,12 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 #ravenScopeOverlay .scope-edge{position:absolute;inset:0;border:10px solid rgba(3,10,16,.72);}
 @media(max-width:700px){#ravenScopeOverlay .scope-circle{width:min(82vw,72vh);height:min(82vw,72vh)}#ravenScopeOverlay .scope-label{font-size:8px;letter-spacing:1px}}
 
-/* 헤드샷은 글자 없이 짧고 날카로운 조준선 파편으로만 구분 */
-.hm.headshot{width:16px;height:16px;border:1.5px solid #ff3b45;border-radius:50%;background:radial-gradient(circle,#fff 0 1px,#ff3545 1.5px 2px,transparent 3px);box-shadow:0 0 3px #fff,0 0 7px #ff2638;animation:headshotConfirm .18s cubic-bezier(.16,.9,.25,1) forwards}
-.hm.headshot:before,.hm.headshot:after{background:#ff3545;box-shadow:0 0 3px #ff2638,0 0 6px #ff2638}
-.hm.headshot:before{width:20px;height:1.5px;left:-3px;top:6px}
-.hm.headshot:after{width:1.5px;height:30px;left:9px;top:-5px}
-@keyframes headshotConfirm{0%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(.55)}55%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1.08)}100%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1)}}55%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1.2)}100%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1)}}
+/* 헤드샷 확인: 작은 붉은 다이아몬드와 짧은 십자 파편 */
+.hm.headshot{width:18px;height:18px;border:1.5px solid #ff3548;border-radius:2px;background:radial-gradient(circle,#fff 0 1.4px,#ff3548 1.8px 3px,transparent 3.5px);box-shadow:0 0 4px #fff,0 0 9px #ff2638;animation:headshotConfirm .22s cubic-bezier(.16,.9,.25,1) forwards}
+.hm.headshot:before,.hm.headshot:after{background:#ff3548;box-shadow:0 0 4px #ff2638,0 0 7px #ff2638}
+.hm.headshot:before{width:22px;height:1.5px;left:-3px;top:7.5px}
+.hm.headshot:after{width:1.5px;height:22px;left:7.5px;top:-3px}
+@keyframes headshotConfirm{0%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(.45)}45%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1.16)}72%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(.94)}100%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1)}}
 /* 오버워치 스타일 처치 확인: 조준선 중앙에 짧게 나타나는 해골 */
 .hm.kill{width:22px;height:22px;border:0;border-radius:0;background:none;box-shadow:none;transform:translate(-50%,-50%) scale(.55);animation:killConfirm .42s cubic-bezier(.16,.9,.25,1) forwards}
 .hm.kill:before{content:"☠";position:absolute;left:50%;top:50%;transform:translate(-50%,-54%) rotate(0);width:auto;height:auto;background:none;color:#ff2638;font:900 27px/1 Arial,sans-serif;-webkit-text-stroke:.45px #ff7882;text-shadow:0 0 2px #ffb0b5,0 0 6px #ff2638,0 0 13px #e00020;box-shadow:none}
