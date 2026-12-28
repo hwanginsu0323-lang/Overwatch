@@ -865,24 +865,40 @@ function makeViewModel(type){
  viewModel=new THREE.Group();camera.add(viewModel);
  const V=viewModel,fr=type==='frost',M=(c,m,r,e,ei)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r,emissive:e||0,emissiveIntensity:ei||0});
  if(type==='chrono'){
-  const armor=M(0x18202b,.86,.2),silver=M(0xd7d1bd,.9,.17),gold=M(0xf2bd3f,.55,.2,0xb87808,2.5),light=M(0xffdf75,.35,.16,0xe6a91e,3.2),dark=M(0x080d15,.7,.25);
+  const armor=M(0x18202b,.88,.2),silver=M(0xd7d1bd,.92,.16),gold=M(0xf2bd3f,.62,.18,0xb87808,2.8),light=M(0xffdf75,.35,.12,0xe6a91e,3.8),dark=M(0x080d15,.78,.25),glass=M(0x172b3b,.55,.12,0x176080,1.2);
   const makeHand=(side)=>{
    const h=new THREE.Group();h.position.set(side*.48,-.48,-.9);h.rotation.z=side*-.08;V.add(h);
-   const fore=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.43,6,12),armor);fore.rotation.z=side*-.12;fore.position.set(side*-.04,-.13,.02);h.add(fore);
-   const cuff=new THREE.Mesh(new THREE.TorusGeometry(.145,.026,8,28),gold);cuff.position.set(0,.08,-.015);h.add(cuff);
-   const palm=new THREE.Mesh(new THREE.SphereGeometry(.145,18,14),silver);palm.scale.set(.88,.62,1.25);palm.position.set(0,.16,-.12);h.add(palm);
-   for(let f=0;f<4;f++){const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.16,4,8),silver);finger.position.set((f-1.5)*.075,.18,-.28);finger.rotation.x=-.25;h.add(finger);const tip=new THREE.Mesh(new THREE.SphereGeometry(.036,8,6),light);tip.position.set((f-1.5)*.075,.17,-.39);h.add(tip)}
-   const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.042,.12,4,8),silver);thumb.position.set(side*.15,.1,-.18);thumb.rotation.z=side*-.75;h.add(thumb);
-   const sigil=new THREE.Mesh(new THREE.TorusGeometry(.105,.012,6,24),light);sigil.position.set(0,.23,-.16);h.add(sigil);
+   const fore=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.43,8,16),armor);fore.rotation.z=side*-.12;fore.position.set(side*-.04,-.13,.02);h.add(fore);
+   const forePlate=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),silver);forePlate.scale.set(.145,.25,.075);forePlate.position.set(0,-.13,-.085);forePlate.rotation.z=side*-.12;h.add(forePlate);
+   for(let k=0;k<3;k++){const rail=new THREE.Mesh(new THREE.BoxGeometry(.025,.31,.035),k===1?gold:dark);rail.position.set((k-1)*.085,-.13,-.145);rail.rotation.z=side*-.12;h.add(rail);}
+   const cuff=new THREE.Mesh(new THREE.TorusGeometry(.15,.032,10,32),gold);cuff.position.set(0,.08,-.015);h.add(cuff);
+   const cuffBand=new THREE.Mesh(new THREE.CylinderGeometry(.145,.145,.075,28),dark);cuffBand.rotation.x=Math.PI/2;cuffBand.position.set(0,.08,-.01);h.add(cuffBand);
+   const palm=new THREE.Mesh(new THREE.SphereGeometry(.15,24,18),silver);palm.scale.set(.9,.62,1.22);palm.position.set(0,.16,-.12);h.add(palm);
+   const palmCore=new THREE.Mesh(new THREE.CircleGeometry(.072,28),glass);palmCore.position.set(0,.17,-.255);h.add(palmCore);
+   const palmRing=new THREE.Mesh(new THREE.TorusGeometry(.083,.012,8,28),light);palmRing.position.set(0,.17,-.26);h.add(palmRing);
+   for(let f=0;f<4;f++){
+    const x=(f-1.5)*.078;
+    const base=new THREE.Mesh(new THREE.CapsuleGeometry(.036,.105,5,10),silver);base.position.set(x,.185,-.265);base.rotation.x=-.3;h.add(base);
+    const mid=new THREE.Mesh(new THREE.CapsuleGeometry(.031,.075,5,10),armor);mid.position.set(x,.175,-.355);mid.rotation.x=-.2;h.add(mid);
+    const knuckle=new THREE.Mesh(new THREE.SphereGeometry(.041,12,10),gold);knuckle.position.set(x,.205,-.285);h.add(knuckle);
+    const tip=new THREE.Mesh(new THREE.SphereGeometry(.034,12,10),light);tip.position.set(x,.155,-.425);h.add(tip);
+   }
+   const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.13,5,10),silver);thumb.position.set(side*.15,.1,-.18);thumb.rotation.z=side*-.75;h.add(thumb);
+   const thumbCap=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),gold);thumbCap.position.set(side*.19,.12,-.24);h.add(thumbCap);
+   const sigil=new THREE.Mesh(new THREE.TorusGeometry(.105,.014,8,28),light);sigil.position.set(0,.23,-.16);h.add(sigil);
+   const crest=new THREE.Mesh(new THREE.ConeGeometry(.045,.13,12),gold);crest.position.set(0,-.37,-.015);crest.rotation.x=Math.PI;h.add(crest);
    return h;
   };
   const left=makeHand(-1),right=makeHand(1);
   const dial=new THREE.Group();dial.position.set(0,-.02,-1.05);V.add(dial);
-  const disc=new THREE.Mesh(new THREE.CircleGeometry(.2,40),new THREE.MeshBasicMaterial({color:0xf2bd3f,transparent:true,opacity:.1,side:THREE.DoubleSide,depthWrite:false}));dial.add(disc);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(.22,.014,6,48),new THREE.MeshBasicMaterial({color:0xffdf75,transparent:true,opacity:.8,depthWrite:false}));dial.add(rim);
-  for(let n=0;n<12;n++){const tick=new THREE.Mesh(new THREE.BoxGeometry(.012,.045,.008),new THREE.MeshBasicMaterial({color:0xffdf75}));const a=n*Math.PI/6;tick.position.set(Math.sin(a)*.18,Math.cos(a)*.18,.005);tick.rotation.z=-a;dial.add(tick)}
-  const handA=new THREE.Mesh(new THREE.BoxGeometry(.012,.13,.012),new THREE.MeshBasicMaterial({color:0xfff4c5}));handA.position.z=.012;handA.position.y=.055;dial.add(handA);
-  window.__chronoVM={left,right,dial,handA,baseLeft:left.position.clone(),baseRight:right.position.clone()};barrier=new THREE.Group();barrier.visible=false;V.add(barrier);return;
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(.23,48),new THREE.MeshBasicMaterial({color:0xf2bd3f,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false}));dial.add(disc);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.25,.018,8,56),new THREE.MeshBasicMaterial({color:0xffdf75,transparent:true,opacity:.9,depthWrite:false}));dial.add(rim);
+  const inner=new THREE.Mesh(new THREE.TorusGeometry(.18,.008,6,48),new THREE.MeshBasicMaterial({color:0xf2bd3f,transparent:true,opacity:.75,depthWrite:false}));dial.add(inner);
+  for(let n=0;n<12;n++){const a=n*Math.PI/6;const tick=new THREE.Mesh(new THREE.BoxGeometry(.014,.052,.009),new THREE.MeshBasicMaterial({color:0xffdf75}));tick.position.set(Math.sin(a)*.205,Math.cos(a)*.205,.006);tick.rotation.z=-a;dial.add(tick)}
+  const handA=new THREE.Mesh(new THREE.BoxGeometry(.016,.16,.014),new THREE.MeshBasicMaterial({color:0xfff4c5}));handA.position.z=.014;handA.position.y=.065;dial.add(handA);
+  const handB=new THREE.Mesh(new THREE.BoxGeometry(.012,.105,.012),new THREE.MeshBasicMaterial({color:0xffb92e}));handB.position.set(.025,-.035,.016);handB.rotation.z=1.05;dial.add(handB);
+  const hub=new THREE.Mesh(new THREE.SphereGeometry(.025,12,10),new THREE.MeshBasicMaterial({color:0xffffff}));hub.position.z=.025;dial.add(hub);
+  window.__chronoVM={left,right,dial,handA,handB,baseLeft:left.position.clone(),baseRight:right.position.clone()};barrier=new THREE.Group();barrier.visible=false;V.add(barrier);return;
  }
  if(type==='raven'){
   const armor=M(0x101923,.88,.23),silver=M(0xa9bdc9,.92,.19),dark=M(0x070d15,.72,.3),crimson=M(0xe34b5b,.35,.16,0x650819,2.8),glass=new THREE.MeshPhysicalMaterial({color:0xff8290,metalness:.25,roughness:.08,transparent:true,opacity:.72,emissive:0x650819,emissiveIntensity:1.5});
@@ -1231,12 +1247,17 @@ function updateViewModel(dt){
  const chronoVM=chosen==='chrono'?window.__chronoVM:null,chronoPose=chosen==='chrono'?window.__chronoSkillPose:null;
  if(chronoVM){
   let q=0;if(chronoPose){q=THREE.MathUtils.clamp((performance.now()-chronoPose.start)/chronoPose.duration,0,1);if(q>=1)window.__chronoSkillPose=null;}
-  const fieldPose=chronoPose?.kind==='field',wind=Math.sin(Math.PI*Math.min(1,q/(fieldPose?.52:.38))),pull=q>(fieldPose?.52:.34)?Math.sin(Math.PI*THREE.MathUtils.clamp((q-(fieldPose?.52:.34))/(fieldPose?.48:.66),0,1)):0;
-  chronoVM.left.position.set(-.48-(fieldPose?.28:.2)*wind+.08*pull,-.48+.12*wind-.04*pull,-.9-.18*wind+.08*pull);
-  chronoVM.right.position.set(.48+(fieldPose?.28:.2)*wind-.08*pull,-.48+.12*wind-.04*pull,-.9-.18*wind+.08*pull);
-  chronoVM.left.rotation.set(-.2*wind+.08*pull,0,.22+wind*(fieldPose?.72:.48)-pull*.25);
-  chronoVM.right.rotation.set(-.2*wind+.08*pull,0,-.22-wind*(fieldPose?.72:.48)+pull*.25);
-  chronoVM.dial.visible=!!chronoPose;chronoVM.dial.scale.setScalar(chronoPose?.kind==='field'?1.28:1);chronoVM.dial.rotation.z-=dt*(chronoPose?14:0);chronoVM.handA.rotation.z-=dt*18;
+  const fieldPose=chronoPose?.kind==='field',rewindPose=!!chronoPose&&!fieldPose;
+  const wind=chronoPose?Math.sin(Math.PI*Math.min(1,q/(fieldPose?.52:.38))):0;
+  const pull=chronoPose&&q>(fieldPose?.52:.34)?Math.sin(Math.PI*THREE.MathUtils.clamp((q-(fieldPose?.52:.34))/(fieldPose?.48:.66),0,1)):0;
+  const jab=typeof attackAnim==='number'?Math.max(0,1-attackAnim):0;
+  const idle=Math.sin(t*1.7)*.012;
+  chronoVM.left.position.set(-.48-(fieldPose?.28:rewindPose?-.16:.2)*wind+.08*pull,-.48+.12*wind-.04*pull+idle,-.9-.18*wind+.08*pull);
+  chronoVM.right.position.set(.48+(fieldPose?.28:rewindPose?-.16:.2)*wind-.08*pull+.12*jab,-.48+.12*wind-.04*pull+idle,-.9-.18*wind+.08*pull-.22*jab);
+  chronoVM.left.rotation.set(-.2*wind+.08*pull,0,.22+wind*(fieldPose?.72:rewindPose?-.6:.48)-pull*.25);
+  chronoVM.right.rotation.set(-.2*wind+.08*pull,0,-.22-wind*(fieldPose?.72:rewindPose?-.6:.48)+pull*.25-.18*jab);
+  chronoVM.dial.visible=!!chronoPose;chronoVM.dial.scale.setScalar(chronoPose?.kind==='field'?1.28:1);
+  chronoVM.dial.rotation.z-=dt*(chronoPose?14:0);chronoVM.handA.rotation.z-=dt*18;chronoVM.handB.rotation.z+=dt*11;
  }
  const e=equip*equip,p=ravenScopeStable?1:(attackAnim>0?1-attackAnim:1);attackAnim=Math.max(0,attackAnim-dt/attackDur);
  let vx=ravenScopeStable?0:Math.sin(localMovePhase)*.014*localMoveBlend,vy=ravenScopeStable?0:-(Math.abs(Math.sin(localMovePhase*2))*.018*localMoveBlend+Math.sin(t*1.6)*.004)-e*.7,vz=castK==='dash'?castT*.18:0,rx=-castT*(castK==='u'?.35:.2),ry=0,rz=keys.KeyA?.04:keys.KeyD?-.04:0;
