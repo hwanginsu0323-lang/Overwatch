@@ -2286,14 +2286,23 @@ try {
   msg.textContent='3D 화면을 시작하지 못했어요. 브라우저의 하드웨어 가속 또는 WebGL 지원을 확인한 뒤 Chrome에서 다시 열어 주세요. ('+(err.message||'WebGL 오류')+')';
   document.body.appendChild(msg); throw err;
  }
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,innerWidth<700?1.1:1.6));
+ // 고품질 렌더링: 기기 성능을 고려해 모바일/데스크톱 해상도를 분리한다.
+ const renderDprCap=isMobile?1.35:2.0;
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,renderDprCap));
  renderer.setSize(innerWidth,innerHeight);
  renderer.outputColorSpace=THREE.SRGBColorSpace;
- renderer.shadowMap.enabled=!isMobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
  renderer.setClearColor(0x91a7b9,1);
  document.body.appendChild(renderer.domElement);
- scene.add(new THREE.HemisphereLight(0xdceeff,0x344253,2));
- let sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-15,30,12);sun.castShadow=true;const ms=isMobile?512:2048;sun.shadow.mapSize.set(ms,ms);Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:90});sun.shadow.bias=-.0004;scene.add(sun);
+ // 환경광, 따뜻한 키라이트, 차가운 림라이트로 입체감을 강화한다.
+ scene.add(new THREE.HemisphereLight(0xdceeff,0x263448,1.65));
+ let sun=new THREE.DirectionalLight(0xfff4df,2.65);sun.position.set(-15,30,12);sun.castShadow=true;
+ const ms=isMobile?1024:2048;sun.shadow.mapSize.set(ms,ms);
+ Object.assign(sun.shadow.camera,{left:-36,right:36,top:36,bottom:-36,near:1,far:90});
+ sun.shadow.bias=-.00035;sun.shadow.normalBias=.025;scene.add(sun);
+ const coolFill=new THREE.DirectionalLight(0x9fcaff,.72);coolFill.position.set(14,10,-18);scene.add(coolFill);
+ const warmFill=new THREE.PointLight(0xffbd75,.38,48);warmFill.position.set(-8,5,10);scene.add(warmFill);
  makeFloor();player=makeHero(chosen);player.position.set(0,0,13);player.visible=false;window.__heroStage='start:1인칭 무기 생성';makeViewModel(chosen);camera.position.set(0,1.62,8);camera.rotation.set(0,0,0);
  for(let i=0;i<9;i++)makeBot((i%3-1)*13, -10-Math.floor(i/3)*4);
  clock=new THREE.Clock();window.addEventListener('resize',resize);
@@ -2330,7 +2339,7 @@ try {
  applyGameSettings();
  animate();
 }
-function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
+function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,renderDprCap));renderer.setSize(innerWidth,innerHeight)}
 function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(lastToast);lastToast=setTimeout(()=>$('toast').style.display='none',1100)}
 function forward(){return new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw))}
 function sfx(f,d,type,v,sl){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(Math.max(20,f*(sl||.5)),n+d);g.gain.setValueAtTime(v||.12,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(n+d)}catch(e){}}
