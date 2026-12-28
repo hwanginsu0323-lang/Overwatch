@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.29-03</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.29-04</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -550,6 +550,56 @@ function makeHeroBaseRaw(type,addToScene=true){
    const emitter=ell(side*.67,.98,-.22,.105,.075,.09,glow);
    ring(side*.67,.98,-.23,.115,.018,gold,Math.PI/2);
   }
+
+  // 2차 하이폴리 디테일 패스: 얼굴, 흉갑, 골반, 정강이를 실제 겹침 구조로 재구성
+  // 얼굴 전면의 다층 바이저와 눈부위 광학 렌즈
+  plate(0,2.265,-.292,.205,.105,.035,pearl);
+  plate(0,2.235,-.327,.185,.052,.022,glass);
+  for(const side of [-1,1]){
+   plate(side*.092,2.245,-.35,.066,.018,.012,glow,side*-.08);
+   plate(side*.205,2.18,-.255,.055,.115,.045,gold,side*-.2);
+   // 관자놀이부터 턱까지 이어지는 분할형 얼굴 프레임
+   link([side*.19,2.28,-.2],[side*.16,2.08,-.255],.035,.018,pearl);
+   // 어깨 외측의 층진 견갑과 발광 인레이
+   plate(side*.62,1.94,-.245,.235,.075,.035,obsidian,side*-.22);
+   plate(side*.66,1.91,-.282,.15,.026,.018,glow,side*-.22);
+   // 흉곽의 외측 리브와 복부 세그먼트
+   for(let k=0;k<3;k++){
+    const rib=plate(side*(.29+k*.025),1.43-k*.13,-.286+k*.018,.105-k*.012,.035,.025,k===1?gold:midnight,side*-.22);
+   }
+   plate(side*.245,.88,-.205,.19,.15,.095,pearl,side*-.12);
+   plate(side*.245,.87,-.275,.12,.055,.025,gold,side*-.12);
+   // 허벅지 측면 장갑과 무릎의 원형 시간 인덱스
+   plate(side*.29,.57,-.145,.105,.22,.075,obsidian,side*-.08);
+   plate(side*.29,.58,-.205,.075,.15,.035,gold,side*-.08);
+   ell(side*.22,.37,-.145,.105,.105,.045,glow);
+   ring(side*.22,.37,-.18,.105,.014,gold,Math.PI/2);
+   // 정강이의 세로형 분할 방탄판과 부츠 토캡
+   plate(side*.22,.22,-.205,.105,.19,.075,obsidian,side*-.05);
+   plate(side*.22,.2,-.266,.055,.13,.025,glow,side*-.05);
+   plate(side*.22,.105,-.34,.145,.055,.045,gold);
+  }
+  // 중앙 흉갑의 각진 V자형 외장판과 이중 에너지 코어
+  plate(0,1.72,-.34,.105,.27,.055,gold);
+  plate(0,1.7,-.382,.052,.2,.025,glow);
+  ring(0,1.53,-.445,.245,.012,pearl,Math.PI/2);
+  ring(0,1.53,-.452,.17,.009,glow,Math.PI/2);
+  for(let k=0;k<5;k++){
+   const y=1.22-k*.075;
+   plate(0,y,-.255,.22-k*.012,.026,.028,k%2?gold:pearl);
+  }
+  // 등 뒤 시간 엔진: 중앙 코어, 방사형 고정핀, 보호 케이지
+  const engine=new THREE.Group();engine.position.set(0,1.55,.49);g.add(engine);
+  const engineCore=new THREE.Mesh(new THREE.SphereGeometry(.19,24,20),glass);engine.add(engineCore);
+  const engineGlow=new THREE.Mesh(new THREE.SphereGeometry(.105,20,16),glow);engineGlow.position.z=.045;engine.add(engineGlow);
+  engine.add(new THREE.Mesh(new THREE.TorusGeometry(.27,.025,8,48),gold));
+  const engineGuard=new THREE.Mesh(new THREE.TorusGeometry(.34,.012,6,48),pearl);engineGuard.rotation.x=.35;engine.add(engineGuard);
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4;
+   const spoke=new THREE.Mesh(new THREE.BoxGeometry(.035,.2,.035),i%2?gold:pearl);
+   spoke.position.set(Math.cos(a)*.25,Math.sin(a)*.25,0);spoke.rotation.z=a;engine.add(spoke);
+  }
+  g.userData.chronoEngine=engine;
   return g;
  }
  if(type==='raven'){
