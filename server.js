@@ -227,6 +227,12 @@ wss.on('connection', ws => {
         broadcast(room,{type:'combat',playerId:p.id,action:'ult',hero:p.hero,position:pos,yaw,direction:dir,lastChamber:true});
         send(ws,{type:'combatResult',hit:false,loaded:true,ult:p.ult});return;
       }
+      if(m.action==='ult'&&hero==='chrono'){
+        const center={x:clamp(pos.x+dir.x*15,-ARENA_LIMIT,ARENA_LIMIT),z:clamp(pos.z+dir.z*15,-ARENA_LIMIT,ARENA_LIMIT)};
+        broadcast(room,{type:'combat',playerId:p.id,action:'ult',hero:'chrono',position:center,yaw,direction:dir,timeStrike:true});
+        setTimeout(()=>{const live=rooms.get(room.id);if(!live)return;const attacker=live.players.find(q=>q.id===p.id);if(!attacker)return;let totalDamage=0;for(const target of live.players){if(target.id===p.id||target.team===p.team||!target.alive||target.defensiveUntil>performance.now())continue;const dist=Math.hypot(target.position.x-center.x,target.position.z-center.z);if(dist>7)continue;target.hp=Math.max(0,target.hp-125);totalDamage+=125;const killed=target.hp<=0;if(killed){target.alive=false;target.deaths++;attacker.kills++;attacker.ult=clamp(attacker.ult+18,0,100);target.respawnAt=performance.now()+3500;}broadcast(live,{type:'hit',attackerId:attacker.id,targetId:target.id,damage:125,hp:target.hp,killed,attackerUlt:attacker.ult,targetTeam:target.team,attackerTeam:attacker.team});if(killed)broadcast(live,{type:'kill',attackerId:attacker.id,targetId:target.id,attackerHero:'chrono',targetHero:target.hero,attackerTeam:attacker.team,targetTeam:target.team});}broadcast(live,{type:'scoreboard',players:roomSnapshot(live)});},2450);
+        send(ws,{type:'combatResult',hit:false,ult:p.ult});return;
+      }
       if(m.action==='ult'&&hero==='novar'){
         const radius=9,range=28,lagMs=clamp((ws.rttMs||120)*.5+65,65,220);let totalDamage=0;
         const requested=m.target&&Number.isFinite(Number(m.target.x))&&Number.isFinite(Number(m.target.z))?{x:Number(m.target.x),z:Number(m.target.z)}:{x:pos.x+dir.x*24,z:pos.z+dir.z*24};
