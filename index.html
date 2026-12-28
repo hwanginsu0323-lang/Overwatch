@@ -1246,26 +1246,35 @@ function updateViewModel(dt){
  equip=Math.max(0,equip-dt*2.6);genjiDrawT=Math.max(0,genjiDrawT-dt);genjiDashRoll=Math.max(0,genjiDashRoll-dt);genjiDeflectPulse=Math.max(0,genjiDeflectPulse-dt);castT=Math.max(0,castT-dt*(castK==='titanUlt'||castK==='genjiFlurry'||castK==='eclipseRift'||castK==='eclipseUltSlash'||castK==='eclipseUltSheath'?1:castK==='u'?1.2:3));
  const chronoVM=chosen==='chrono'?window.__chronoVM:null,chronoPose=chosen==='chrono'?window.__chronoSkillPose:null;
  if(chronoVM){
-  let q=0;if(chronoPose){q=THREE.MathUtils.clamp((performance.now()-chronoPose.start)/chronoPose.duration,0,1);if(q>=1)window.__chronoSkillPose=null;}
+  let q=0;
+  if(chronoPose){q=THREE.MathUtils.clamp((performance.now()-chronoPose.start)/chronoPose.duration,0,1);if(q>=1)window.__chronoSkillPose=null;}
   const fieldPose=chronoPose?.kind==='field',rewindPose=chronoPose?.kind==='rewind',splitPose=chronoPose?.kind==='split',ultPose=chronoPose?.kind==='ult';
-  let windStart=.38,push=.2,tilt=.48,dialScale=1,spin=14;
-  if(fieldPose){windStart=.52;push=.28;tilt=.72;dialScale=1.28;}
-  if(rewindPose){push=-.16;tilt=-.6;}
-  if(splitPose){windStart=.3;push=-.34;tilt=-.95;dialScale=1.55;spin=19;}
-  if(ultPose){windStart=.22;push=.2;tilt=-.8;dialScale=2.15;spin=25;}
-  const wind=chronoPose?Math.sin(Math.PI*Math.min(1,q/windStart)):0;
-  const pull=chronoPose&&q>windStart?Math.sin(Math.PI*THREE.MathUtils.clamp((q-windStart)/(1-windStart),0,1)):0;
+  const smooth=x=>{x=THREE.MathUtils.clamp(x,0,1);return x*x*(3-2*x);};
+  const enter=chronoPose?smooth(q/.2):0,leave=chronoPose?smooth((1-q)/.24):0,active=enter*leave;
+  const pulse=active*(.88+.12*Math.sin(t*8));
+  const idleWave=Math.sin(t*1.65),breath=Math.sin(t*2.1);
   const jab=typeof attackAnim==='number'?Math.max(0,1-attackAnim):0;
-  const idle=Math.sin(t*1.7)*.012;
-  const spread=splitPose?.34:ultPose?.2:0,raise=ultPose?.34:splitPose?.12:0;
-  chronoVM.left.position.set(-.48-push*wind+.08*pull-spread*pull,-.48+.12*wind-.04*pull+idle+raise*wind,-.9-.18*wind+.08*pull-(splitPose?.1:ultPose?.2:0)*wind);
-  chronoVM.right.position.set(.48+push*wind-.08*pull+.12*jab+spread*pull,-.48+.12*wind-.04*pull+idle+raise*wind,-.9-.18*wind+.08*pull-(splitPose?.1:ultPose?.2:0)*wind-.22*jab);
-  chronoVM.left.rotation.set(-.2*wind+.08*pull-(ultPose?.28:0),0,.22+wind*tilt-pull*.25);
-  chronoVM.right.rotation.set(-.2*wind+.08*pull-(ultPose?.28:0),0,-.22-wind*tilt+pull*.25-.18*jab);
-  chronoVM.dial.visible=!!chronoPose;chronoVM.dial.scale.setScalar(dialScale);
-  chronoVM.dial.rotation.z-=dt*(chronoPose?spin:0);chronoVM.handA.rotation.z-=dt*(ultPose?34:18);chronoVM.handB.rotation.z+=dt*(ultPose?23:11);
- }
- const e=equip*equip,p=ravenScopeStable?1:(attackAnim>0?1-attackAnim:1);attackAnim=Math.max(0,attackAnim-dt/attackDur);
+  let reach=0,lift=0,open=0,roll=.0,wrist=0,lean=0,dialScale=1,spin=0;
+  if(fieldPose){reach=.16;lift=.13;open=.2;roll=.42;wrist=.28;dialScale=1.3;spin=12;}
+  if(rewindPose){reach=-.13;lift=.04;open=-.12;roll=-.48;wrist=-.32;dialScale=1.12;spin=16;}
+  if(splitPose){reach=-.24;lift=.1;open=.38;roll=-.72;wrist=.48;dialScale=1.58;spin=21;}
+  if(ultPose){reach=.12;lift=.32;open=.26;roll=-.62;wrist=-.5;lean=.1;dialScale=2.12;spin=28;}
+  const wave=Math.sin(t*3.4),gesture=pulse;
+  const leftX=-.48-reach*gesture-open*gesture*.48+.018*idleWave;
+  const rightX=.48+reach*gesture+open*gesture*.48+.018*idleWave+.12*jab;
+  const armY=-.48+lift*gesture+.012*breath;
+  const armZ=-.9-.12*gesture+lean*gesture+.012*Math.sin(t*1.2);
+  chronoVM.left.position.set(leftX,armY+.018*wave*gesture,armZ);
+  chronoVM.right.position.set(rightX,armY-.014*wave*gesture,armZ-.16*jab);
+  chronoVM.left.rotation.set(-.12*gesture+.035*wave*gesture, .08*gesture, -.08+roll*gesture-wrist*gesture*.22);
+  chronoVM.right.rotation.set(-.12*gesture-.025*wave*gesture, -.08*gesture, .08-roll*gesture+wrist*gesture*.22-.2*jab);
+  chronoVM.dial.visible=!!chronoPose;
+  const dialBreath=1+.035*Math.sin(t*5)*gesture;
+  chronoVM.dial.scale.setScalar(1+(dialScale-1)*gesture*dialBreath);
+  chronoVM.dial.rotation.z+=dt*(chronoPose?spin:0);
+  chronoVM.handA.rotation.z+=dt*(chronoPose?(ultPose?38:22):0);
+  chronoVM.handB.rotation.z-=dt*(chronoPose?(ultPose?27:13):0);
+ } const e=equip*equip,p=ravenScopeStable?1:(attackAnim>0?1-attackAnim:1);attackAnim=Math.max(0,attackAnim-dt/attackDur);
  let vx=ravenScopeStable?0:Math.sin(localMovePhase)*.014*localMoveBlend,vy=ravenScopeStable?0:-(Math.abs(Math.sin(localMovePhase*2))*.018*localMoveBlend+Math.sin(t*1.6)*.004)-e*.7,vz=castK==='dash'?castT*.18:0,rx=-castT*(castK==='u'?.35:.2),ry=0,rz=keys.KeyA?.04:keys.KeyD?-.04:0;
  const swx=ravenScopeStable?0:Math.max(-50,Math.min(50,swayX)),swy=ravenScopeStable?0:Math.max(-50,Math.min(50,swayY));if(ravenScopeStable){swayX=0;swayY=0}else{swayX*=Math.pow(.0005,dt);swayY*=Math.pow(.0005,dt)}ry-=swx*.0022;rx-=swy*.0018;
  const gait=Math.sin(localMovePhase),gaitSide=Math.cos(localMovePhase);const B={rx:gait*.055*localMoveBlend,ry:0,rz:Math.sin(t*1.6)*.01+gaitSide*.035*localMoveBlend,px:.52,py:-.12+Math.abs(gait)*.01*localMoveBlend,pz:-.76},Dg={rx:-gait*.055*localMoveBlend,ry:0,rz:-Math.sin(t*1.6)*.01-gaitSide*.035*localMoveBlend,px:-.44,py:-.1+Math.abs(gait)*.01*localMoveBlend,pz:-.8},Hm={rx:gait*.06*localMoveBlend,ry:0,rz:Math.sin(t*1.6)*.008+gaitSide*.025*localMoveBlend,px:.57,py:-.25,pz:-.8};
