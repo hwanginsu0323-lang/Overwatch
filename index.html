@@ -471,48 +471,78 @@ function cyl(p,rt,rb,h,mat,x,y,z,rx=0,rz=0){let o=new THREE.Mesh(new THREE.Cylin
 function makeHeroBaseRaw(type,addToScene=true){
  let g=new THREE.Group();if(addToScene)scene.add(g);
  if(type==='chrono'){
-  const armor=new THREE.MeshStandardMaterial({color:0x18202b,metalness:.86,roughness:.2}),silver=new THREE.MeshStandardMaterial({color:0xd7d1bd,metalness:.9,roughness:.17}),gold=new THREE.MeshStandardMaterial({color:0xf2bd3f,emissive:0xb87808,emissiveIntensity:2.5,metalness:.55,roughness:.2}),dark=new THREE.MeshStandardMaterial({color:0x080d15,metalness:.7,roughness:.25}),goldLight=new THREE.MeshStandardMaterial({color:0xffdf75,emissive:0xe6a91e,emissiveIntensity:3.4,metalness:.35,roughness:.16});
-  // 크로노: 흑철 갑주와 백금 패널, 황금 시간 에너지 코어
-  softBox(g,.72,.9,.42,armor,0,1.34,0);softBox(g,.76,.24,.46,silver,0,1.82,0);sphere(g,.32,armor,0,2.08,0);softBox(g,.48,.1,.08,dark,0,2.05,-.28);softBox(g,.34,.045,.035,goldLight,0,2.09,-.33);
-  const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.2,1),goldLight);core.position.set(0,1.48,-.27);g.add(core);const ringCore=new THREE.Mesh(new THREE.TorusGeometry(.3,.035,8,32),gold);ringCore.position.set(0,1.48,-.28);g.add(ringCore);
-  for(const side of [-1,1]){const shoulder=sphere(g,.29,silver,side*.56,1.83,0);shoulder.scale.set(1.25,.78,1.1);softBox(g,.23,.56,.27,armor,side*.52,1.4,0);softBox(g,.25,.35,.29,silver,side*.56,1.08,-.05);softBox(g,.29,.78,.31,armor,side*.22,.55,.02);softBox(g,.31,.16,.34,dark,side*.22,.16,-.02);const coil=new THREE.Mesh(new THREE.TorusGeometry(.14,.026,7,24),goldLight);coil.position.set(side*.59,1.85,-.19);g.add(coil);const fin=softBox(g,.1,.5,.16,gold,side*.34,1.52,.34);fin.rotation.z=side*.2;}
-  softBox(g,.45,.7,.28,dark,0,1.48,.3);for(let k=-1;k<=1;k++){const blade=softBox(g,.045,.72,.035,gold,k*.14,1.62,.48);blade.rotation.z=k*.22;}
-  // 허리의 황금 시간축 장식과 등 뒤의 분할 링
-  const waist=new THREE.Mesh(new THREE.TorusGeometry(.34,.035,8,32),gold);waist.position.set(0,.91,.02);waist.rotation.x=Math.PI/2;g.add(waist);
-  const backRing=new THREE.Mesh(new THREE.TorusGeometry(.48,.025,8,40),goldLight);backRing.position.set(0,1.55,.34);backRing.rotation.y=Math.PI/2;g.add(backRing);
-  for(let side of [-1,1]){const rune=softBox(g,.055,.32,.045,goldLight,side*.39,1.45,-.22);rune.rotation.z=side*.28;}
-  // 크로노 전용 실루엣: 분할 왕관형 헬멧, 시계식 흉갑, 비대칭 시간장치 망토
-  const visor=new THREE.MeshStandardMaterial({color:0x07111d,metalness:.8,roughness:.12,emissive:0x9b650d,emissiveIntensity:1.1});
-  const glass=new THREE.MeshStandardMaterial({color:0xffd76b,metalness:.25,roughness:.12,emissive:0xffa900,emissiveIntensity:3.2,transparent:true,opacity:.92});
-  // 눈을 가로지르는 얇은 황금 바이저와 양옆의 관측 렌즈
-  softBox(g,.43,.105,.055,visor,0,2.09,-.305);
-  softBox(g,.32,.035,.025,glass,0,2.105,-.344);
+  // 완전 재설계된 크로노: 유선형 인체 비율 + 분절형 시간 갑주
+  const obsidian=new THREE.MeshStandardMaterial({color:0x101824,metalness:.78,roughness:.24});
+  const midnight=new THREE.MeshStandardMaterial({color:0x202d3c,metalness:.72,roughness:.28});
+  const pearl=new THREE.MeshStandardMaterial({color:0xd9d7cc,metalness:.82,roughness:.2});
+  const gold=new THREE.MeshStandardMaterial({color:0xc99432,metalness:.78,roughness:.22,emissive:0x573405,emissiveIntensity:.8});
+  const glow=new THREE.MeshStandardMaterial({color:0xffd66b,metalness:.28,roughness:.16,emissive:0xffa900,emissiveIntensity:2.8});
+  const glass=new THREE.MeshStandardMaterial({color:0x101c2a,metalness:.72,roughness:.12,emissive:0x6b470c,emissiveIntensity:.8});
+  const ell=(x,y,z,sx,sy,sz,m)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=o.receiveShadow=true;g.add(o);return o;};
+  const plate=(x,y,z,sx,sy,sz,m,rz=0)=>{const o=ell(x,y,z,sx,sy,sz,m);o.rotation.z=rz;return o;};
+  const link=(a,b,r1,r2,m)=>{const v1=new THREE.Vector3(...a),v2=new THREE.Vector3(...b),d=v2.clone().sub(v1);const o=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),20,1),m);o.position.copy(v1.add(v2).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());o.castShadow=true;g.add(o);return o;};
+  const ring=(x,y,z,r,t,m,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(new THREE.TorusGeometry(r,t,10,48),m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);g.add(o);return o;};
+  // 몸통은 넓은 흉곽에서 잘록한 허리로 이어지는 인체형 실루엣
+  ell(0,1.34,.015,.43,.67,.255,obsidian);
+  ell(0,1.79,-.005,.53,.34,.3,midnight);
+  ell(0,.91,.025,.37,.27,.245,obsidian);
+  ell(0,.79,.035,.39,.2,.25,pearl);
+  // 가슴을 감싸는 곡면형 흉갑 두 장과 중앙의 에너지 시계
+  plate(-.205,1.62,-.226,.245,.39,.105,pearl,-.12);
+  plate(.205,1.62,-.226,.245,.39,.105,pearl,.12);
+  plate(0,1.48,-.315,.205,.29,.065,obsidian);
+  ring(0,1.53,-.386,.205,.035,gold,Math.PI/2);
+  ell(0,1.53,-.397,.155,.155,.035,glass);
+  ell(0,1.53,-.432,.085,.085,.025,glow);
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;const t=ell(Math.sin(a)*.18,1.53+Math.cos(a)*.18,-.405,.018,.035,.014,glow);t.rotation.z=-a;}
+  const hand=plate(0,1.53,-.458,.014,.12,.012,glow,-.38);
+  // 목과 독립형 헬멧: 좁은 턱, 측면 보호대, 분할 크라운
+  link([0,1.94,0],[0,2.08,0],.14,.12,obsidian);
+  ell(0,2.22,-.015,.285,.32,.265,obsidian);
+  ell(0,2.29,-.105,.245,.205,.19,midnight);
+  plate(0,2.19,-.246,.255,.095,.055,glass);
+  plate(0,2.2,-.29,.19,.022,.02,glow);
   for(const side of [-1,1]){
-   const lens=new THREE.Mesh(new THREE.TorusGeometry(.085,.018,8,24),goldLight);lens.position.set(side*.245,2.1,-.31);g.add(lens);
-   sphere(g,.045,glass,side*.245,2.1,-.325);
-   const horn=softBox(g,.105,.36,.13,gold,side*.24,2.31,.015);horn.rotation.z=side*-.48;
-   const boot=softBox(g,.28,.12,.4,silver,side*.22,.09,-.04);boot.rotation.z=side*.04;
-   const knee=softBox(g,.29,.22,.32,gold,side*.22,.62,-.19);knee.rotation.z=side*.08;
-   const gauntlet=new THREE.Mesh(new THREE.TorusGeometry(.17,.045,8,28),goldLight);gauntlet.position.set(side*.57,1.22,-.18);gauntlet.rotation.y=Math.PI/2;g.add(gauntlet);
+   plate(side*.235,2.22,-.035,.095,.19,.16,pearl,side*.16);
+   ell(side*.245,2.23,-.19,.045,.055,.045,glow);
+   const crest=link([side*.12,2.43,.01],[side*.23,2.72,.045],.075,.012,gold);
+   const ear=ell(side*.32,2.16,.01,.075,.12,.1,gold);
   }
-  // 흉부의 기계식 초침 다이얼
-  const dial=new THREE.Group();dial.position.set(0,1.48,-.39);g.add(dial);
-  const dialRim=new THREE.Mesh(new THREE.TorusGeometry(.235,.035,10,40),goldLight);dial.add(dialRim);
-  const dialFace=new THREE.Mesh(new THREE.CircleGeometry(.205,40),dark);dialFace.position.z=.012;dial.add(dialFace);
-  for(let i=0;i<12;i++){const a=i*Math.PI/6;const tick=softBox(dial,.018,.055,.018,goldLight,Math.sin(a)*.17,Math.cos(a)*.17,.028);tick.rotation.z=-a;}
-  const handA=softBox(dial,.018,.16,.018,glass,0,.07,.045);handA.rotation.z=-.55;
-  const handB=softBox(dial,.014,.12,.018,goldLight,.045,-.015,.05);handB.rotation.z=1.05;
-  sphere(dial,.035,glass,0,0,.06);
-  // 등 뒤의 대형 시간 고리와 방사형 기어 스포크
-  const halo=new THREE.Group();halo.position.set(0,1.57,.49);g.add(halo);
-  const haloRing=new THREE.Mesh(new THREE.TorusGeometry(.62,.045,10,56),gold);halo.add(haloRing);
-  const haloInner=new THREE.Mesh(new THREE.TorusGeometry(.49,.018,8,48),goldLight);halo.add(haloInner);
-  for(let i=0;i<12;i++){const a=i*Math.PI/6;const spoke=softBox(halo,.035,.19,.035,goldLight,Math.sin(a)*.56,Math.cos(a)*.56,0);spoke.rotation.z=-a;}
-  for(let i=0;i<4;i++){const shard=softBox(g,.12,.62,.09,i%2?goldLight:silver,(i-1.5)*.22,.72,.34);shard.rotation.z=(i-1.5)*-.17;}
-  // 코트처럼 갈라지는 후면 장갑 패널
-  const tailL=softBox(g,.22,.78,.11,armor,-.27,.55,.42);tailL.rotation.z=.12;
-  const tailR=softBox(g,.22,.78,.11,armor,.27,.55,.42);tailR.rotation.z=-.12;
-  softBox(g,.24,.055,.035,goldLight,0,.93,.49);
+  // 어깨는 둥근 외골격 관절과 겹쳐지는 유선형 견갑으로 구성
+  for(const side of [-1,1]){
+   ell(side*.52,1.83,0,.3,.25,.31,obsidian);
+   plate(side*.57,1.88,-.055,.31,.2,.29,pearl,side*-.18);
+   plate(side*.62,1.84,-.255,.22,.12,.055,gold,side*-.15);
+   ell(side*.53,1.56,.005,.17,.31,.18,midnight);
+   link([side*.55,1.57,0],[side*.64,1.2,-.015],.135,.105,obsidian);
+   ell(side*.64,1.2,-.015,.14,.14,.14,gold);
+   ell(side*.65,1.04,-.045,.16,.23,.15,pearl);
+   plate(side*.65,1.04,-.18,.12,.17,.045,obsidian,side*.12);
+   ring(side*.65,1.04,-.205,.105,.022,glow,Math.PI/2);
+   ell(side*.66,.84,-.04,.105,.13,.12,obsidian);
+   // 허벅지와 종아리는 관절을 드러낸 분절형 다리
+   ell(side*.22,.64,.005,.2,.32,.22,midnight);
+   plate(side*.22,.65,-.17,.19,.2,.09,pearl,side*.08);
+   ell(side*.22,.36,.015,.145,.23,.16,obsidian);
+   ell(side*.22,.13,-.075,.18,.14,.31,pearl);
+   plate(side*.22,.15,-.28,.13,.09,.055,gold);
+   ell(side*.22,.91,.01,.13,.12,.13,gold);
+  }
+  // 등 뒤에 떠 있는 부유식 시간 고리: 링과 분할된 아크
+  const halo=new THREE.Group();halo.position.set(0,1.63,.43);g.add(halo);
+  ring(0,0,0,.68,.045,gold,0,0,0);
+  ring(0,0,.015,.55,.018,glow);
+  for(let i=0;i<4;i++){const a=i*Math.PI/2+.22;const arc=new THREE.Mesh(new THREE.TorusGeometry(.68,.065,8,18,Math.PI*.34),i%2?pearl:gold);arc.position.set(0,0,.025);arc.rotation.z=a;halo.add(arc);}
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;const p=ell(Math.sin(a)*.68,Math.cos(a)*.68,.02,.035,.075,.035,glow);p.parent.remove(p);halo.add(p);p.position.set(Math.sin(a)*.68,Math.cos(a)*.68,.02);}
+  // 허리 뒤로 흐르는 두 갈래의 짧은 장갑 코트
+  const coatL=plate(-.23,.48,.22,.19,.48,.09,obsidian,.16);coatL.scale.z=1;
+  const coatR=plate(.23,.48,.22,.19,.48,.09,midnight,-.16);
+  plate(-.24,.47,.155,.035,.39,.025,gold,.16);plate(.24,.47,.155,.035,.39,.025,gold,-.16);
+  // 전용 손목 시간 투사기와 손등의 발광 인덱스
+  for(const side of [-1,1]){
+   const emitter=ell(side*.67,.98,-.22,.105,.075,.09,glow);
+   ring(side*.67,.98,-.23,.115,.018,gold,Math.PI/2);
+  }
   return g;
  }
  if(type==='raven'){
