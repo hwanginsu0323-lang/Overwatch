@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.29-07</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.29-08</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1407,11 +1407,12 @@ function updateViewModel(dt){
  if(ravenVM){
   let q=ravenDraw?THREE.MathUtils.clamp((performance.now()-ravenDraw.start)/ravenDraw.duration,0,1):1;
   const ease=x=>{x=THREE.MathUtils.clamp(x,0,1);return x*x*(3-2*x);};
-  const draw=ravenDraw?ease(Math.min(1,q/.28))*(1-ease(Math.max(0,(q-.62)/.38))):0;
+  const draw=ravenDraw?ease(Math.min(1,q/.22))*(1-ease(Math.max(0,(q-.78)/.22))):0;
+  const firing=!!ravenDraw&&q>.21&&q<.31;
   ravenVM.rifle.visible=draw<.08;ravenVM.sidearm.visible=draw>=.08;
-  ravenVM.sidearm.position.set(.52+.13*(1-draw),-.72+.3*draw,-1.08-.12*draw);
-  ravenVM.sidearm.rotation.set(-.08-.12*draw,0,-.9*(1-draw)+.08*draw);
-  ravenVM.flash.visible=!!ravenDraw&&q>.2&&q<.34;
+  ravenVM.sidearm.position.set(.52+.13*(1-draw),-.72+.3*draw-(firing?.035:0),-1.08-.12*draw+(firing?.09:0));
+  ravenVM.sidearm.rotation.set(-.08-.12*draw+(firing?.12:0),0,-.9*(1-draw)+.08*draw);
+  ravenVM.flash.visible=firing;
   if(ravenDraw&&q>=1)window.__ravenSleepDraw=null;
  }
  const chronoVM=chosen==='chrono'?window.__chronoVM:null,chronoPose=chosen==='chrono'?window.__chronoSkillPose:null;
@@ -4200,19 +4201,34 @@ function ravenLastChamber(){
  spawnBurst(muzzle,0xd9fbff,30,4.5);ring(player.position.clone().setY(.08),0x45e5dc,.35,5.5,.42);
 }
 function ravenSleepUlt(){
- window.__ravenSleepDraw={start:performance.now(),duration:1.35};
- sendNetEvent('ult');
- const dir=camera.getWorldDirection(new THREE.Vector3()).normalize(),origin=camera.position.clone(),maxRange=46;
- let best=maxRange,hit=null,impact=null;
- for(const t of targets){if(!t.userData.alive)continue;const center=t.position.clone().add(new THREE.Vector3(0,1.15,0)),v=center.clone().sub(origin),along=v.dot(dir);if(along<0||along>best)continue;const closest=origin.clone().addScaledVector(dir,along);if(center.distanceTo(closest)<1.05){best=along;hit=t;impact=center;}}
- const muzzle=origin.clone().addScaledVector(dir,.7),end=hit?impact:origin.clone().addScaledVector(dir,maxRange);
- const beamFx=bolt(muzzle,end,0xff6d9b);if(beamFx)fx.push({mesh:beamFx,life:.24,max:.24,vel:new THREE.Vector3()});
- spawnBurst(end,0xffc1d5,hit?28:12,hit?4.2:2.5);ring(end.clone().setY(.08),0xff6d9b,.25,hit?3.2:1.5,.42,true);
- if(hit){hitBot(hit,35,player.position,0,2.8,0);hit.userData.ravenSleepUntil=performance.now()+2800;const p=hit.position.clone().add(new THREE.Vector3(0,1.15,0));for(let i=0;i<3;i++){const halo=new THREE.Mesh(new THREE.TorusGeometry(.48+i*.16,.035,8,32),new THREE.MeshBasicMaterial({color:i===1?0xffe4ef:0xff6d9b,transparent:true,opacity:.9,depthWrite:false}));halo.position.copy(p);halo.rotation.x=Math.PI/2;scene.add(halo);fx.push({mesh:halo,life:2.8,max:2.8,vel:new THREE.Vector3(0,.18,0)});}toast('수면 속박! · 2.8초');sfx(210,.38,'sine',.16,.35);}
- else{toast('속박탄 빗나감');sfx(360,.18,'triangle',.1,.55);}
- banner('SLEEP BIND');flash('#ffc4d8');shake=.38;fovP=5;
+ // 먼저 전용 수면 권총을 꺼낸 뒤, 총구가 조준 위치에 도달했을 때 발사한다.
+ const started=performance.now();
+ window.__ravenSleepDraw={start:started,duration:2.15,fireAt:.48};
+ setTimeout(()=>{
+  if(!running||chosen!=='raven')return;
+  sendNetEvent('ult');
+  const dir=camera.getWorldDirection(new THREE.Vector3()).normalize(),origin=camera.position.clone(),maxRange=46;
+  let best=maxRange,hit=null,impact=null;
+  for(const t of targets){
+   if(!t.userData.alive)continue;
+   const center=t.position.clone().add(new THREE.Vector3(0,1.15,0)),v=center.clone().sub(origin),along=v.dot(dir);
+   if(along<0||along>best)continue;
+   const closest=origin.clone().addScaledVector(dir,along);
+   if(center.distanceTo(closest)<1.05){best=along;hit=t;impact=center;}
+  }
+  const muzzle=origin.clone().addScaledVector(dir,.7),end=hit?impact:origin.clone().addScaledVector(dir,maxRange);
+  const beamFx=bolt(muzzle,end,0xff6d9b);if(beamFx)fx.push({mesh:beamFx,life:.24,max:.24,vel:new THREE.Vector3()});
+  spawnBurst(end,0xffc1d5,hit?28:12,hit?4.2:2.5);ring(end.clone().setY(.08),0xff6d9b,.25,hit?3.2:1.5,.42,true);
+  if(hit){
+   // 수면탄은 체력을 깎지 않는다. 명중 대상만 2.8초 동안 행동 불능으로 만든다.
+   hitBot(hit,0,player.position,0,2.8,0);hit.userData.ravenSleepUntil=performance.now()+2800;
+   const p=hit.position.clone().add(new THREE.Vector3(0,1.15,0));
+   for(let i=0;i<3;i++){const halo=new THREE.Mesh(new THREE.TorusGeometry(.48+i*.16,.035,8,32),new THREE.MeshBasicMaterial({color:i===1?0xffe4ef:0xff6d9b,transparent:true,opacity:.9,depthWrite:false}));halo.position.copy(p);halo.rotation.x=Math.PI/2;scene.add(halo);fx.push({mesh:halo,life:2.8,max:2.8,vel:new THREE.Vector3(0,.18,0)});}
+   toast('수면 속박! · 2.8초');sfx(210,.38,'sine',.16,.35);
+  }else{toast('속박탄 빗나감');sfx(360,.18,'triangle',.1,.55);}
+  banner('SLEEP BIND');flash('#ffc4d8');shake=.38;fovP=5;
+ },480);
 }
-
 function chronoFinalSecond(center,damageBots=false){
  const duration=3.2,start=performance.now(),clock=new THREE.Group();clock.position.copy(center).add(new THREE.Vector3(0,10.5,0));clock.scale.setScalar(.08);scene.add(clock);
  const mat=(color,opacity=.85)=>new THREE.MeshBasicMaterial({color,transparent:true,opacity,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
