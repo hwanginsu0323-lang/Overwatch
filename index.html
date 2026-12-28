@@ -868,6 +868,17 @@ function makeViewModel(type){
   const armor=M(0x18202b,.88,.2),silver=M(0xd7d1bd,.92,.16),gold=M(0xf2bd3f,.62,.18,0xb87808,2.8),light=M(0xffdf75,.35,.12,0xe6a91e,3.8),dark=M(0x080d15,.78,.25),glass=M(0x172b3b,.55,.12,0x176080,1.2);
   const makeHand=(side)=>{
    const h=new THREE.Group();h.position.set(side*.48,-.48,-.9);h.rotation.z=side*-.08;V.add(h);
+   // 상완·팔꿈치·전완을 분리해 어깨부터 손목까지 이어지는 관절형 팔 구조
+   const upperPivot=new THREE.Group();upperPivot.position.set(side*-.075,-.29,.025);h.add(upperPivot);
+   const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.145,.43,9,18),armor);upper.position.set(side*-.035,-.205,0);upper.rotation.z=side*-.1;upperPivot.add(upper);
+   const upperShell=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),silver);upperShell.scale.set(.16,.245,.105);upperShell.position.set(side*-.035,-.19,-.055);upperShell.rotation.z=side*-.1;upperPivot.add(upperShell);
+   const upperRail=new THREE.Mesh(new THREE.BoxGeometry(.035,.34,.025),gold);upperRail.position.set(side*.055,-.19,-.145);upperPivot.add(upperRail);
+   const shoulder=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),armor);shoulder.scale.set(.205,.19,.19);shoulder.position.set(side*-.09,-.49,.005);h.add(shoulder);
+   const shoulderPlate=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),silver);shoulderPlate.scale.set(.19,.13,.13);shoulderPlate.position.set(side*-.1,-.47,-.115);shoulderPlate.rotation.z=side*-.18;h.add(shoulderPlate);
+   const shoulderTrim=new THREE.Mesh(new THREE.TorusGeometry(.135,.018,8,28),gold);shoulderTrim.scale.set(1,.72,1);shoulderTrim.position.set(side*-.1,-.49,-.18);h.add(shoulderTrim);
+   const elbow=new THREE.Mesh(new THREE.SphereGeometry(.125,20,16),dark);elbow.scale.set(1,.9,.85);elbow.position.set(side*-.045,-.365,.025);h.add(elbow);
+   const elbowCap=new THREE.Mesh(new THREE.SphereGeometry(.105,20,16),gold);elbowCap.scale.set(1,.8,.65);elbowCap.position.set(side*-.045,-.37,-.075);h.add(elbowCap);
+   h.userData.upperPivot=upperPivot;h.userData.elbow=elbow;h.userData.shoulder=shoulder;
    const fore=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.43,8,16),armor);fore.rotation.z=side*-.12;fore.position.set(side*-.04,-.13,.02);h.add(fore);
    const forePlate=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),silver);forePlate.scale.set(.145,.25,.075);forePlate.position.set(0,-.13,-.085);forePlate.rotation.z=side*-.12;h.add(forePlate);
    for(let k=0;k<3;k++){const rail=new THREE.Mesh(new THREE.BoxGeometry(.025,.31,.035),k===1?gold:dark);rail.position.set((k-1)*.085,-.13,-.145);rail.rotation.z=side*-.12;h.add(rail);}
@@ -903,7 +914,7 @@ function makeViewModel(type){
   const handA=new THREE.Mesh(new THREE.BoxGeometry(.016,.16,.014),new THREE.MeshBasicMaterial({color:0xfff4c5}));handA.position.z=.014;handA.position.y=.065;dial.add(handA);
   const handB=new THREE.Mesh(new THREE.BoxGeometry(.012,.105,.012),new THREE.MeshBasicMaterial({color:0xffb92e}));handB.position.set(.025,-.035,.016);handB.rotation.z=1.05;dial.add(handB);
   const hub=new THREE.Mesh(new THREE.SphereGeometry(.025,12,10),new THREE.MeshBasicMaterial({color:0xffffff}));hub.position.z=.025;dial.add(hub);
-  window.__chronoVM={left,right,dial,handA,handB,leftFingers:left.userData.fingers,rightFingers:right.userData.fingers,leftThumb:left.userData.thumb,rightThumb:right.userData.thumb,baseLeft:left.position.clone(),baseRight:right.position.clone()};barrier=new THREE.Group();barrier.visible=false;V.add(barrier);return;
+  window.__chronoVM={left,right,dial,handA,handB,leftFingers:left.userData.fingers,rightFingers:right.userData.fingers,leftThumb:left.userData.thumb,rightThumb:right.userData.thumb,leftUpper:left.userData.upperPivot,rightUpper:right.userData.upperPivot,leftElbow:left.userData.elbow,rightElbow:right.userData.elbow,leftShoulder:left.userData.shoulder,rightShoulder:right.userData.shoulder,baseLeft:left.position.clone(),baseRight:right.position.clone()};barrier=new THREE.Group();barrier.visible=false;V.add(barrier);return;
  }
  if(type==='raven'){
   const armor=M(0x101923,.88,.23),silver=M(0xa9bdc9,.92,.19),dark=M(0x070d15,.72,.3),crimson=M(0xe34b5b,.35,.16,0x650819,2.8),glass=new THREE.MeshPhysicalMaterial({color:0xff8290,metalness:.25,roughness:.08,transparent:true,opacity:.72,emissive:0x650819,emissiveIntensity:1.5});
@@ -1295,6 +1306,16 @@ function updateViewModel(dt){
   const fingerCurl=THREE.MathUtils.clamp(.12+.12*Math.sin(t*1.8)+(fieldPose?.18:0)+(rewindPose?-.08:0)+(splitPose?-.22:0)+(ultPose?.28:0)+jab*.2,0,.78);
   chronoVM.left.rotation.set(-.12*gesture+.035*wave*gesture, .08*gesture, -.08+roll*gesture-wrist*gesture*.22+.018*Math.sin(t*2.2));
   chronoVM.right.rotation.set(-.12*gesture-.025*wave*gesture, -.08*gesture, .08-roll*gesture+wrist*gesture*.22-.2*jab-.015*Math.sin(t*2));
+  // 팔꿈치가 먼저 접히고 어깨가 따라오는 지연 보간으로 기계적인 통째 회전을 줄인다.
+  const shoulderSwing=.055*Math.sin(t*1.65)+reach*.48*gesture+.12*jab;
+  chronoVM.leftUpper.rotation.z=-.08+shoulderSwing+roll*.24*gesture;
+  chronoVM.rightUpper.rotation.z=.08-shoulderSwing-roll*.24*gesture;
+  chronoVM.leftUpper.rotation.x=.035*Math.sin(t*1.2)+.12*gesture;
+  chronoVM.rightUpper.rotation.x=-.03*Math.sin(t*1.2)+.1*gesture;
+  chronoVM.leftElbow.rotation.x=.08+.18*gesture+.05*Math.sin(t*2.4);
+  chronoVM.rightElbow.rotation.x=.08+.2*gesture+.04*Math.sin(t*2.1)-.1*jab;
+  chronoVM.leftShoulder.rotation.z=-.1+shoulderSwing*.35;
+  chronoVM.rightShoulder.rotation.z=.1-shoulderSwing*.35;
   for(let i=0;i<4;i++){
    const spread=(splitPose?.16:fieldPose?.08:0)*gesture*(i-1.5);
    for(const [hand,side] of [[chronoVM.leftFingers,-1],[chronoVM.rightFingers,1]]){
