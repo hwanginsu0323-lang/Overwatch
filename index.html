@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.29-08</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.29-09</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1423,32 +1423,36 @@ function updateViewModel(dt){
   const env=chronoPose?smooth(q/.16)*smooth((1-q)/.2):0;
   const beat=attackAnim>0?Math.sin(Math.PI*THREE.MathUtils.clamp(1-attackAnim,0,1)):0,attack=beat*beat;
   const breath=Math.sin(t*1.7),idle=Math.sin(t*1.15);
-  let spread=0,curl=0,reach=0,lift=0,roll=0;
-  if(fieldPose){spread=.72;curl=-.08;reach=.22;lift=.16;roll=.22;}
-  if(rewindPose){spread=-.12;curl=.62;reach=-.26;lift=.05;roll=-.42;}
-  if(splitPose){spread=1.05;curl=-.16;reach=.34;lift=.2;roll=-.72;}
-  if(ultPose){spread=.88;curl=.22;reach=.3;lift=.52;roll=-.5;}
-  const skill=env*(.65+.35*Math.sin(t*8));
-  chronoVM.left.position.set(-.49-reach*skill-spread*.12*skill+.012*idle,-.49+lift*skill+.012*breath,-.91-.08*skill);
-  chronoVM.right.position.set(.49+reach*skill+spread*.12*skill+.012*idle+.12*attack,-.49+lift*skill+.012*breath,-.91-.12*skill-.12*attack);
-  chronoVM.left.rotation.set(-.08*skill,-.06*skill,-.08+roll*skill);
-  chronoVM.right.rotation.set(-.1*skill-.28*attack,-.05*skill,.08-roll*skill-.36*attack);
-  const shoulder=.045*Math.sin(t*1.4)+reach*.34*skill;
-  chronoVM.leftUpper.rotation.set(.035*breath+.1*skill,0,-.08+shoulder+roll*.2*skill);
-  chronoVM.rightUpper.rotation.set(-.03*breath+.12*skill+.1*attack,0,.08-shoulder-roll*.2*skill-.12*attack);
-  chronoVM.leftElbow.rotation.set(.05+.12*skill,0,.04*skill);
-  chronoVM.rightElbow.rotation.set(.05+.18*skill+.18*attack,0,-.08*attack);
-  chronoVM.leftShoulder.rotation.z=-.1+shoulder*.3;chronoVM.rightShoulder.rotation.z=.1-shoulder*.3-.1*attack;
+  let spread=0,curl=0,reach=0,lift=0,roll=0,wristPitch=0,wristYaw=0;
+  // 손을 위로 치켜드는 대신 손목과 손가락으로 시간 조작 제스처를 만든다.
+  if(fieldPose){spread=.95;curl=-.28;reach=.18;lift=-.035;roll=.42;wristPitch=-.38;wristYaw=-.28;}
+  if(rewindPose){spread=-.38;curl=1.05;reach=-.2;lift=-.075;roll=.58;wristPitch=.48;wristYaw=.34;}
+  if(splitPose){spread=1.35;curl=-.42;reach=.26;lift=-.045;roll=-.88;wristPitch=-.22;wristYaw=.62;}
+  if(ultPose){spread=.82;curl=.58;reach=.16;lift=-.09;roll=-.72;wristPitch=.62;wristYaw=-.48;}
+  const skill=env*(.72+.28*Math.sin(t*7));
+  const gesturePulse=env*(.5+.5*Math.sin(t*10));
+  chronoVM.left.position.set(-.49-reach*skill-spread*.105*skill+.012*idle,-.515+lift*skill+.012*breath,-.91-.12*skill);
+  chronoVM.right.position.set(.49+reach*skill+spread*.105*skill+.012*idle+.12*attack,-.515+lift*skill+.012*breath,-.91-.15*skill-.12*attack);
+  chronoVM.left.rotation.set(wristPitch*skill-.08*attack,wristYaw*skill-.06*skill,-.08+roll*skill);
+  chronoVM.right.rotation.set(-wristPitch*skill-.28*attack,-wristYaw*skill-.05*skill,.08-roll*skill-.36*attack);
+  const shoulder=.045*Math.sin(t*1.4)+reach*.22*skill;
+  chronoVM.leftUpper.rotation.set(.035*breath+.16*skill,0,-.08+shoulder+roll*.28*skill);
+  chronoVM.rightUpper.rotation.set(-.03*breath+.18*skill+.1*attack,0,.08-shoulder-roll*.28*skill-.12*attack);
+  chronoVM.leftElbow.rotation.set(.05+.28*skill+.08*gesturePulse,0,.04*skill-roll*.16*skill);
+  chronoVM.rightElbow.rotation.set(.05+.3*skill+.18*attack,0,-.08*attack+roll*.14*skill);
+  chronoVM.leftShoulder.rotation.z=-.1+shoulder*.3+roll*.12*skill;chronoVM.rightShoulder.rotation.z=.1-shoulder*.3-roll*.12*skill-.1*attack;
   for(let i=0;i<4;i++){
-   const fan=(i-1.5)*.12,skillFan=(i-1.5)*spread*.16*skill,idleCurl=.025+.018*Math.sin(t*2+i*.7);
-   const leftCurl=THREE.MathUtils.clamp(idleCurl+curl*.55*skill,-.2,.8);
-   const rightCurl=THREE.MathUtils.clamp(idleCurl+curl*.55*skill+(i===1?attack*.95:attack*.12),-.2,1.05);
+   const fan=(i-1.5)*.17,skillFan=(i-1.5)*spread*.24*skill,idleCurl=.035+.025*Math.sin(t*2+i*.7);
+   const fingerWave=gesturePulse*(i%2===0?.13:-.09);
+   const leftCurl=THREE.MathUtils.clamp(idleCurl+curl*.78*skill+fingerWave,-.35,1.45);
+   const rightCurl=THREE.MathUtils.clamp(idleCurl+curl*.78*skill+(i===1?attack*1.2:attack*.16)+fingerWave,-.35,1.5);
    const lf=chronoVM.leftFingers[i],rf=chronoVM.rightFingers[i];
-   lf.pivot.rotation.set(leftCurl+fan*.08,0,-fan*.35+skillFan);lf.midPivot.rotation.set(leftCurl*.82,0,fan*.12);
-   rf.pivot.rotation.set(rightCurl+fan*.08,0,fan*.35-skillFan);rf.midPivot.rotation.set(rightCurl*.92,0,-fan*.12);
+   lf.pivot.rotation.set(leftCurl+fan*.12,0,-fan*.5+skillFan);lf.midPivot.rotation.set(leftCurl*1.18+fingerWave,0,fan*.2);
+   rf.pivot.rotation.set(rightCurl+fan*.12,0,fan*.5-skillFan);rf.midPivot.rotation.set(rightCurl*1.22+fingerWave,0,-fan*.2);
   }
-  chronoVM.leftThumb.rotation.set(.08*skill,-.08,.55+.35*skill);chronoVM.rightThumb.rotation.set(.08*skill,-.08,-.55-.3*skill-.22*attack);
-  chronoVM.leftThumbMid.rotation.x=.12*skill;chronoVM.rightThumbMid.rotation.x=.12*skill+.3*attack;
+  chronoVM.leftThumb.rotation.set(.12*skill,-.08-wristYaw*.3*skill,.55+.62*skill+curl*.22*skill);
+  chronoVM.rightThumb.rotation.set(.12*skill,-.08+wristYaw*.3*skill,-.55-.55*skill-.22*attack-curl*.2*skill);
+  chronoVM.leftThumbMid.rotation.x=.22*skill+curl*.3*skill;chronoVM.rightThumbMid.rotation.x=.22*skill+.3*attack+curl*.28*skill;
   chronoVM.launcher.rotation.set(-.05*skill-.24*attack,.04*attack,.04*skill);
   chronoVM.launcher.position.z=-.235-.055*attack;chronoVM.launcher.scale.set(1+attack*.1,1+attack*.08,1+attack*.16);
   chronoVM.chargeRing.rotation.z+=dt*(4+skill*10+attack*30);chronoVM.chargeRing.scale.setScalar(1+skill*.18+attack*.42);
