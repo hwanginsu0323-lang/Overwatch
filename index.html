@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.29-05</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.29-06</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -936,8 +936,11 @@ function makeViewModel(type){
    const elbow=new THREE.Mesh(new THREE.SphereGeometry(.125,20,16),dark);elbow.scale.set(1,.9,.85);elbow.position.set(side*-.045,-.365,.025);h.add(elbow);
    const elbowCap=new THREE.Mesh(new THREE.SphereGeometry(.105,20,16),gold);elbowCap.scale.set(1,.8,.65);elbowCap.position.set(side*-.045,-.37,-.075);h.add(elbowCap);
    h.userData.upperPivot=upperPivot;h.userData.elbow=elbow;h.userData.shoulder=shoulder;
-   const fore=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.43,8,16),armor);fore.rotation.z=side*-.12;fore.position.set(side*-.04,-.13,.02);h.add(fore);
-   const forePlate=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),silver);forePlate.scale.set(.145,.25,.075);forePlate.position.set(0,-.13,-.085);forePlate.rotation.z=side*-.12;h.add(forePlate);
+   // 전완을 단순 캡슐에서 손목으로 좁아지는 실제 테이퍼형 건틀릿 메시로 교체
+   const foreProfile=[[.075,-.39],[.105,-.34],[.128,-.22],[.139,-.06],[.126,.08],[.105,.19],[.085,.23]].map(v=>new THREE.Vector2(v[0],v[1]));
+   const fore=new THREE.Mesh(new THREE.LatheGeometry(foreProfile,32),armor);fore.position.set(side*-.04,-.13,.02);fore.rotation.z=side*-.12;h.add(fore);
+   const forePlate=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),silver);forePlate.scale.set(.135,.255,.078);forePlate.position.set(0,-.13,-.09);forePlate.rotation.z=side*-.12;h.add(forePlate);
+   const foreCrest=new THREE.Mesh(new THREE.CapsuleGeometry(.026,.31,7,14),gold);foreCrest.position.set(0,-.12,-.164);foreCrest.rotation.z=side*-.12;h.add(foreCrest);
    // 전완 외측의 겹갑주: 중앙 능선, 측면 방호판, 길게 파인 냉각 슬롯
    const dorsal=new THREE.Mesh(new THREE.CapsuleGeometry(.052,.29,6,12),gold);dorsal.position.set(0,-.12,-.158);dorsal.rotation.z=side*-.12;h.add(dorsal);
    for(let k=-1;k<=1;k++){
@@ -959,7 +962,11 @@ function makeViewModel(type){
    outerRidge.position.set(side*.16,-.16,-.105);outerRidge.rotation.z=side*-.15;h.add(outerRidge);
    const cuff=new THREE.Mesh(new THREE.TorusGeometry(.15,.032,10,32),gold);cuff.position.set(0,.08,-.015);h.add(cuff);
    const cuffBand=new THREE.Mesh(new THREE.CylinderGeometry(.145,.145,.075,28),dark);cuffBand.rotation.x=Math.PI/2;cuffBand.position.set(0,.08,-.01);h.add(cuffBand);
-   const palm=new THREE.Mesh(new THREE.SphereGeometry(.15,24,18),silver);palm.scale.set(.9,.62,1.22);palm.position.set(0,.16,-.12);h.add(palm);
+   // 손바닥은 타원 구체가 아닌 손목-손허리-손가락 너비가 이어지는 커스텀 메시
+   const palmShape=new THREE.Shape();palmShape.moveTo(-.105,.105);palmShape.quadraticCurveTo(-.13,.15,-.085,.19);palmShape.lineTo(-.073,.255);palmShape.quadraticCurveTo(-.065,.285,-.038,.278);palmShape.lineTo(-.018,.27);palmShape.lineTo(.018,.27);palmShape.lineTo(.055,.275);palmShape.quadraticCurveTo(.09,.28,.095,.245);palmShape.lineTo(.112,.17);palmShape.quadraticCurveTo(.13,.12,.095,.075);palmShape.lineTo(.065,.025);palmShape.lineTo(-.065,.025);palmShape.closePath();
+   const palmGeo=new THREE.ExtrudeGeometry(palmShape,{depth:.095,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.018,bevelThickness:.018,curveSegments:8});
+   const palm=new THREE.Mesh(palmGeo,silver);palm.position.z=-.235;palm.castShadow=true;h.add(palm);
+   const palmHeel=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),armor);palmHeel.scale.set(.09,.055,.055);palmHeel.position.set(0,.065,-.285);h.add(palmHeel);
    // 손등의 다층 방호판과 손가락 관절을 잇는 골드 프레임
    const handBack=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),armor);handBack.scale.set(.112,.078,.035);handBack.position.set(0,.205,-.246);h.add(handBack);
    const handCrest=new THREE.Mesh(new THREE.CapsuleGeometry(.026,.105,6,12),gold);handCrest.position.set(0,.205,-.282);handCrest.rotation.z=Math.PI/2;h.add(handCrest);
@@ -972,20 +979,20 @@ function makeViewModel(type){
    const fingers=[];
    for(let f=0;f<4;f++){
     const x=(f-1.5)*.078,pivot=new THREE.Group();pivot.position.set(x,.19,-.255);h.add(pivot);
-    const base=new THREE.Mesh(new THREE.CapsuleGeometry(.036,.105,7,12),silver);base.position.set(0,0,-.055);base.rotation.x=-.22;pivot.add(base);
+    const base=new THREE.Mesh(new THREE.CapsuleGeometry(.036,.105,7,12),silver);base.position.set(0,0,-.055);base.rotation.set(Math.PI/2,0,0);pivot.add(base);
     const midPivot=new THREE.Group();midPivot.position.set(0,0,-.125);pivot.add(midPivot);
-    const mid=new THREE.Mesh(new THREE.CapsuleGeometry(.031,.075,7,12),armor);mid.position.set(0,0,-.045);mid.rotation.x=-.18;midPivot.add(mid);
+    const mid=new THREE.Mesh(new THREE.CapsuleGeometry(.031,.075,7,12),armor);mid.position.set(0,0,-.045);mid.rotation.set(Math.PI/2,0,0);midPivot.add(mid);
     const tip=new THREE.Mesh(new THREE.SphereGeometry(.034,14,12),light);tip.position.set(0,0,-.105);midPivot.add(tip);
     const knuckle=new THREE.Mesh(new THREE.SphereGeometry(.041,12,10),gold);knuckle.position.set(0,.018,-.015);pivot.add(knuckle);
-    const baseArmor=new THREE.Mesh(new THREE.CapsuleGeometry(.038,.095,5,10),armor);baseArmor.position.set(0,.002,-.058);baseArmor.rotation.x=-.22;pivot.add(baseArmor);
+    const baseArmor=new THREE.Mesh(new THREE.CapsuleGeometry(.038,.095,5,10),armor);baseArmor.position.set(0,.002,-.058);baseArmor.rotation.set(Math.PI/2,0,0);pivot.add(baseArmor);
     const midArmor=new THREE.Mesh(new THREE.CapsuleGeometry(.033,.064,5,10),silver);midArmor.position.set(0,.002,-.045);midPivot.add(midArmor);
     const fingertip=new THREE.Mesh(new THREE.SphereGeometry(.031,14,10),gold);fingertip.position.set(0,.004,-.09);midPivot.add(fingertip);
     const jointGlow=new THREE.Mesh(new THREE.SphereGeometry(.012,10,8),light);jointGlow.position.set(0,.02,-.022);midPivot.add(jointGlow);
     fingers.push({pivot,midPivot});
    }
    const thumbPivot=new THREE.Group();thumbPivot.position.set(side*.13,.105,-.17);thumbPivot.rotation.z=side*-.7;h.add(thumbPivot);
-   const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.13,7,12),silver);thumb.position.set(side*.035,0,-.045);thumbPivot.add(thumb);
-   const thumbArmor=new THREE.Mesh(new THREE.CapsuleGeometry(.047,.075,5,10),armor);thumbArmor.position.set(side*.035,.006,-.04);thumbPivot.add(thumbArmor);
+   const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.13,7,12),silver);thumb.position.set(side*.035,0,-.045);thumb.rotation.set(Math.PI/2,0,side*.38);thumbPivot.add(thumb);
+   const thumbArmor=new THREE.Mesh(new THREE.CapsuleGeometry(.047,.075,5,10),armor);thumbArmor.position.set(side*.035,.006,-.04);thumbArmor.rotation.set(Math.PI/2,0,side*.38);thumbPivot.add(thumbArmor);
    const thumbSeam=new THREE.Mesh(new THREE.TorusGeometry(.036,.008,6,16),light);thumbSeam.position.set(side*.035,.006,-.075);thumbSeam.rotation.x=Math.PI/2;thumbPivot.add(thumbSeam);
    const thumbCap=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),gold);thumbCap.position.set(side*.045,.015,-.105);thumbPivot.add(thumbCap);
    h.userData.fingers=fingers;h.userData.thumb=thumbPivot;
