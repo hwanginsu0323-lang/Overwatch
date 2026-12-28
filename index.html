@@ -481,6 +481,38 @@ function makeHeroBaseRaw(type,addToScene=true){
   const waist=new THREE.Mesh(new THREE.TorusGeometry(.34,.035,8,32),gold);waist.position.set(0,.91,.02);waist.rotation.x=Math.PI/2;g.add(waist);
   const backRing=new THREE.Mesh(new THREE.TorusGeometry(.48,.025,8,40),goldLight);backRing.position.set(0,1.55,.34);backRing.rotation.y=Math.PI/2;g.add(backRing);
   for(let side of [-1,1]){const rune=softBox(g,.055,.32,.045,goldLight,side*.39,1.45,-.22);rune.rotation.z=side*.28;}
+  // 크로노 전용 실루엣: 분할 왕관형 헬멧, 시계식 흉갑, 비대칭 시간장치 망토
+  const visor=new THREE.MeshStandardMaterial({color:0x07111d,metalness:.8,roughness:.12,emissive:0x9b650d,emissiveIntensity:1.1});
+  const glass=new THREE.MeshStandardMaterial({color:0xffd76b,metalness:.25,roughness:.12,emissive:0xffa900,emissiveIntensity:3.2,transparent:true,opacity:.92});
+  // 눈을 가로지르는 얇은 황금 바이저와 양옆의 관측 렌즈
+  softBox(g,.43,.105,.055,visor,0,2.09,-.305);
+  softBox(g,.32,.035,.025,glass,0,2.105,-.344);
+  for(const side of [-1,1]){
+   const lens=new THREE.Mesh(new THREE.TorusGeometry(.085,.018,8,24),goldLight);lens.position.set(side*.245,2.1,-.31);g.add(lens);
+   sphere(g,.045,glass,side*.245,2.1,-.325);
+   const horn=softBox(g,.105,.36,.13,gold,side*.24,2.31,.015);horn.rotation.z=side*-.48;
+   const boot=softBox(g,.28,.12,.4,silver,side*.22,.09,-.04);boot.rotation.z=side*.04;
+   const knee=softBox(g,.29,.22,.32,gold,side*.22,.62,-.19);knee.rotation.z=side*.08;
+   const gauntlet=new THREE.Mesh(new THREE.TorusGeometry(.17,.045,8,28),goldLight);gauntlet.position.set(side*.57,1.22,-.18);gauntlet.rotation.y=Math.PI/2;g.add(gauntlet);
+  }
+  // 흉부의 기계식 초침 다이얼
+  const dial=new THREE.Group();dial.position.set(0,1.48,-.39);g.add(dial);
+  const dialRim=new THREE.Mesh(new THREE.TorusGeometry(.235,.035,10,40),goldLight);dial.add(dialRim);
+  const dialFace=new THREE.Mesh(new THREE.CircleGeometry(.205,40),dark);dialFace.position.z=.012;dial.add(dialFace);
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;const tick=softBox(dial,.018,.055,.018,goldLight,Math.sin(a)*.17,Math.cos(a)*.17,.028);tick.rotation.z=-a;}
+  const handA=softBox(dial,.018,.16,.018,glass,0,.07,.045);handA.rotation.z=-.55;
+  const handB=softBox(dial,.014,.12,.018,goldLight,.045,-.015,.05);handB.rotation.z=1.05;
+  sphere(dial,.035,glass,0,0,.06);
+  // 등 뒤의 대형 시간 고리와 방사형 기어 스포크
+  const halo=new THREE.Group();halo.position.set(0,1.57,.49);g.add(halo);
+  const haloRing=new THREE.Mesh(new THREE.TorusGeometry(.62,.045,10,56),gold);halo.add(haloRing);
+  const haloInner=new THREE.Mesh(new THREE.TorusGeometry(.49,.018,8,48),goldLight);halo.add(haloInner);
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;const spoke=softBox(halo,.035,.19,.035,goldLight,Math.sin(a)*.56,Math.cos(a)*.56,0);spoke.rotation.z=-a;}
+  for(let i=0;i<4;i++){const shard=softBox(g,.12,.62,.09,i%2?goldLight:silver,(i-1.5)*.22,.72,.34);shard.rotation.z=(i-1.5)*-.17;}
+  // 코트처럼 갈라지는 후면 장갑 패널
+  const tailL=softBox(g,.22,.78,.11,armor,-.27,.55,.42);tailL.rotation.z=.12;
+  const tailR=softBox(g,.22,.78,.11,armor,.27,.55,.42);tailR.rotation.z=-.12;
+  softBox(g,.24,.055,.035,goldLight,0,.93,.49);
   return g;
  }
  if(type==='raven'){
