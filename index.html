@@ -530,8 +530,8 @@ function makeHeroBaseRaw(type,addToScene=true){
   }
   // 등 뒤에 떠 있는 부유식 시간 고리: 링과 분할된 아크
   const halo=new THREE.Group();halo.position.set(0,1.63,.43);g.add(halo);
-  ring(0,0,0,.68,.045,gold,0,0,0);
-  ring(0,0,.015,.55,.018,glow);
+  const haloOuter=new THREE.Mesh(new THREE.TorusGeometry(.68,.045,12,64),gold);halo.add(haloOuter);
+  const haloInner=new THREE.Mesh(new THREE.TorusGeometry(.55,.018,10,64),glow);haloInner.position.z=.015;halo.add(haloInner);
   for(let i=0;i<4;i++){const a=i*Math.PI/2+.22;const arc=new THREE.Mesh(new THREE.TorusGeometry(.68,.065,8,18,Math.PI*.34),i%2?pearl:gold);arc.position.set(0,0,.025);arc.rotation.z=a;halo.add(arc);}
   for(let i=0;i<12;i++){const a=i*Math.PI/6;const p=ell(Math.sin(a)*.68,Math.cos(a)*.68,.02,.035,.075,.035,glow);p.parent.remove(p);halo.add(p);p.position.set(Math.sin(a)*.68,Math.cos(a)*.68,.02);}
   // 허리 뒤로 흐르는 두 갈래의 짧은 장갑 코트
