@@ -468,7 +468,7 @@ function softBox(parent,w,h,d,mat,x,y,z){
 }
 function sphere(parent,r,mat,x,y,z){let o=new THREE.Mesh(new THREE.SphereGeometry(r,28,20),mat);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
 function cyl(p,rt,rb,h,mat,x,y,z,rx=0,rz=0){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,28),mat);o.position.set(x,y,z);o.rotation.set(rx,0,rz);o.castShadow=true;p.add(o);return o}
-function makeHeroBase(type,addToScene=true){
+function makeHeroBaseRaw(type,addToScene=true){
  let g=new THREE.Group();if(addToScene)scene.add(g);
  if(type==='chrono'){
   const armor=new THREE.MeshStandardMaterial({color:0x18202b,metalness:.86,roughness:.2}),silver=new THREE.MeshStandardMaterial({color:0xd7d1bd,metalness:.9,roughness:.17}),gold=new THREE.MeshStandardMaterial({color:0xf2bd3f,emissive:0xb87808,emissiveIntensity:2.5,metalness:.55,roughness:.2}),dark=new THREE.MeshStandardMaterial({color:0x080d15,metalness:.7,roughness:.25}),goldLight=new THREE.MeshStandardMaterial({color:0xffdf75,emissive:0xe6a91e,emissiveIntensity:3.4,metalness:.35,roughness:.16});
@@ -3954,11 +3954,43 @@ function ultimate(){if(!running||ult<100||castT>0||dash)return;combatCastFeedbac
 }
 const HERO_TYPES=['frost','titan','genji','volt','frog','novar','drake','eclipse','raven','chrono'];
 let heroPreviewScene=null,heroPreviewCamera=null,heroPreviewRenderer=null,heroPreviewModel=null,heroPreviewFrame=0,heroPreviewLast=0;
+
+function makeHeroBase(type,addToScene=true){
+ const g=makeHeroBaseRaw(type,addToScene);
+ if(!g)return g;
+ const palette={
+  frost:{main:0x59dfff,soft:0xb9f5ff,deep:0x167da8},titan:{main:0xffa64a,soft:0xffdf9a,deep:0x873d18},
+  genji:{main:0x5af2a0,soft:0xc6ffe0,deep:0x13794c},volt:{main:0x25d8ff,soft:0xd8fbff,deep:0x087da9},
+  frog:{main:0xb6ed55,soft:0xe2ffad,deep:0x397c32},novar:{main:0xa77aff,soft:0xe2d4ff,deep:0x5125a5},
+  drake:{main:0x22dfff,soft:0xb5f7ff,deep:0x087a9b},eclipse:{main:0xff4269,soft:0xffb2c1,deep:0x80132e},
+  raven:{main:0xe34b5b,soft:0xffc2c9,deep:0x761d30},chrono:{main:0xffc94f,soft:0xffedaa,deep:0x98600d}
+ }[type]||{main:0x8ed8ff,soft:0xe3f7ff,deep:0x315d7b};
+ const trim=new THREE.MeshStandardMaterial({color:palette.main,emissive:palette.deep,emissiveIntensity:1.65,metalness:.68,roughness:.24});
+ const light=new THREE.MeshStandardMaterial({color:palette.soft,emissive:palette.main,emissiveIntensity:2.15,metalness:.35,roughness:.2});
+ const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;g.add(o);return o;};
+ const frog=type==='frog',front=frog?-.735:-.34;
+ const core=add(new THREE.OctahedronGeometry(frog?.105:.12,1),light,0,1.48,frog?-.73:-.315);
+ core.scale.set(1,.82,.55);
+ add(new THREE.TorusGeometry(frog?.2:.235,.022,7,32),trim,0,1.48,front);
+ for(const side of [-1,1]){
+  add(new THREE.TorusGeometry(.135,.018,6,24),trim,side*.57,1.83,-.145);
+  add(new THREE.BoxGeometry(.035,.34,.025),light,side*.57,1.2,-.19,0,0,side*-.12);
+  add(new THREE.BoxGeometry(.22,.045,.035),trim,side*.22,.48,-.18,0,0,side*.08);
+  add(new THREE.SphereGeometry(.045,12,10),light,side*.57,1.83,-.17);
+ }
+ add(new THREE.BoxGeometry(.25,.035,.025),light,0,2.12,-.3);
+ add(new THREE.BoxGeometry(.045,.58,.035),trim,0,1.52,.34);
+ add(new THREE.SphereGeometry(.055,12,10),light,0,2.32,-.02);
+ g.userData.finishPass=true;
+ return g;
+}
+
 function heroPreviewLights(sc){
- const amb=new THREE.HemisphereLight(0xc7eaff,0x172235,2.0);sc.add(amb);
- const key=new THREE.DirectionalLight(0xffffff,3.0);key.position.set(3,5,-4);sc.add(key);
- const rim=new THREE.PointLight(0x55dff4,24,9);rim.position.set(-2,2,-2);sc.add(rim);
- const warm=new THREE.PointLight(0xffbb69,12,8);warm.position.set(2,1,2);sc.add(warm);
+ const amb=new THREE.HemisphereLight(0xdceeff,0x111a2b,2.15);sc.add(amb);
+ const key=new THREE.DirectionalLight(0xffffff,3.4);key.position.set(3,5,-4);sc.add(key);
+ const rim=new THREE.PointLight(0x55dff4,27,10);rim.position.set(-2,2,-2);sc.add(rim);
+ const warm=new THREE.PointLight(0xffbb69,15,9);warm.position.set(2,1,2);sc.add(warm);
+ sc.userData.heroRim=rim;sc.userData.heroWarm=warm;
 }
 function heroPreviewMakeScene(){
  if(heroPreviewScene)return;
@@ -3979,6 +4011,10 @@ function heroPreviewSelect(type){
  if(heroPreviewModel){heroPreviewScene.remove(heroPreviewModel);heroPreviewModel.traverse(o=>{if(o.isMesh){o.geometry?.dispose();}});heroPreviewModel=null;}
  heroPreviewModel=makeHero(type,false);
  if(!heroPreviewModel)return;
+ const heroColors={frost:0x59dfff,titan:0xffa64a,genji:0x5af2a0,volt:0x25d8ff,frog:0xb6ed55,novar:0xa77aff,drake:0x22dfff,eclipse:0xff4269,raven:0xe34b5b,chrono:0xffc94f};
+ const signature=heroColors[type]||0x8ed8ff;
+ if(heroPreviewScene.userData.heroRim)heroPreviewScene.userData.heroRim.color.setHex(signature);
+ if(heroPreviewScene.userData.heroWarm)heroPreviewScene.userData.heroWarm.color.setHex(signature);
  heroPreviewModel.position.set(0,0,0);heroPreviewModel.rotation.y=.12;heroPreviewModel.scale.setScalar(1.04);
  heroPreviewScene.add(heroPreviewModel);
 }
