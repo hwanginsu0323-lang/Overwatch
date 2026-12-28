@@ -2308,8 +2308,8 @@ try {
   document.body.appendChild(msg); throw err;
  }
  // 고품질 렌더링: 기기 성능을 고려해 모바일/데스크톱 해상도를 분리한다.
- const renderDprCap=isMobile?1.35:2.0;
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,renderDprCap));
+ const initialDprLimit=isMobile?1.35:2.0;
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,initialDprLimit));
  renderer.setSize(innerWidth,innerHeight);
  renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -2360,7 +2360,7 @@ try {
  applyGameSettings();
  animate();
 }
-function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const dprCap=matchMedia('(max-width:700px), (pointer:coarse)').matches?1.35:2.0;renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,dprCap));renderer.setSize(innerWidth,innerHeight)}
+function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const resizeDprLimit=matchMedia('(max-width:700px), (pointer:coarse)').matches?1.35:2.0;renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,resizeDprLimit));renderer.setSize(innerWidth,innerHeight)}
 function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(lastToast);lastToast=setTimeout(()=>$('toast').style.display='none',1100)}
 function forward(){return new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw))}
 function sfx(f,d,type,v,sl){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(Math.max(20,f*(sl||.5)),n+d);g.gain.setValueAtTime(v||.12,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(n+d)}catch(e){}}
