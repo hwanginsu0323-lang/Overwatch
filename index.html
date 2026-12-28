@@ -1026,7 +1026,7 @@ function makeViewModel(type){
   window.__chronoVM={left,right,dial,handA,handB,launcher,barrel,muzzle,muzzleFlash,chargeRing,launcherRails,leftFingers:left.userData.fingers,rightFingers:right.userData.fingers,leftThumb:left.userData.thumb,rightThumb:right.userData.thumb,leftUpper:left.userData.upperPivot,rightUpper:right.userData.upperPivot,leftElbow:left.userData.elbow,rightElbow:right.userData.elbow,leftShoulder:left.userData.shoulder,rightShoulder:right.userData.shoulder,baseLeft:left.position.clone(),baseRight:right.position.clone()};barrier=new THREE.Group();barrier.visible=false;V.add(barrier);return;
  }
  if(type==='raven'){
-  const armor=M(0x101923,.88,.23),silver=M(0xa9bdc9,.92,.19),dark=M(0x070d15,.72,.3),crimson=M(0xe34b5b,.35,.16,0x650819,2.8),glass=new THREE.MeshPhysicalMaterial({color:0xff8290,metalness:.25,roughness:.08,transparent:true,opacity:.72,emissive:0x650819,emissiveIntensity:1.5});
+  const armor=M(0x101923,.88,.23),silver=M(0xa9bdc9,.92,.19),dark=M(0x070d15,.72,.3),crimson=M(0xe34b5b,.35,.16,0x650819,2.8),light=M(0xffa2b4,.32,.14,0x8d1830,3.2),glass=new THREE.MeshPhysicalMaterial({color:0xff8290,metalness:.25,roughness:.08,transparent:true,opacity:.72,emissive:0x650819,emissiveIntensity:1.5});
   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.125,.46,8,16),armor);arm.position.set(.49,-.56,-.94);arm.rotation.z=-.12;V.add(arm);
   const rifle=new THREE.Group();rifle.position.set(.43,-.49,-1.13);rifle.rotation.x=-.025;V.add(rifle);
   const box=(w,h,d,mat,x,y,z)=>softBox(rifle,w,h,d,mat,x,y,z);
