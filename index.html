@@ -1203,9 +1203,31 @@ function makeViewModel(type){
   let fore=box(V,.23,.48,.25,white,.49,-.48,-.8);fore.rotation.z=-.16;rightArmParts.push(fore);
   rightArmParts.push(box(V,.27,.17,.29,armor,.49,-.22,-.8));rightArmParts[rightArmParts.length-1].rotation.z=-.12;
   rightArmParts.push(box(V,.13,.39,.035,green,.49,-.45,-.65));rightArmParts[rightArmParts.length-1].rotation.z=-.16;
-  rightArmParts.push(sphere(V,.105,white,.49,-.16,-.88));rightArmParts.push(box(V,.19,.12,.16,dark,.49,-.08,-.83));
+  // 손목 링과 손바닥 장갑을 분리해 기계식 손 형태를 분명하게 표현
+  rightArmParts.push(box(V,.19,.13,.19,dark,.49,-.08,-.91));
+  rightArmParts.push(box(V,.17,.12,.12,white,.49,-.12,-1.015));
+  rightArmParts.push(box(V,.12,.035,.035,green,.49,-.055,-1.08));
+  rightArmParts.push(sphere(V,.105,white,.49,-.16,-.88));
+  for(let f=0;f<4;f++){
+   const x=.49+(f-1.5)*.075, y=-.205-Math.abs(f-1.5)*.012;
+   const seg=box(V,.052,.115,.052,white,x,y,-1.025);seg.rotation.z=(f-1.5)*-.055;rightArmParts.push(seg);
+   const tip=box(V,.047,.075,.05,steel,x,y-.082,-1.035);tip.rotation.z=(f-1.5)*-.06;rightArmParts.push(tip);
+   rightArmParts.push(box(V,.058,.027,.06,green,x,y-.018,-1.056));
+  }
+  const thumb=box(V,.065,.15,.065,white,.365,-.145,-.99);thumb.rotation.z=-.62;rightArmParts.push(thumb);
+  const thumbTip=box(V,.052,.075,.052,steel,.322,-.225,-1.005);thumbTip.rotation.z=-.5;rightArmParts.push(thumbTip);
   let left=box(V,.2,.43,.22,armor,-.49,-.53,-.88);left.rotation.z=.2;leftArmParts.push(left);
   leftArmParts.push(box(V,.22,.13,.24,green,-.49,-.29,-.86));leftArmParts[leftArmParts.length-1].rotation.z=.2;
+  leftArmParts.push(box(V,.18,.13,.18,dark,-.49,-.48,-1.0));
+  leftArmParts.push(box(V,.18,.12,.12,white,-.49,-.55,-1.08));
+  for(let f=0;f<4;f++){
+   const x=-.49+(f-1.5)*.075, y=-.635-Math.abs(f-1.5)*.012;
+   const seg=box(V,.052,.115,.052,white,x,y,-1.09);seg.rotation.z=(f-1.5)*-.04;leftArmParts.push(seg);
+   const tip=box(V,.047,.075,.05,steel,x,y-.082,-1.1);leftArmParts.push(tip);
+   leftArmParts.push(box(V,.058,.027,.06,green,x,y-.018,-1.12));
+  }
+  const lthumb=box(V,.065,.15,.065,white,-.365,-.575,-1.055);lthumb.rotation.z=.62;leftArmParts.push(lthumb);
+  leftArmParts.push(box(V,.052,.075,.052,steel,-.322,-.655,-1.07));
   // Three-point steel shuriken with a bright central hub
   const star=shurikenG;
   for(let i=0;i<3;i++){let arm=box(star,.052,.4,.035,steel,0,.18,0);arm.rotation.z=i*Math.PI*2/3;let tip=new THREE.Mesh(new THREE.ConeGeometry(.052,.19,4),green);tip.position.y=.47;tip.rotation.z=Math.PI;star.add(tip)}
@@ -1217,6 +1239,11 @@ function makeViewModel(type){
   const fuller=box(bladeG,.012,.78,.008,green,.012,.62,.025);fuller.rotation.z=.035;
   box(bladeG,.29,.045,.075,armor,0,.13,0).rotation.z=-.08;
   box(bladeG,.23,.035,.06,green,0,.13,.035).rotation.z=-.08;
+  // 칼날 가드의 양 끝 캡과 손잡이 금속 고리
+  for(const side of [-1,1]){
+   const cap=sphere(bladeG,.035,steel,side*.135,.13,.012);cap.scale.set(1,.72,.8);
+   const guardGlow=box(bladeG,.035,.07,.045,green,side*.105,.13,.042);guardGlow.rotation.z=side*-.18;
+  }
   let grip=box(bladeG,.075,.28,.075,dark,0,-.035,0);grip.rotation.z=-.08;
   for(let i=0;i<4;i++){let wrap=box(bladeG,.082,.018,.082,white,0,-.13+i*.065,.006);wrap.rotation.z=-.08+i*.02}
   sphere(bladeG,.055,green,0,-.19,0);
