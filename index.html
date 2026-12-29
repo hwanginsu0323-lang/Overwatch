@@ -924,87 +924,78 @@ function makeViewModel(type){
  if(type==='chrono'){
   const armor=M(0x18202b,.88,.2),silver=M(0xd7d1bd,.92,.16),gold=M(0xf2bd3f,.62,.18,0xb87808,2.8),light=M(0xffdf75,.35,.12,0xe6a91e,3.8),dark=M(0x080d15,.78,.25),glass=M(0x172b3b,.55,.12,0x176080,1.2);
   const makeHand=(side)=>{
-   const h=new THREE.Group();h.position.set(side*.48,-.48,-.9);h.rotation.z=side*-.055;V.add(h);
+   const h=new THREE.Group();h.position.set(side*.48,-.48,-.9);h.rotation.set(-.035,side*.025,side*-.055);V.add(h);
    const mesh=(geo,mat,parent,pos,rot)=>{const o=new THREE.Mesh(geo,mat);if(pos)o.position.set(...pos);if(rot)o.rotation.set(...rot);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;};
    const ell=(parent,mat,pos,scale,rot=[0,0,0])=>{const o=mesh(new THREE.SphereGeometry(1,32,24),mat,parent,pos,rot);o.scale.set(...scale);return o;};
+   const capsule=(parent,mat,a,b,r1,r2)=>{const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b),d=vb.clone().sub(va);const o=mesh(new THREE.CylinderGeometry(r2,r1,d.length(),16),mat,parent,va.clone().add(vb).multiplyScalar(.5).toArray());o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());ell(parent,mat,a,[r1,r1,r1]);ell(parent,mat,b,[r2,r2,r2]);return o;};
    const band=(parent,y,r,t,mat,z=-.01)=>mesh(new THREE.TorusGeometry(r,t,10,36),mat,parent,[0,y,z],[Math.PI/2,0,0]);
-   // 어깨에서 팔꿈치까지: 천 재질의 관절부 위에 유선형 갑주를 겹친 구조
+   // 팔 전체를 어깨-상완-팔꿈치-전완-손목의 연속된 실루엣으로 구성
    const upperPivot=new THREE.Group();upperPivot.position.set(side*-.055,-.285,.025);h.add(upperPivot);
-   const upperCore=mesh(new THREE.CapsuleGeometry(.116,.39,10,24),dark,upperPivot,[side*-.025,-.19,0],[0,0,side*-.07]);
-   ell(upperPivot,armor,[side*-.025,-.18,-.035],[.142,.255,.115],[0,0,side*-.07]);
-   ell(upperPivot,silver,[side*-.025,-.19,-.112],[.119,.225,.035],[0,0,side*-.07]);
-   const upperRidge=mesh(new THREE.CapsuleGeometry(.018,.31,7,16),gold,upperPivot,[side*.025,-.18,-.15],[0,0,side*-.07]);
-   const shoulder=ell(h,armor,[side*-.075,-.485,.005],[.178,.19,.16],[0,0,side*-.12]);
-   ell(h,silver,[side*-.075,-.48,-.115],[.16,.115,.055],[0,0,side*-.12]);
-   const shoulderTrim=mesh(new THREE.TorusGeometry(.132,.014,8,32),gold,h,[side*-.075,-.49,-.155],[0,Math.PI/2,side*-.12]);
-   // 팔꿈치는 별도 관절로 두고 전완 갑주가 그 위를 감싸도록 구성
-   const elbow=ell(h,dark,[side*-.035,-.355,.018],[.116,.115,.105]);
-   ell(h,gold,[side*-.035,-.36,-.075],[.09,.078,.045]);
+   capsule(upperPivot,dark,[side*-.025,-.04,0],[side*-.025,-.39,0],.105,.09);
+   ell(upperPivot,armor,[side*-.025,-.19,-.035],[.135,.25,.115],[0,0,side*-.07]);
+   ell(upperPivot,silver,[side*-.025,-.19,-.112],[.112,.215,.035],[0,0,side*-.07]);
+   mesh(new THREE.CapsuleGeometry(.014,.29,7,16),gold,upperPivot,[side*.025,-.18,-.15],[0,0,side*-.07]);
+   const shoulder=ell(h,armor,[side*-.075,-.485,.005],[.165,.17,.145],[0,0,side*-.12]);
+   ell(h,silver,[side*-.075,-.48,-.115],[.145,.105,.045],[0,0,side*-.12]);
+   mesh(new THREE.TorusGeometry(.12,.012,8,32),gold,h,[side*-.075,-.49,-.155],[0,Math.PI/2,side*-.12]);
+   const elbow=ell(h,dark,[side*-.035,-.355,.018],[.105,.105,.095]);
+   ell(h,gold,[side*-.035,-.36,-.075],[.078,.07,.04]);
    h.userData.upperPivot=upperPivot;h.userData.elbow=elbow;h.userData.shoulder=shoulder;
-   // 전완: 손목으로 갈수록 좁아지는 연속 곡면 쉘 + 안쪽 검은 관절 슬리브
-   const foreProfile=[[.067,-.43],[.091,-.39],[.118,-.31],[.137,-.20],[.142,-.09],[.126,.025],[.103,.12],[.082,.17]].map(v=>new THREE.Vector2(v[0],v[1]));
-   const fore=mesh(new THREE.LatheGeometry(foreProfile,40),armor,h,[side*-.025,-.115,.015],[0,0,side*-.045]);
-   ell(h,dark,[side*-.025,-.11,-.075],[.113,.265,.055],[0,0,side*-.045]);
-   // 전완 바깥쪽의 넓은 비대칭 방호판과 얇은 발광 인레이
-   ell(h,silver,[side*-.025,-.105,-.128],[.116,.225,.035],[0,0,side*-.045]);
-   mesh(new THREE.CapsuleGeometry(.027,.285,8,18),gold,h,[side*-.025,-.105,-.166],[0,0,side*-.045]);
-   mesh(new THREE.CapsuleGeometry(.009,.22,6,12),light,h,[side*-.025,-.105,-.19],[0,0,side*-.045]);
-   for(let k=-1;k<=1;k++){
-    mesh(new THREE.CapsuleGeometry(.014,.25,6,12),k===0?gold:dark,h,[side*-.025+k*.09,-.11,-.105],[0,0,side*-.045]);
-   }
-   for(let k=0;k<3;k++){
-    mesh(new THREE.BoxGeometry(.012,.035,.009),light,h,[side*-.025+side*.087,-.005-k*.055,-.158],[0,0,side*-.045]);
-   }
-   band(h,-.315,.12,.012,silver);band(h,-.275,.125,.009,gold);
-   ell(h,armor,[side*-.135,-.16,-.045],[.045,.16,.078],[0,0,side*-.14]);
-   mesh(new THREE.CapsuleGeometry(.014,.17,6,12),light,h,[side*-.16,-.16,-.105],[0,0,side*-.14]);
-   // 손목 커프와 손바닥은 별도 형태로 연결해 팔-손의 경계가 끊겨 보이지 않게 한다
-   const cuff=mesh(new THREE.CylinderGeometry(.105,.13,.095,36,1,true),dark,h,[side*-.025,.105,-.015],[Math.PI/2,0,0]);
-   band(h,.105,.116,.018,gold,-.02);
+   // 전완의 외곽은 둥글고 길게, 중앙에는 분리된 세로형 금속 보호판
+   const foreProfile=[[.065,-.43],[.09,-.39],[.112,-.3],[.128,-.2],[.132,-.09],[.116,.025],[.094,.12],[.078,.17]].map(v=>new THREE.Vector2(v[0],v[1]));
+   mesh(new THREE.LatheGeometry(foreProfile,48),armor,h,[side*-.025,-.115,.015],[0,0,side*-.045]);
+   ell(h,dark,[side*-.025,-.11,-.075],[.105,.255,.052],[0,0,side*-.045]);
+   ell(h,silver,[side*-.025,-.105,-.125],[.108,.215,.032],[0,0,side*-.045]);
+   mesh(new THREE.CapsuleGeometry(.022,.27,8,18),gold,h,[side*-.025,-.105,-.158],[0,0,side*-.045]);
+   mesh(new THREE.CapsuleGeometry(.008,.22,6,14),light,h,[side*-.025,-.105,-.183],[0,0,side*-.045]);
+   for(let k=-1;k<=1;k++)mesh(new THREE.CapsuleGeometry(.009,.22,6,12),k===0?gold:dark,h,[side*-.025+k*.075,-.11,-.115],[0,0,side*-.045]);
+   for(let k=0;k<4;k++)ell(h,k%2?gold:silver,[side*-.025+side*.09,-.02-k*.055,-.145],[.018,.018,.012]);
+   band(h,-.315,.115,.012,silver);band(h,-.275,.12,.009,gold);
+   // 손목 관절과 커프
+   ell(h,dark,[side*-.025,.105,-.015],[.105,.075,.09]);
+   mesh(new THREE.TorusGeometry(.112,.018,10,40),gold,h,[side*-.025,.105,-.055],[Math.PI/2,0,0]);
+   // 손바닥: 손목에서 손가락 뿌리까지 이어지는 넓은 손바닥 패드
    const palmShape=new THREE.Shape();
-   palmShape.moveTo(-.092,.035);palmShape.quadraticCurveTo(-.125,.055,-.112,.105);
-   palmShape.lineTo(-.091,.245);palmShape.quadraticCurveTo(-.08,.278,-.052,.275);
-   palmShape.lineTo(.052,.275);palmShape.quadraticCurveTo(.09,.28,.098,.245);
-   palmShape.lineTo(.116,.12);palmShape.quadraticCurveTo(.12,.065,.082,.035);
-   palmShape.quadraticCurveTo(0,.005,-.092,.035);
-   const palm=mesh(new THREE.ExtrudeGeometry(palmShape,{depth:.075,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.018,bevelThickness:.018,curveSegments:12}),silver,h,[side*-.025,0,-.205]);
-   ell(h,dark,[side*-.025,.09,-.258],[.084,.095,.026]);
-   ell(h,armor,[side*-.025,.205,-.252],[.102,.073,.03]);
-   // 손등의 다층 플레이트는 손바닥 폭에 맞춰 낮고 넓게 배치
-   ell(h,gold,[side*-.025,.205,-.281],[.082,.048,.014]);
-   ell(h,glass,[side*-.025,.155,-.282],[.047,.047,.012]);
-   mesh(new THREE.TorusGeometry(.054,.008,8,28),light,h,[side*-.025,.155,-.286],[0,0,0]);
-   for(let k=-1;k<=1;k++){
-    mesh(new THREE.CapsuleGeometry(.009,.105,5,12),gold,h,[side*-.025+k*.061,.235,-.269],[0,0,Math.PI/2]);
-   }
-   // 네 손가락: 손바닥에서 자연스럽게 시작하는 3마디 관절 리그
+   palmShape.moveTo(-.105,.015);palmShape.quadraticCurveTo(-.135,.035,-.125,.105);
+   palmShape.lineTo(-.105,.255);palmShape.quadraticCurveTo(-.095,.295,-.055,.3);
+   palmShape.lineTo(.055,.3);palmShape.quadraticCurveTo(.105,.3,.112,.255);
+   palmShape.lineTo(.125,.105);palmShape.quadraticCurveTo(.13,.035,.095,.015);
+   palmShape.quadraticCurveTo(0,-.015,-.105,.015);
+   mesh(new THREE.ExtrudeGeometry(palmShape,{depth:.065,bevelEnabled:true,bevelSegments:5,steps:1,bevelSize:.018,bevelThickness:.012,curveSegments:16}),silver,h,[side*-.025,0,-.19]);
+   ell(h,armor,[side*-.025,.09,-.252],[.09,.095,.028]);
+   // 손등 중심의 시계형 코어와 양쪽 보호 리브
+   ell(h,dark,[side*-.025,.205,-.255],[.105,.078,.032]);
+   ell(h,gold,[side*-.025,.205,-.282],[.083,.052,.016]);
+   ell(h,glass,[side*-.025,.155,-.289],[.043,.043,.012]);
+   mesh(new THREE.TorusGeometry(.052,.008,8,32),light,h,[side*-.025,.155,-.295]);
+   for(let k=-1;k<=1;k++)mesh(new THREE.CapsuleGeometry(.008,.105,5,12),gold,h,[side*-.025+k*.065,.235,-.268],[0,0,Math.PI/2]);
+   // 네 손가락을 손바닥 폭에 맞춰 길이와 두께를 차등화하고 3개 마디를 분리
    const fingers=[];
+   const fingerLengths=[.135,.165,.155,.125], fingerWidths=[.021,.024,.023,.019];
    for(let f=0;f<4;f++){
-    const x=side*-.025+(f-1.5)*.058,len=[.125,.15,.142,.118][f],midLen=len*.62,tipLen=len*.34;
-    const pivot=new THREE.Group();pivot.position.set(x,.258,-.255);h.add(pivot);
-    const base=mesh(new THREE.CapsuleGeometry(.024,len*.36,8,16),silver,pivot,[0,len*.22,0]);
-    ell(pivot,armor,[0,len*.12,-.012],[.027,len*.25,.025]);
-    ell(pivot,gold,[0,len*.43,-.006],[.027,.024,.026]);
+    const x=side*-.025+(f-1.5)*.061,len=fingerLengths[f],w=fingerWidths[f],midLen=len*.57,tipLen=len*.34;
+    const pivot=new THREE.Group();pivot.position.set(x,.278,-.235);h.add(pivot);
+    capsule(pivot,silver,[0,0,0],[0,len*.43,0],w,w*.91);
+    ell(pivot,armor,[0,len*.2,-.014],[w*1.08,len*.2,w*.9]);
+    ell(pivot,gold,[0,len*.43,-.006],[w*1.05,.014,w]);
     const midPivot=new THREE.Group();midPivot.position.set(0,len*.43,0);pivot.add(midPivot);
-    mesh(new THREE.CapsuleGeometry(.019,midLen*.42,7,14),silver,midPivot,[0,midLen*.22,0]);
-    ell(midPivot,armor,[0,midLen*.2,-.012],[.021,midLen*.27,.021]);
-    ell(midPivot,gold,[0,midLen*.43,-.004],[.022,.019,.02]);
+    capsule(midPivot,silver,[0,0,0],[0,midLen*.43,0],w*.88,w*.78);
+    ell(midPivot,armor,[0,midLen*.2,-.012],[w*.92,midLen*.19,w*.82]);
+    ell(midPivot,gold,[0,midLen*.43,-.005],[w*.9,.012,w*.82]);
     const tipPivot=new THREE.Group();tipPivot.position.set(0,midLen*.43,0);midPivot.add(tipPivot);
-    mesh(new THREE.CapsuleGeometry(.016,tipLen*.42,7,12),silver,tipPivot,[0,tipLen*.2,0]);
-    ell(tipPivot,light,[0,tipLen*.4,-.008],[.017,.025,.014]);
+    capsule(tipPivot,silver,[0,0,0],[0,tipLen*.45,0],w*.76,w*.58);
+    ell(tipPivot,light,[0,tipLen*.42,-.009],[w*.65,.018,w*.55]);
     fingers.push({pivot,midPivot,tipPivot,baseLen:len,midLen});
    }
-   // 엄지는 손바닥 옆면에서 비스듬히 뻗어 검지 쪽으로 접히는 3관절 구조
-   const thumbPivot=new THREE.Group();thumbPivot.position.set(side*.085,.105,-.235);thumbPivot.rotation.z=side*-.62;h.add(thumbPivot);
-   mesh(new THREE.CapsuleGeometry(.031,.105,8,16),silver,thumbPivot,[side*.035,.045,0],[0,0,side*.42]);
-   ell(thumbPivot,gold,[side*.068,.095,-.006],[.032,.032,.027]);
-   const thumbMid=new THREE.Group();thumbMid.position.set(side*.068,.095,0);thumbPivot.add(thumbMid);
-   mesh(new THREE.CapsuleGeometry(.025,.075,7,14),armor,thumbMid,[side*.025,.042,0],[0,0,side*.32]);
-   ell(thumbMid,light,[side*.035,.085,-.008],[.022,.026,.016]);
+   // 엄지는 손바닥 바깥에서 안쪽으로 감기는 두 마디
+   const thumbPivot=new THREE.Group();thumbPivot.position.set(side*.092,.105,-.225);thumbPivot.rotation.z=side*-.72;h.add(thumbPivot);
+   capsule(thumbPivot,silver,[0,0,0],[side*.065,.105,0],.03,.027);
+   ell(thumbPivot,gold,[side*.065,.105,-.006],[.029,.028,.025]);
+   const thumbMid=new THREE.Group();thumbMid.position.set(side*.065,.105,0);thumbPivot.add(thumbMid);
+   capsule(thumbMid,armor,[0,0,0],[side*.035,.08,0],.025,.021);
+   ell(thumbMid,light,[side*.035,.08,-.008],[.021,.022,.016]);
    h.userData.fingers=fingers;h.userData.thumb=thumbPivot;h.userData.thumbMid=thumbMid;
-   // 손목의 시그니처 시간 문양과 팔꿈치 쪽의 외장 마감
-   mesh(new THREE.TorusGeometry(.083,.009,8,28),light,h,[side*-.025,.205,-.18],[0,0,0]);
-   mesh(new THREE.ConeGeometry(.035,.095,12),gold,h,[side*-.025,-.405,-.025],[Math.PI,0,0]);
+   mesh(new THREE.TorusGeometry(.08,.008,8,32),light,h,[side*-.025,.205,-.19]);
    return h;
   };
   const left=makeHand(-1),right=makeHand(1);
