@@ -2918,7 +2918,7 @@ function titanHit(cc){const f=forward(),P=player.position;
 function landFx(kind){const big=kind==='ult',r=big?9:4,P=player.position.clone();targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(P)<r)hitBot(t,big?100:35,P,big?2.5:1.3,big?1.5:.65,0)});spawnBurst(P.clone().setY(.4),big?0xff762b:0xffa13a,big?65:35,big?10:7);[0,120,240].slice(0,big?3:2).forEach((d,i)=>setTimeout(()=>ring(P.clone().setY(.05),0xffa13a,.5,big?10-i*2:8-i*2,.6),d));if(big){debris(P,40,0xffa13a,9);cracks(P,10,0xffd08a);spikes(P,18,8,0x8a5a2a,2.2);flash('#ffe2b0');fovP=14;setTimeout(()=>{if(running){targets.forEach(t=>{if(t.userData.alive&&t.position.distanceTo(P)<11)hitBot(t,40,P,2,.5,0)});ring(P.clone().setY(.05),0xffd08a,.5,12,.6);shake=1}},450)}else{debris(P,14,0xffa13a,5);cracks(P,4,0xffd08a)}sfx(70,.5,'sawtooth',.25,.3);shake=big?1.6:.9;hitstop=.07}
 function chronoVfxCall(method,...args){
  if(window.__chronoVFX&&typeof window.__chronoVFX[method]==='function'){window.__chronoVFX[method](...args);return;}
- (window.__chronoVFXPending||(window.__chronoVFXPending=[])).push([method,args]);
+ if(method!=='preload')(window.__chronoVFXPending||(window.__chronoVFXPending=[])).push([method,args]);
  if(window.__chronoVFXLoading)return;
  window.__chronoVFXLoading=true;
  import('./chrono_vfx.js?v=chrono-vfx-2').then(m=>{
