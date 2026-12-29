@@ -4367,11 +4367,34 @@ async function loadChronoGLBInto(group,firstPerson=false){
   if(group){group.visible=true;group.userData.chronoModelError=String(err&&err.message||err);}
  }
 }
+async function loadGenjiGLBInto(group){
+ try{
+  if(!window.__chronoGLTFLoaderPromise){
+   window.__chronoGLTFLoaderPromise=import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader());
+  }
+  const loader=await window.__chronoGLTFLoaderPromise;
+  const gltf=await loader.loadAsync('./genji_hero_draft.glb?v=genji-draft-1');
+  if(!group)return;
+  const model=gltf.scene;
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
+  while(group.children.length)group.remove(group.children[0]);
+  model.position.set(0,0,0);
+  group.add(model);
+  group.userData.genjiGLBReady=true;
+ }catch(err){
+  console.error('GENJI GLB LOAD ERROR',err);
+  if(group)group.userData.genjiGLBError=String(err&&err.message||err);
+ }
+}
 function makeHeroBase(type,addToScene=true){
  const g=makeHeroBaseRaw(type,addToScene);
  if(!g)return g;
  if(type==='chrono'){
   if(!g.userData.chronoGLBRequested){g.userData.chronoGLBRequested=true;loadChronoGLBInto(g,false);}
+  return g;
+ }
+ if(type==='genji'){
+  if(!g.userData.genjiGLBRequested){g.userData.genjiGLBRequested=true;loadGenjiGLBInto(g);}
   return g;
  }
  const palette={
