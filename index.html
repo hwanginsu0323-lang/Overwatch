@@ -400,6 +400,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
  <button id="mobileSkill2" data-act="skill2" aria-label="두 번째 스킬">스킬 2</button><button id="mobileSkill3" data-act="skill3" aria-label="빙결 파편">빙결 파편</button><button id="mobileUlt" data-act="ult" aria-label="궁극기">궁극기</button>
 </div></div>
 <div id="toast"></div><div id="netLost" style="display:none;position:fixed;z-index:30;top:12px;left:50%;transform:translateX(-50%);padding:10px 16px;background:#601f28ee;border:1px solid #ff7d88;border-radius:8px;color:#fff;font-size:13px;font-weight:900;text-align:center;max-width:92vw">서버 연결이 끊겼습니다. 공격 판정이 중단되었습니다.</div><div id="killfeed" aria-live="polite"></div><div id="respawnOverlay"><strong>전투 불능</strong><span id="respawnTimer">부활 중... 3.5</span></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" crossorigin="anonymous"></script>
 <script>
 // Global compatibility binding for any stale resize callback.
@@ -4266,9 +4267,45 @@ function ultimate(){if(!running||ult<100||castT>0||dash)return;combatCastFeedbac
 const HERO_TYPES=['frost','titan','genji','volt','frog','novar','drake','eclipse','raven','chrono'];
 let heroPreviewScene=null,heroPreviewCamera=null,heroPreviewRenderer=null,heroPreviewModel=null,heroPreviewFrame=0,heroPreviewLast=0;
 
+// CHRONO GLB runtime loader. Uses the desktop/mobile exports uploaded at repository root.
+window.__chronoMixers=window.__chronoMixers||[];
+window.__chronoGLTFLoaderPromise=window.__chronoGLTFLoaderPromise||null;
+async function loadChronoGLBInto(group,firstPerson=false){
+ try{
+  if(!window.__chronoGLTFLoaderPromise){
+   window.__chronoGLTFLoaderPromise=import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader());
+  }
+  const loader=await window.__chronoGLTFLoaderPromise;
+  const mobile=matchMedia('(max-width:700px), (pointer:coarse)').matches;
+  const file=firstPerson?(mobile?'chrono_fp_mobile.glb':'chrono_fp.glb'):(mobile?'chrono_mobile.glb':'chrono.glb');
+  const gltf=await loader.loadAsync('./'+file+'?v=chrono-glb-1');
+  if(!group||!group.parent)return;
+  const model=gltf.scene;
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
+  // Keep the existing game root transform; replace only its temporary procedural contents.
+  while(group.children.length)group.remove(group.children[0]);
+  group.add(model);
+  if(gltf.animations&&gltf.animations.length){
+   const mixer=new THREE.AnimationMixer(model);
+   const clips=gltf.animations;
+   const idle=clips.find(c=>/idle/i.test(c.name))||clips[0];
+   const action=mixer.clipAction(idle);action.reset().play();
+   window.__chronoMixers.push({mixer,group,clips,action,kind:firstPerson?'fp':'body'});
+   group.userData.chronoMixer=mixer;
+  }
+  group.userData.chronoModelReady=true;
+ }catch(err){
+  console.error('CHRONO GLB LOAD ERROR',err);
+  if(group)group.userData.chronoModelError=String(err&&err.message||err);
+ }
+}
 function makeHeroBase(type,addToScene=true){
  const g=makeHeroBaseRaw(type,addToScene);
  if(!g)return g;
+ if(type==='chrono'){
+  if(!g.userData.chronoGLBRequested){g.userData.chronoGLBRequested=true;loadChronoGLBInto(g,false);}
+  return g;
+ }
  const palette={
   frost:{main:0x59dfff,soft:0xb9f5ff,deep:0x167da8},titan:{main:0xffa64a,soft:0xffdf9a,deep:0x873d18},
   genji:{main:0x5af2a0,soft:0xc6ffe0,deep:0x13794c},volt:{main:0x25d8ff,soft:0xd8fbff,deep:0x087da9},
@@ -4449,7 +4486,7 @@ function start(){
 
 function showMenu(){running=false;$('teamHud').style.display='none';$('changeHeroBtn').style.display='none';$('settingsBtn').style.display='none';document.exitPointerLock?.();$('menu').style.display='flex';showMenuPage('homePage');$('hud').style.display='none';$('mobile').style.display='none';$('help').style.display='none';}
 function animateOriginal(){
- window.__heroStage='프레임:시작';requestAnimationFrame(animate);if(!renderer)return;let dt=Math.min(clock.getDelta(),.04);hitstop=Math.max(0,hitstop-dt);if(slowT>0){slowT-=dt;dt*=.3}if(hitstop>0)dt*=.12;
+ window.__heroStage='프레임:시작';requestAnimationFrame(animate);if(!renderer)return;let dt=Math.min(clock.getDelta(),.04);if(window.__chronoMixers){for(const item of window.__chronoMixers){if(item.group&&item.group.userData&&item.group.userData.chronoModelReady)item.mixer.update(dt);}}hitstop=Math.max(0,hitstop-dt);if(slowT>0){slowT-=dt;dt*=.3}if(hitstop>0)dt*=.12;
  if(running){
   if(window.controlPointFx&&window.netGameMode==='control'){const q=window.controlPointFx,tm=performance.now()*.001;q.beacon.rotation.y+=dt*1.8;q.orbit.rotation.z+=dt*1.15;const pulse=1+Math.sin(tm*2.7)*.055;q.beacon.scale.setScalar(pulse);q.core.material.opacity=.09+.045*(1+Math.sin(tm*2.2));q.outer.material.emissiveIntensity=1.1+Math.sin(tm*3.1)*.45;}
   if(chosen==='raven'&&window.ravenFocusUntil&&performance.now()>window.ravenFocusUntil){window.ravenFocusUntil=0;camera.fov=gameSettings.fov;camera.updateProjectionMatrix();}
