@@ -4279,7 +4279,7 @@ async function loadChronoGLBInto(group,firstPerson=false){
   const mobile=matchMedia('(max-width:700px), (pointer:coarse)').matches;
   const file=firstPerson?(mobile?'chrono_fp_mobile.glb':'chrono_fp.glb'):(mobile?'chrono_mobile.glb':'chrono.glb');
   const gltf=await loader.loadAsync('./'+file+'?v=chrono-glb-1');
-  if(!group||!group.parent)return;
+  if(!group)return;
   const model=gltf.scene;
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
   // Keep the existing game root transform; replace only its temporary procedural contents.
