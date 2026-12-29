@@ -773,19 +773,66 @@ function makeHero(type,addToScene=true){
   const crest=cone(0,2.35,.04,.2,.42,gold);crest.rotation.x=-.2;
   plate(0,1.06,.3,.5,.28,.2,dark);
  }else if(type==='genji'){
-  const green=mat(0x6affaa,.42,.18,0x19c879,1.8),white=mat(0xdce9ed,.8,.2),dark=mat(0x111c27,.68,.3);
-  sideArmor(white,green);
-  // 닌자식 분절 갑주, 허리띠와 등 뒤의 천 매듭
+  // GENJI: 독자적인 백은색 사이보그 닌자 갑주 — 실루엣/레이어/기계 관절을 분리
+  const green=mat(0x62ffc0,.38,.16,0x16d98a,2.35),mint=mat(0xbaffdf,.32,.2,0x42ffb0,1.1),white=mat(0xe6eef0,.86,.19),silver=mat(0x8499a5,.92,.2),dark=mat(0x101923,.72,.3),cloth=mat(0x17252d,.12,.82);
+  // 가슴의 겹갑주와 중앙 에너지 문양
+  plate(0,1.52,.245,.39,.36,.19,white);
+  plate(0,1.48,.405,.255,.235,.055,dark);
+  plate(0,1.49,.45,.19,.17,.035,green);
+  ring(0,1.49,.475,.205,.025,mint,Math.PI/2);
   for(const side of [-1,1]){
-   plate(side*.23,.98,-.02,.2,.16,.25,dark);
-   for(let j=0;j<3;j++)plate(side*(.51+j*.045),1.48-j*.16,-.18,.13,.055,.09,green);
-   const fin=cone(side*.39,2.15,.08,.09,.36,white,0,side*-.55);
-   fin.scale.set(.8,1.25,.55);
+   // 어깨: 둥근 외피 + 바깥쪽 날개형 칼날
+   plate(side*.59,1.87,.015,.36,.255,.32,white);
+   plate(side*.62,1.88,.245,.245,.16,.075,silver);
+   ring(side*.61,1.88,.31,.135,.024,green,Math.PI/2);
+   const pauldron=cone(side*.72,2.02,.04,.13,.42,white,0,side*-.62);pauldron.scale.set(.8,1.25,.7);
+   // 상완/팔꿈치/전완 장갑을 독립된 덩어리로 표현
+   plate(side*.52,1.48,.02,.19,.31,.2,dark);
+   plate(side*.54,1.43,.18,.15,.25,.07,white);
+   ring(side*.54,1.17,.04,.13,.028,green,Math.PI/2);
+   plate(side*.53,1.02,.045,.17,.22,.18,white);
+   plate(side*.53,.91,.19,.115,.11,.045,mint);
+   // 허벅지 외골격과 무릎 캡, 정강이 가드
+   plate(side*.22,.72,.015,.205,.34,.2,dark);
+   plate(side*.22,.72,.17,.17,.27,.07,white);
+   plate(side*.22,.405,.18,.145,.14,.075,silver);
+   ring(side*.22,.405,.245,.105,.022,green,Math.PI/2);
+   plate(side*.22,.19,.025,.16,.2,.16,white);
+   plate(side*.22,.1,.15,.12,.065,.045,dark);
+   // 장갑의 발광 라인
+   tube([[side*.43,1.67,.25],[side*.47,1.48,.27],[side*.48,1.28,.24]],.018,green);
+   tube([[side*.22,.91,.235],[side*.22,.69,.245],[side*.22,.51,.235]],.018,mint);
   }
-  ring(0,1.03,-.02,.34,.045,green,Math.PI/2);
-  tube([[-.25,1.04,.23],[-.46,.84,.36],[-.38,.58,.38]],.065,green);
-  tube([[.25,1.04,.23],[.46,.84,.36],[.38,.58,.38]],.065,dark);
-  plate(0,2.08,-.29,.34,.1,.06,green);
+  // 복부 분절판, 허리 벨트, 옆구리 케이블
+  for(let j=0;j<3;j++)plate(0,1.25-j*.105,.245,.25-j*.025,.065,.09,j===1?silver:dark);
+  plate(0,.98,.16,.34,.12,.2,dark);ring(0,.99,.29,.29,.026,green,Math.PI/2);
+  tube([[-.28,1.02,.25],[-.42,.82,.3],[-.35,.61,.25]],.035,green);
+  tube([[.28,1.02,.25],[.42,.82,.3],[.35,.61,.25]],.035,silver);
+  // 헬멧: 얼굴을 덮는 각진 바이저, 턱 가드, 이마의 분할 능선
+  plate(0,2.08,.015,.31,.28,.28,white);
+  plate(0,2.075,.245,.265,.145,.075,dark);
+  plate(0,2.08,.315,.225,.045,.025,green);
+  plate(0,1.94,.22,.19,.09,.09,silver);
+  for(const side of [-1,1]){
+   const ear=cone(side*.285,2.1,.015,.075,.25,silver,0,side*-.7);
+   const crest=cone(side*.16,2.34,-.005,.075,.31,white,0,side*-.28);crest.scale.set(.7,1.2,.6);
+   tube([[side*.08,2.22,.29],[side*.15,2.13,.33],[side*.23,2.08,.29]],.012,mint);
+  }
+  // 등 중앙의 기계식 칼집 프레임과 교차 장착된 두 자루의 검
+  plate(0,1.48,-.31,.29,.47,.13,dark);
+  ring(0,1.55,-.405,.22,.025,green,Math.PI/2);
+  for(const side of [-1,1]){
+   const sheath=plate(side*.17,1.55,-.43,.075,.55,.07,cloth);sheath.rotation.z=side*.28;
+   const blade=plate(side*.17,1.61,-.49,.025,.67,.018,silver);blade.rotation.z=side*.28;
+   const edge=plate(side*.17,1.61,-.505,.009,.59,.012,green);edge.rotation.z=side*.28;
+   plate(side*.17,1.08,-.43,.085,.09,.08,silver);
+  }
+  // 목/팔꿈치/발목의 노출된 검은 기계 조인트
+  plate(0,1.91,-.015,.19,.09,.19,dark);
+  for(const side of [-1,1]){
+   ring(side*.52,1.17,.02,.095,.022,silver,Math.PI/2);
+   ring(side*.22,.29,.02,.09,.018,green,Math.PI/2);
+  }
  }else if(type==='volt'){
   const cyan=mat(0x43eaff,.35,.16,0x00a9e8,2.2),white=mat(0xe8f6ff,.7,.18),dark=mat(0x10243a,.75,.26);
   sideArmor(white,cyan);
