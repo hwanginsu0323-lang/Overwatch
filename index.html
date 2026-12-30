@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.30-01</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.30-02</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1203,19 +1203,8 @@ function makeViewModel(type){
   let fore=box(V,.23,.48,.25,white,.49,-.48,-.8);fore.rotation.z=-.16;rightArmParts.push(fore);
   rightArmParts.push(box(V,.27,.17,.29,armor,.49,-.22,-.8));rightArmParts[rightArmParts.length-1].rotation.z=-.12;
   rightArmParts.push(box(V,.13,.39,.035,green,.49,-.45,-.65));rightArmParts[rightArmParts.length-1].rotation.z=-.16;
-  // 손목 링과 손바닥 장갑을 분리해 기계식 손 형태를 분명하게 표현
-  rightArmParts.push(box(V,.19,.13,.19,dark,.49,-.08,-.91));
-  rightArmParts.push(box(V,.17,.12,.12,white,.49,-.12,-1.015));
-  rightArmParts.push(box(V,.12,.035,.035,green,.49,-.055,-1.08));
-  rightArmParts.push(sphere(V,.105,white,.49,-.16,-.88));
-  for(let f=0;f<4;f++){
-   const x=.49+(f-1.5)*.075, y=-.205-Math.abs(f-1.5)*.012;
-   const seg=box(V,.052,.115,.052,white,x,y,-1.025);seg.rotation.z=(f-1.5)*-.055;rightArmParts.push(seg);
-   const tip=box(V,.047,.075,.05,steel,x,y-.082,-1.035);tip.rotation.z=(f-1.5)*-.06;rightArmParts.push(tip);
-   rightArmParts.push(box(V,.058,.027,.06,green,x,y-.018,-1.056));
-  }
-  const thumb=box(V,.065,.15,.065,white,.365,-.145,-.99);thumb.rotation.z=-.62;rightArmParts.push(thumb);
-  const thumbTip=box(V,.052,.075,.052,steel,.322,-.225,-1.005);thumbTip.rotation.z=-.5;rightArmParts.push(thumbTip);
+  // 손목과 손바닥은 아래의 관절형 건틀릿 파트에서 한 번만 구성한다.
+
   let left=box(V,.2,.43,.22,armor,-.49,-.53,-.88);left.rotation.z=.2;leftArmParts.push(left);
   leftArmParts.push(box(V,.22,.13,.24,green,-.49,-.29,-.86));leftArmParts[leftArmParts.length-1].rotation.z=.2;
 
@@ -1252,24 +1241,8 @@ function makeViewModel(type){
   let lElbow=sphere(V,.14,armor,-.58,-.68,-.72);lElbow.scale.set(1.08,1.15,.9);leftArmParts.push(lElbow);
   let lForePlate=box(V,.235,.34,.075,white,-.49,-.51,-.96);lForePlate.rotation.z=.2;leftArmParts.push(lForePlate);
   let lRail=box(V,.052,.31,.025,green,-.49,-.51,-1.005);lRail.rotation.z=.2;leftArmParts.push(lRail);
-  let lWrist=box(V,.205,.105,.2,dark,-.49,-.54,-1.02);leftArmParts.push(lWrist);
-  let lPalm=box(V,.19,.145,.12,white,-.49,-.62,-1.065);leftArmParts.push(lPalm);
-  let lPalmBack=box(V,.125,.065,.025,armor,-.49,-.605,-1.135);leftArmParts.push(lPalmBack);
-  let lPalmCore=box(V,.075,.025,.018,green,-.49,-.605,-1.151);leftArmParts.push(lPalmCore);
-  for(let f=0;f<4;f++)addFinger(leftArmParts,-.49+(f-1.5)*.071,-.70,-1.07,-1,f);
-  let lThumb1=box(V,.065,.12,.065,white,-.365,-.655,-1.065);lThumb1.rotation.z=.55;leftArmParts.push(lThumb1);
-  let lThumb2=box(V,.052,.075,.055,steel,-.315,-.725,-1.085);lThumb2.rotation.z=.4;leftArmParts.push(lThumb2);
-  leftArmParts.push(sphere(V,.025,green,-.32,-.70,-1.12));
-  leftArmParts.push(box(V,.18,.13,.18,dark,-.49,-.48,-1.0));
-  leftArmParts.push(box(V,.18,.12,.12,white,-.49,-.55,-1.08));
-  for(let f=0;f<4;f++){
-   const x=-.49+(f-1.5)*.075, y=-.635-Math.abs(f-1.5)*.012;
-   const seg=box(V,.052,.115,.052,white,x,y,-1.09);seg.rotation.z=(f-1.5)*-.04;leftArmParts.push(seg);
-   const tip=box(V,.047,.075,.05,steel,x,y-.082,-1.1);leftArmParts.push(tip);
-   leftArmParts.push(box(V,.058,.027,.06,green,x,y-.018,-1.12));
-  }
-  const lthumb=box(V,.065,.15,.065,white,-.365,-.575,-1.055);lthumb.rotation.z=.62;leftArmParts.push(lthumb);
-  leftArmParts.push(box(V,.052,.075,.052,steel,-.322,-.655,-1.07));
+  // 왼손 손목·손바닥·손가락은 관절형 건틀릿 파트만 사용한다.
+
   // Three-point steel shuriken with a bright central hub
   const star=shurikenG;
   for(let i=0;i<3;i++){let arm=box(star,.052,.4,.035,steel,0,.18,0);arm.rotation.z=i*Math.PI*2/3;let tip=new THREE.Mesh(new THREE.ConeGeometry(.052,.19,4),green);tip.position.y=.47;tip.rotation.z=Math.PI;star.add(tip)}
