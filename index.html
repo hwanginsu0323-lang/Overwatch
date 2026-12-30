@@ -4463,7 +4463,7 @@ async function loadGenjiGLBInto(group){
   // GLB 본체에 직접 부착되는 겐지 전용 보조 갑주: 어깨, 흉갑, 바이저, 팔뚝, 허벅지, 등 장비.
   model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-  const h=Math.max(size.y,.1),w=Math.max(size.x,.1),front=bounds.max.z+h*.012,back=bounds.min.z-h*.035;
+  const h=Math.max(size.y,.1),w=Math.max(size.x,.1),front=bounds.min.z-h*.018,back=bounds.max.z+h*.035;
   const detail=new THREE.Group();detail.name='GENJI_ARMOR_DETAIL_PASS';model.add(detail);
   const jade=new THREE.MeshStandardMaterial({color:0x42f5a0,emissive:0x08b96b,emissiveIntensity:1.65,metalness:.55,roughness:.22});
   const ceramic=new THREE.MeshStandardMaterial({color:0xe8f0f2,metalness:.82,roughness:.2});
