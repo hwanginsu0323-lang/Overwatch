@@ -4453,11 +4453,54 @@ async function loadGenjiGLBInto(group){
   const gltf=await loader.loadAsync('./genji_hero_draft.glb?v=genji-draft-1');
   if(!group)return;
   const model=gltf.scene;
-  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
+  model.traverse(o=>{if(o.isMesh){
+   o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;
+   if(o.material){
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    for(const m of mats){if(m.color&&m.color.getHex()===0xffffff){m.metalness=Math.max(m.metalness||0,.62);m.roughness=Math.min(m.roughness??.7,.32);}if(m.emissive&&m.emissive.getHex()!==0x000000)m.emissiveIntensity=Math.max(m.emissiveIntensity||0,.75);}
+   }
+  }});
+  // GLB 본체에 직접 부착되는 겐지 전용 보조 갑주: 어깨, 흉갑, 바이저, 팔뚝, 허벅지, 등 장비.
+  model.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  const h=Math.max(size.y,.1),w=Math.max(size.x,.1),front=bounds.max.z+h*.012,back=bounds.min.z-h*.035;
+  const detail=new THREE.Group();detail.name='GENJI_ARMOR_DETAIL_PASS';model.add(detail);
+  const jade=new THREE.MeshStandardMaterial({color:0x42f5a0,emissive:0x08b96b,emissiveIntensity:1.65,metalness:.55,roughness:.22});
+  const ceramic=new THREE.MeshStandardMaterial({color:0xe8f0f2,metalness:.82,roughness:.2});
+  const graphite=new THREE.MeshStandardMaterial({color:0x101a23,metalness:.7,roughness:.3});
+  const plate=(x,y,z,sx,sy,sz,mat,rz=0)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.z=rz;m.castShadow=true;m.receiveShadow=true;detail.add(m);return m;};
+  const cx=center.x, y0=bounds.min.y;
+  // 흉갑의 겹판과 중앙 에너지 코어
+  plate(cx,y0+h*.665,front,w*.17,h*.105,h*.035,ceramic);
+  plate(cx,y0+h*.665,front+h*.028,w*.085,h*.052,h*.018,graphite);
+  plate(cx,y0+h*.665,front+h*.047,w*.045,h*.031,h*.012,jade);
+  // 넓은 어깨 실루엣과 비대칭 초록색 라인
+  for(const side of [-1,1]){
+   plate(cx+side*w*.29,y0+h*.815,center.z,w*.19,h*.075,h*.14,ceramic,side*-.16);
+   plate(cx+side*w*.29,y0+h*.815,front-h*.015,w*.105,h*.025,h*.018,jade,side*-.16);
+   plate(cx+side*w*.205,y0+h*.49,front-h*.01,w*.075,h*.13,h*.035,graphite,side*-.08);
+   plate(cx+side*w*.15,y0+h*.31,front-h*.005,w*.105,h*.105,h*.035,ceramic,side*.06);
+   plate(cx+side*w*.15,y0+h*.31,front+h*.025,w*.022,h*.085,h*.012,jade,side*.06);
+   // 등 뒤의 이중 에너지 장치
+   const pod=new THREE.Mesh(new THREE.CylinderGeometry(w*.045,w*.052,h*.19,12),graphite);
+   pod.position.set(cx+side*w*.13,y0+h*.72,back-h*.035);pod.rotation.x=.12;pod.castShadow=true;detail.add(pod);
+   const podLight=new THREE.Mesh(new THREE.CylinderGeometry(w*.025,w*.025,h*.13,10),jade);
+   podLight.position.copy(pod.position);podLight.position.z-=h*.025;podLight.castShadow=true;detail.add(podLight);
+  }
+  // 헬멧의 선명한 발광 바이저
+  plate(cx,y0+h*.91,front+h*.018,w*.145,h*.025,h*.018,graphite);
+  plate(cx,y0+h*.91,front+h*.038,w*.112,h*.009,h*.009,jade);
+  // 허리의 분절 장갑과 등쪽 칼집
+  plate(cx,y0+h*.52,front,w*.19,h*.045,h*.035,graphite);
+  const sheath=new THREE.Mesh(new THREE.BoxGeometry(w*.075,h*.52,h*.065),graphite);
+  sheath.position.set(cx+w*.28,y0+h*.66,back-h*.045);sheath.rotation.z=-.16;sheath.castShadow=true;detail.add(sheath);
+  const sheathLine=new THREE.Mesh(new THREE.BoxGeometry(w*.018,h*.43,h*.012),jade);
+  sheathLine.position.copy(sheath.position);sheathLine.z-=h*.04;sheathLine.rotation.z=-.16;detail.add(sheathLine);
   while(group.children.length)group.remove(group.children[0]);
-  model.position.set(0,0,0);
   group.add(model);
   group.userData.genjiGLBReady=true;
+  group.userData.genjiGLBDetailCount=detail.children.length;
+  group.userData.genjiGLBError=null;
  }catch(err){
   console.error('GENJI GLB LOAD ERROR',err);
   if(group)group.userData.genjiGLBError=String(err&&err.message||err);
