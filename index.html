@@ -1465,15 +1465,19 @@ function updateViewModel(dt){
  if(genjiVM){
   const swing=attackAnim>0?Math.sin(Math.PI*THREE.MathUtils.clamp(1-attackAnim,0,1)):0;
   const move=THREE.MathUtils.clamp(localMoveBlend,0,1),idle=Math.sin(t*1.8);
+  const bladeCast=castK==='genjiFlurry'&&castT>0,guard=shieldTime>0,drawPose=genjiDrawT>0;
+  const castBlend=bladeCast?THREE.MathUtils.clamp(castT/1.08,0,1):0;
   for(let i=0;i<4;i++){
-   const fan=(i-1.5)*.035,grip=.18+.08*Math.sin(t*1.4+i*.45),r=genjiVM.rightFingers[i],l=genjiVM.leftFingers[i];
-   const rc=grip+swing*(i===1||i===2?.72:.32),lc=.08+move*.08+idle*.025+swing*.22;
-   r.rotation.set(-rc,0,fan);r.userData.middle.rotation.x=-rc*.72;r.userData.tip.rotation.x=-rc*.48;
-   l.rotation.set(-lc,0,-fan);l.userData.middle.rotation.x=-lc*.7;l.userData.tip.rotation.x=-lc*.45;
+   const fan=(i-1.5)*.035,grip=.16+.055*Math.sin(t*1.4+i*.45),r=genjiVM.rightFingers[i],l=genjiVM.leftFingers[i];
+   const attackCurl=swing*(i===1||i===2?.76:.38),bladeCurl=bladeCast?.2+.24*(1-castBlend):0;
+   const guardCurl=guard?.12:0,drawCurl=drawPose?.16:0;
+   const rc=grip+attackCurl+bladeCurl+guardCurl+drawCurl,lc=.07+move*.07+idle*.02+swing*.2+(bladeCast?.12:0);
+   r.rotation.set(-rc,0,fan);r.userData.middle.rotation.x=-rc*.76;r.userData.tip.rotation.x=-rc*.52;
+   l.rotation.set(-lc,0,-fan);l.userData.middle.rotation.x=-lc*.72;l.userData.tip.rotation.x=-lc*.48;
   }
-  const thumbGrip=.12+swing*.34+move*.035;
-  genjiVM.rightThumb.rotation.set(-thumbGrip,0,-.08);
-  genjiVM.leftThumb.rotation.set(-.08+Math.sin(t*1.35)*.025,0,.08+move*.04);
+  const thumbGrip=.1+swing*.38+(bladeCast?.18:0)+(guard?.1:0)+(drawPose?.12:0);
+  genjiVM.rightThumb.rotation.set(-thumbGrip,0,-.08-(bladeCast?.08:0));
+  genjiVM.leftThumb.rotation.set(-.08+Math.sin(t*1.35)*.025+(bladeCast?.12:0),0,.08+move*.04);
  }
  equip=Math.max(0,equip-dt*2.6);genjiDrawT=Math.max(0,genjiDrawT-dt);genjiDashRoll=Math.max(0,genjiDashRoll-dt);genjiDeflectPulse=Math.max(0,genjiDeflectPulse-dt);castT=Math.max(0,castT-dt*(castK==='titanUlt'||castK==='genjiFlurry'||castK==='eclipseRift'||castK==='eclipseUltSlash'||castK==='eclipseUltSheath'?1:castK==='u'?1.2:3));
  const ravenVM=chosen==='raven'?window.__ravenSleepVM:null,ravenDraw=chosen==='raven'?window.__ravenSleepDraw:null;
