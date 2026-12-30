@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.29-19</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.30-01</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1221,11 +1221,19 @@ function makeViewModel(type){
 
   // Genji first-person armor pass: elbow shells, layered vambraces, palms and articulated fingers.
   const addFinger=(parts,x,y,z,side,idx)=>{
-   const spread=(idx-1.5)*.014;
-   const proximal=box(V,.052,.105,.058,white,x+spread,y,z);proximal.rotation.z=side*.035;parts.push(proximal);
-   const joint=sphere(V,.031,green,x+spread,y-.055,z-.012);joint.scale.set(1,.72,.8);parts.push(joint);
-   const distal=box(V,.045,.085,.052,steel,x+spread+side*.006,y-.092,z-.004);distal.rotation.z=side*.055;parts.push(distal);
-   const tip=sphere(V,.025,white,x+spread+side*.006,y-.137,z-.006);tip.scale.set(1,.8,.85);parts.push(tip);
+   // Rounded, articulated cybernetic fingers: tapered phalanges, exposed joints and fingertip caps.
+   const spread=(idx-1.5)*.014, bend=side*.035;
+   const segment=(mat,px,py,pz,len,r,rz)=>{
+    const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,5,12),mat);
+    o.position.set(px,py,pz);o.rotation.z=rz;o.castShadow=true;o.receiveShadow=true;V.add(o);parts.push(o);return o;
+   };
+   segment(white,x+spread,y-.012,z,.078,.026,bend);
+   const joint=sphere(V,.026,dark,x+spread,y-.059,z-.009);joint.scale.set(1,.82,.82);parts.push(joint);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(.022,.006,6,14),green);
+   ring.position.set(x+spread,y-.059,z-.031);ring.rotation.x=Math.PI/2;V.add(ring);parts.push(ring);
+   segment(steel,x+spread+side*.005,y-.105,z-.006,.064,.022,bend+side*.025);
+   const tip=sphere(V,.023,white,x+spread+side*.006,y-.151,z-.006);tip.scale.set(.9,1.12,.9);parts.push(tip);
+   const nail=box(V,.025,.032,.012,steel,x+spread+side*.006,y-.151,z-.027);nail.rotation.z=bend;parts.push(nail);
   };
   // Right gauntlet: white outer shell, dark mechanical joints, green energy seams.
   let rElbow=sphere(V,.145,armor,.58,-.66,-.69);rElbow.scale.set(1.08,1.15,.9);rightArmParts.push(rElbow);
