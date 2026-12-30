@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.30-02</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.30-03</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1210,19 +1210,19 @@ function makeViewModel(type){
 
   // Genji first-person armor pass: elbow shells, layered vambraces, palms and articulated fingers.
   const addFinger=(parts,x,y,z,side,idx)=>{
-   // Rounded, articulated cybernetic fingers: tapered phalanges, exposed joints and fingertip caps.
-   const spread=(idx-1.5)*.014, bend=side*.035;
-   const segment=(mat,px,py,pz,len,r,rz)=>{
-    const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,5,12),mat);
-    o.position.set(px,py,pz);o.rotation.z=rz;o.castShadow=true;o.receiveShadow=true;V.add(o);parts.push(o);return o;
-   };
-   segment(white,x+spread,y-.012,z,.078,.026,bend);
-   const joint=sphere(V,.026,dark,x+spread,y-.059,z-.009);joint.scale.set(1,.82,.82);parts.push(joint);
-   const ring=new THREE.Mesh(new THREE.TorusGeometry(.022,.006,6,14),green);
-   ring.position.set(x+spread,y-.059,z-.031);ring.rotation.x=Math.PI/2;V.add(ring);parts.push(ring);
-   segment(steel,x+spread+side*.005,y-.105,z-.006,.064,.022,bend+side*.025);
-   const tip=sphere(V,.023,white,x+spread+side*.006,y-.151,z-.006);tip.scale.set(.9,1.12,.9);parts.push(tip);
-   const nail=box(V,.025,.032,.012,steel,x+spread+side*.006,y-.151,z-.027);nail.rotation.z=bend;parts.push(nail);
+   const spread=(idx-1.5)*.014,root=new THREE.Group();root.position.set(x+spread,y,z);V.add(root);parts.push(root);
+   const mesh=(geo,mat,parent,pos,rz=0)=>{const o=new THREE.Mesh(geo,mat);o.position.set(...pos);o.rotation.z=rz;o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;};
+   const w=[.022,.025,.024,.020][idx],len=[.112,.137,.128,.105][idx];
+   mesh(new THREE.CapsuleGeometry(w,len*.43,5,12),white,root,[0,-len*.20,0],side*.025);
+   mesh(new THREE.SphereGeometry(w*1.08,12,10),dark,root,[0,-len*.43,-.006]);
+   const middle=new THREE.Group();middle.position.set(0,-len*.43,0);root.add(middle);
+   mesh(new THREE.TorusGeometry(w*.9,.005,6,14),green,middle,[0,0,-.018],Math.PI/2);
+   mesh(new THREE.CapsuleGeometry(w*.82,len*.30,5,12),steel,middle,[side*.004,-len*.15,-.003],side*.035);
+   mesh(new THREE.SphereGeometry(w*.88,12,10),dark,middle,[side*.004,-len*.30,-.004]);
+   const tip=new THREE.Group();tip.position.set(side*.004,-len*.30,0);middle.add(tip);
+   mesh(new THREE.CapsuleGeometry(w*.68,len*.23,5,12),white,tip,[0,-len*.115,-.002],side*.02);
+   mesh(new THREE.SphereGeometry(w*.7,12,10),green,tip,[0,-len*.23,-.004]);
+   root.userData={middle,tip,index:idx,side};return root;
   };
   // Right gauntlet: white outer shell, dark mechanical joints, green energy seams.
   let rElbow=sphere(V,.145,armor,.58,-.66,-.69);rElbow.scale.set(1.08,1.15,.9);rightArmParts.push(rElbow);
@@ -1232,7 +1232,7 @@ function makeViewModel(type){
   let rPalm=box(V,.19,.145,.12,white,.49,-.205,-1.015);rightArmParts.push(rPalm);
   let rPalmBack=box(V,.125,.065,.025,armor,.49,-.19,-1.084);rightArmParts.push(rPalmBack);
   let rPalmCore=box(V,.075,.025,.018,green,.49,-.19,-1.101);rightArmParts.push(rPalmCore);
-  for(let f=0;f<4;f++)addFinger(rightArmParts,.49+(f-1.5)*.071,-.285,-1.02,1,f);
+  const rightFingers=[];for(let f=0;f<4;f++)rightFingers.push(addFinger(rightArmParts,.49+(f-1.5)*.071,-.285,-1.02,1,f));
   let rThumb1=box(V,.065,.12,.065,white,.365,-.245,-1.015);rThumb1.rotation.z=-.55;rightArmParts.push(rThumb1);
   let rThumb2=box(V,.052,.075,.055,steel,.315,-.315,-1.035);rThumb2.rotation.z=-.4;rightArmParts.push(rThumb2);
   let rThumbGlow=sphere(V,.025,green,.32,-.29,-1.071);rightArmParts.push(rThumbGlow);
@@ -1241,7 +1241,14 @@ function makeViewModel(type){
   let lElbow=sphere(V,.14,armor,-.58,-.68,-.72);lElbow.scale.set(1.08,1.15,.9);leftArmParts.push(lElbow);
   let lForePlate=box(V,.235,.34,.075,white,-.49,-.51,-.96);lForePlate.rotation.z=.2;leftArmParts.push(lForePlate);
   let lRail=box(V,.052,.31,.025,green,-.49,-.51,-1.005);lRail.rotation.z=.2;leftArmParts.push(lRail);
-  // 왼손 손목·손바닥·손가락은 관절형 건틀릿 파트만 사용한다.
+  leftArmParts.push(box(V,.205,.105,.2,dark,-.49,-.54,-1.02));
+  leftArmParts.push(box(V,.19,.145,.12,white,-.49,-.62,-1.065));
+  leftArmParts.push(box(V,.125,.065,.025,armor,-.49,-.605,-1.135));
+  leftArmParts.push(box(V,.075,.025,.018,green,-.49,-.605,-1.151));
+  const leftFingers=[];for(let f=0;f<4;f++)leftFingers.push(addFinger(leftArmParts,-.49+(f-1.5)*.071,-.70,-1.07,-1,f));
+  let lThumb1=box(V,.065,.12,.065,white,-.365,-.655,-1.065);lThumb1.rotation.z=.55;leftArmParts.push(lThumb1);
+  let lThumb2=box(V,.052,.075,.055,steel,-.315,-.725,-1.085);lThumb2.rotation.z=.4;leftArmParts.push(lThumb2);
+  leftArmParts.push(sphere(V,.025,green,-.32,-.70,-1.12));
 
   // Three-point steel shuriken with a bright central hub
   const star=shurikenG;
@@ -1265,6 +1272,7 @@ function makeViewModel(type){
   bladeArmG=groupViewArm(V,new THREE.Vector3(.47,-.12,-.76),[...rightArmParts,bladeG]);
   dagArmG=groupViewArm(V,new THREE.Vector3(-.49,-.53,-.88),leftArmParts);
   weapon=katana;
+  window.__genjiVM={rightFingers,leftFingers};
   barrier=new THREE.Group();
   const shieldMat=new THREE.MeshBasicMaterial({color:0x58f29a,wireframe:true,transparent:true,opacity:.24});
   barrier.add(new THREE.Mesh(new THREE.SphereGeometry(.78,18,14),shieldMat));
@@ -1444,6 +1452,17 @@ function updateViewModel(dt){
 
  if(voltChargeActive){voltChargeT-=dt;if(voltChargeT<=0){voltChargeActive=false;voltChargeT=0;fireVoltPlasma();}}
  const t=performance.now()*.001,mvg=localMoveBlend>.06,fr=chosen==='frost',gj=chosen==='genji',ravenScopeStable=chosen==='raven'&&(window.ravenFocusUntil||0)>performance.now();
+ const genjiVM=gj?window.__genjiVM:null;
+ if(genjiVM){
+  const swing=attackAnim>0?Math.sin(Math.PI*THREE.MathUtils.clamp(1-attackAnim,0,1)):0;
+  const move=THREE.MathUtils.clamp(localMoveBlend,0,1),idle=Math.sin(t*1.8);
+  for(let i=0;i<4;i++){
+   const fan=(i-1.5)*.035,grip=.18+.08*Math.sin(t*1.4+i*.45),r=genjiVM.rightFingers[i],l=genjiVM.leftFingers[i];
+   const rc=grip+swing*(i===1||i===2?.72:.32),lc=.08+move*.08+idle*.025+swing*.22;
+   r.rotation.set(-rc,0,fan);r.userData.middle.rotation.x=-rc*.72;r.userData.tip.rotation.x=-rc*.48;
+   l.rotation.set(-lc,0,-fan);l.userData.middle.rotation.x=-lc*.7;l.userData.tip.rotation.x=-lc*.45;
+  }
+ }
  equip=Math.max(0,equip-dt*2.6);genjiDrawT=Math.max(0,genjiDrawT-dt);genjiDashRoll=Math.max(0,genjiDashRoll-dt);genjiDeflectPulse=Math.max(0,genjiDeflectPulse-dt);castT=Math.max(0,castT-dt*(castK==='titanUlt'||castK==='genjiFlurry'||castK==='eclipseRift'||castK==='eclipseUltSlash'||castK==='eclipseUltSheath'?1:castK==='u'?1.2:3));
  const ravenVM=chosen==='raven'?window.__ravenSleepVM:null,ravenDraw=chosen==='raven'?window.__ravenSleepDraw:null;
  if(ravenVM){
