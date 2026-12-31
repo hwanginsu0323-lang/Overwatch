@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-30</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-31</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1547,6 +1547,46 @@ function ensureGenjiDragonSurge(){
  group.userData={mats,segments};group.position.set(.56,-.62,-.94);group.rotation.set(.32,-.42,-.1);group.visible=false;camera.add(group);genjiDragonSurge=group;return group;
 }
 
+function ensureGenjiSourceDragonblade(){
+ if(genjiSourceBlade||!viewModel)return genjiSourceBlade;
+ const root=new THREE.Group();root.name='GENJI_PROMPT_DRAGONBLADE';
+ const armorDark=new THREE.MeshStandardMaterial({color:0x18252b,metalness:.78,roughness:.28});
+ const armorSilver=new THREE.MeshStandardMaterial({color:0xbec9c9,metalness:.9,roughness:.2});
+ const gloveMat=new THREE.MeshStandardMaterial({color:0x263a34,metalness:.58,roughness:.34});
+ const gripDark=new THREE.MeshStandardMaterial({color:0x202b28,metalness:.76,roughness:.26});
+ const gripJade=new THREE.MeshStandardMaterial({color:0x6e9c22,emissive:0x263e08,emissiveIntensity:.42,metalness:.55,roughness:.25});
+ const guardSilver=new THREE.MeshStandardMaterial({color:0xd8e0dc,metalness:.92,roughness:.18});
+ const guardGold=new THREE.MeshStandardMaterial({color:0xb58a36,metalness:.86,roughness:.2});
+ const bladeDark=new THREE.MeshStandardMaterial({color:0x26332c,metalness:.88,roughness:.2,side:THREE.DoubleSide});
+ const bladeOlive=new THREE.MeshStandardMaterial({color:0x76b81d,emissive:0x2f5408,emissiveIntensity:.5,roughness:.22,metalness:.45,side:THREE.DoubleSide});
+ const edgeLime=new THREE.MeshStandardMaterial({color:0xc8f05b,emissive:0x83c51b,emissiveIntensity:1.15,roughness:.2,metalness:.42,side:THREE.DoubleSide});
+ const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.frustumCulled=false;root.add(m);return m};
+ // Armored forearm, glove and plated knuckles from the supplied Genji sword design.
+ add(new THREE.BoxGeometry(.145,.145,.54),armorDark,.08,-.175,.32,.28,-.22,-.16);
+ add(new THREE.BoxGeometry(.155,.052,.32),armorSilver,.06,-.102,.25,.28,-.22,-.16);
+ add(new THREE.BoxGeometry(.125,.115,.2),gloveMat,.015,-.02,.08);
+ for(let i=0;i<4;i++)add(new THREE.CapsuleGeometry(.012,.075,3,6),armorDark,-.035+i*.025,-.066,.045,-.18,0,-.08);
+ const hilt=add(new THREE.BoxGeometry(.052,.072,.39),gripDark,0,0,.125);
+ add(new THREE.BoxGeometry(.066,.056,.29),gripJade,0,.012,.095);
+ add(new THREE.BoxGeometry(.068,.086,.058),guardSilver,0,-.005,.33,.3,0,0);
+ add(new THREE.BoxGeometry(.062,.076,.105),guardGold,0,-.006,-.065);
+ const pin=add(new THREE.CylinderGeometry(.024,.024,.084,18),guardGold,0,.018,-.076);pin.rotation.z=Math.PI/2;
+ add(new THREE.BoxGeometry(.078,.135,.065),guardSilver,0,.052,-.106,-.34);
+ add(new THREE.BoxGeometry(.072,.155,.052),guardSilver,0,-.088,-.116,.38);
+ const bladeLen=1.45,segments=80,zStart=-.155;
+ const curve=t=>-.105*Math.pow(t,1.45),lift=t=>.11*Math.sin(t*Math.PI*.62)-.19*Math.pow(t,1.9),width=t=>Math.max(.008,.142*(1-.91*Math.pow(Math.max(0,(t-.22)/.78),1.15)));
+ const band=(mat,lo,hi)=>{
+  const positions=[],uvs=[],indices=[];
+  for(let i=0;i<=segments;i++){const t=i/segments,z=zStart-t*bladeLen,cx=curve(t),cy=lift(t),w=width(t);positions.push(cx,cy+(lo-.5)*w,z,cx,cy+(hi-.5)*w,z);uvs.push(t,0,t,1);if(i<segments){const b=i*2;indices.push(b,b+1,b+2,b+1,b+3,b+2);}}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();root.add(new THREE.Mesh(geo,mat));
+ };
+ band(bladeDark,.18,.72);band(bladeOlive,.68,1.03);band(edgeLime,0,.38);
+ const step=bladeLen/segments;
+ for(let i=2;i<segments-2;i+=2){const t=(i+.5)/segments,z=zStart-t*bladeLen,cx=curve(t),w=width(t),base=lift(t)-w*.46,tip=base-.036,geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([cx,base,z+step*.75,cx,tip,z-step*.25,cx,base,z-step*.95],3));geo.computeVertexNormals();root.add(new THREE.Mesh(geo,edgeLime));}
+ root.scale.setScalar(.46);root.rotation.order='YXZ';root.position.set(.58,.045,-.56);root.rotation.set(.035,.44,.02);root.visible=false;
+ root.userData.base={x:.58,y:.045,z:-.56,rx:.035,ry:.44,rz:.02};viewModel.add(root);genjiSourceBlade=root;return root;
+}
+
 const VM={},ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,eo=x=>1-Math.pow(1-x,3),ei=x=>x*x*x;
 function sm(k,v,sp,dt){const o=VM[k]===undefined?v:VM[k];return VM[k]=o+(v-o)*Math.min(1,dt*sp)}
 function swAmt(p){return p<.25?-.3*ease(p/.25):p<.5?-.3+1.3*eo((p-.25)/.25):1-ease((p-.5)/.5)}
@@ -1642,6 +1682,40 @@ function updateViewModel(dt){
    if(bladeArmG)bladeArmG.visible=!hasReplacementFP&&ultTime<=0;
    if(dagArmG)dagArmG.visible=!hasReplacementFP&&ultTime<=0;
    if(hasReplacementFP&&genjiVM.heldShuriken)genjiVM.heldShuriken.forEach(o=>o.visible=false);
+   // Prompt-authored curved Genji Dragonblade replaces the older generic GLB silhouette in first person.
+   const sourceBlade=ensureGenjiSourceDragonblade();
+   if(sourceBlade){
+    const base=sourceBlade.userData.base,active=ultTime>0,sheathing=genjiSheatheT>0;
+    const swordGuard=active&&shieldTime>0;
+    sourceBlade.visible=active||sheathing;
+    if(sourceBlade.visible){
+     let x=base.x,y=base.y,z=base.z,rx=base.rx,ry=base.ry,rz=base.rz;
+     if(sheathing){
+      const p=THREE.MathUtils.clamp(1-genjiSheatheT/.58,0,1),e=p*p*(3-2*p);
+      x=THREE.MathUtils.lerp(base.x,.88,e);y=THREE.MathUtils.lerp(base.y,-.58,e);z=THREE.MathUtils.lerp(base.z,-.24,e);
+      rx=THREE.MathUtils.lerp(base.rx,.42,e);ry=THREE.MathUtils.lerp(base.ry,-.52,e);rz=THREE.MathUtils.lerp(base.rz,-.68,e);
+     }else if(genjiUltDrawT>0){
+      const p=THREE.MathUtils.clamp(1-genjiUltDrawT/.62,0,1),e=p<.62?1-Math.pow(1-p/.62,2.3):1;
+      const settle=p<.62?0:1-Math.pow(1-(p-.62)/.38,3),snap=Math.sin(Math.min(1,Math.max(0,(p-.62)/.38))*Math.PI)*.055*(1-settle);
+      x=THREE.MathUtils.lerp(.86,.34,e)+snap;y=THREE.MathUtils.lerp(-.42,.24,e)+snap*.6;z=THREE.MathUtils.lerp(-.34,-.52,e);
+      rx=THREE.MathUtils.lerp(-.38,.26,e);ry=THREE.MathUtils.lerp(.72,.18,e);rz=THREE.MathUtils.lerp(-.55,.34,e);
+      if(p>=.62){x=THREE.MathUtils.lerp(.34,base.x,settle)+snap;y=THREE.MathUtils.lerp(.24,base.y,settle)+snap*.6;z=THREE.MathUtils.lerp(-.52,base.z,settle);rx=THREE.MathUtils.lerp(.26,base.rx,settle);ry=THREE.MathUtils.lerp(.18,base.ry,settle);rz=THREE.MathUtils.lerp(.34,base.rz,settle)-snap*1.4;}
+     }else if(swordGuard){
+      const pulse=.5+.5*Math.sin(t*17);x=.46;y=.19+pulse*.025;z=-.5;rx=.32;ry=.12;rz=-.58;
+     }else if(attackAnim>0){
+      const p=THREE.MathUtils.clamp(1-attackAnim,0,1),dir=combo%2?-1:1;
+      if(p<.2){const q=p/.2,e=1-Math.pow(1-q,2);x=THREE.MathUtils.lerp(base.x,base.x-dir*.38,e);y=THREE.MathUtils.lerp(base.y,base.y+.18,e);z=THREE.MathUtils.lerp(base.z,base.z+.12,e);rx=THREE.MathUtils.lerp(base.rx,.28,e);ry=THREE.MathUtils.lerp(base.ry,base.ry+dir*.72,e);rz=THREE.MathUtils.lerp(base.rz,-dir*.72,e);}
+      else if(p<.72){const q=(p-.2)/.52,e=1-Math.pow(1-q,3);x=THREE.MathUtils.lerp(base.x-dir*.38,base.x+dir*.4,e);y=THREE.MathUtils.lerp(base.y+.18,base.y-.24,e);z=base.z-.13*Math.sin(q*Math.PI);rx=THREE.MathUtils.lerp(.28,-.32,e);ry=THREE.MathUtils.lerp(base.ry+dir*.72,base.ry-dir*.76,e);rz=THREE.MathUtils.lerp(-dir*.72,dir*.78,e);}
+      else{const q=(p-.72)/.28,e=q*q*(3-2*q);x=THREE.MathUtils.lerp(base.x+dir*.4,base.x,e);y=THREE.MathUtils.lerp(base.y-.24,base.y,e);z=THREE.MathUtils.lerp(base.z-.13,base.z,e);rx=THREE.MathUtils.lerp(-.32,base.rx,e);ry=THREE.MathUtils.lerp(base.ry-dir*.76,base.ry,e);rz=THREE.MathUtils.lerp(dir*.78,base.rz,e);}
+     }else if(genjiDashRoll>0){
+      const q=THREE.MathUtils.clamp(genjiDashRoll/.32,0,1),surge=Math.sin(q*Math.PI);x=base.x-.12*surge;y=base.y-.12*surge;z=base.z+.14*surge;rx=base.rx-.32*surge;ry=base.ry+.28*surge;rz=base.rz-.42*surge;
+     }else{
+      const bob=Math.sin(t*2.2)*.012;x+=bob;y+=Math.sin(t*3.1)*.009;rz+=Math.sin(t*1.8)*.012;
+     }
+     sourceBlade.position.set(x,y,z);sourceBlade.rotation.set(rx,ry,rz);
+    }
+   }
+   if(dragonFP&&sourceBlade&&sourceBlade.visible)dragonFP.visible=false;
    // GLB에 포함된 용검 애니메이션이 실제 프레임마다 진행되도록 갱신
    const swordActions=window.__genjiDragonbladeFPActions;
    if(swordActions){
