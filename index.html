@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-28</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-29</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -448,7 +448,7 @@ function syncSensitivityNumber(id){
  v=Math.max(min,Math.min(max,v));range.value=String(v);num.value=String(v);updateSettingsPreview();
 }
 function addUlt(n){if(ultTime>0)return;ult=Math.min(100,ult+n);}
-let ravenScopeRecoil=0,shake=0,jump=0,equip=0,castT=0,castK='',genjiDrawT=0,genjiDashRoll=0,genjiComboPhase=0,genjiDeflectPulse=0,genjiDeflectHitAt=0,genjiSheatheT=0,bladeG,dagG,hamG,bladeArmG=null,dagArmG=null,barrier,shurikenG,swingDir=1,dash=null,lunge=0,pend=null,iframe=0,hitstop=0,combo=0,frostComboPhase=0,lastAtk=0,ultTick=0,swayX=0,swayY=0,attackDur=.36,waves=[],anim=[],aura=null,ac=null,slideT=0,slowT=0,bolts=[],chain=null,zone=null,fovP=0,jumpH=2.2,jumpRate=2,kills=0,chosen='frost',running=false,scene,camera,renderer,clock,player,weapon,viewModel,targets=[],keys={},yaw=0,pitch=0,hp=200,ult=0,attackCd=0,skillCd=[0,0,0],ultTime=0,shieldTime=0,moveVec={x:0,z:0},lastToast=0,attackAnim=0,fx=[];
+let ravenScopeRecoil=0,shake=0,jump=0,equip=0,castT=0,castK='',genjiDrawT=0,genjiDashRoll=0,genjiComboPhase=0,genjiDeflectPulse=0,genjiDeflectHitAt=0,genjiSheatheT=0,genjiUltDrawT=0,genjiDragonSurgeT=0,genjiDragonSurge=null,genjiDeflectDagger=null,bladeG,dagG,hamG,bladeArmG=null,dagArmG=null,barrier,shurikenG,swingDir=1,dash=null,lunge=0,pend=null,iframe=0,hitstop=0,combo=0,frostComboPhase=0,lastAtk=0,ultTick=0,swayX=0,swayY=0,attackDur=.36,waves=[],anim=[],aura=null,ac=null,slideT=0,slowT=0,bolts=[],chain=null,zone=null,fovP=0,jumpH=2.2,jumpRate=2,kills=0,chosen='frost',running=false,scene,camera,renderer,clock,player,weapon,viewModel,targets=[],keys={},yaw=0,pitch=0,hp=200,ult=0,attackCd=0,skillCd=[0,0,0],ultTime=0,shieldTime=0,moveVec={x:0,z:0},lastToast=0,attackAnim=0,fx=[];
 let net=null,netMode=false,netPlayerId=null,netRoom=null,netTeam=null,netSize=3,remotePlayers=new Map(),netSendAt=0,onlineQueued=false,netDeadUntil=0,netPullLockUntil=0,remoteAttackFx=[],novarLift=null;
 let locomotionVelocity=new THREE.Vector3(),localMoveBlend=0,localMovePhase=0,defenseBlockToastAt=0,frogRegenT=0,frogRegenFxTick=0;
 const netProjectiles=new Map(),netHooks=new Map();
@@ -1497,6 +1497,56 @@ function genjiDeflectFx(impact=false){
  if(impact){flash('#eafff4');fovP=Math.max(fovP,5);shake=Math.max(shake,.58);hitstop=Math.max(hitstop,.075)}
 }
 
+
+function ensureGenjiDeflectDagger(){
+ if(genjiDeflectDagger||!viewModel)return genjiDeflectDagger;
+ const g=new THREE.Group();g.name='GENJI_DEFLECT_DAGGER_POSE';
+ const dark=new THREE.MeshStandardMaterial({color:0x18232b,metalness:.62,roughness:.34});
+ const silver=new THREE.MeshStandardMaterial({color:0xdce8ec,metalness:.9,roughness:.2,emissive:0x263b38,emissiveIntensity:.2});
+ const jade=new THREE.MeshStandardMaterial({color:0x8bea42,metalness:.38,roughness:.22,emissive:0x43c51d,emissiveIntensity:1.25});
+ const add=(geo,mat,x,y,z,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.z=rz;g.add(m);return m};
+ add(new THREE.BoxGeometry(.17,.044,.052),dark,.105,0,0);
+ add(new THREE.BoxGeometry(.145,.035,.058),jade,.105,.004,-.004);
+ add(new THREE.BoxGeometry(.025,.12,.075),silver,-.004,.004,0);
+ add(new THREE.BoxGeometry(.39,.04,.019),silver,-.205,.006,0,.04);
+ add(new THREE.BoxGeometry(.37,.012,.022),jade,-.205,-.013,-.002);
+ const arm=add(new THREE.CapsuleGeometry(.075,.43,5,8),dark,.22,-.115,.055);arm.rotation.z=Math.PI/2;
+ add(new THREE.BoxGeometry(.13,.105,.105),dark,.045,-.045,.035);
+ add(new THREE.BoxGeometry(.12,.045,.105),silver,.045,.005,.035);
+ for(let i=0;i<4;i++){const f=add(new THREE.CapsuleGeometry(.012,.075,3,5),dark,.09+i*.018,-.052,.075,-.35);}
+ g.position.set(.02,-.17,-.46);g.rotation.set(.06,.08,-.12);g.visible=false;viewModel.add(g);genjiDeflectDagger=g;return g;
+}
+function ensureGenjiDragonSurge(){
+ if(genjiDragonSurge||!camera)return genjiDragonSurge;
+ const group=new THREE.Group();group.name='GENJI_DRAGON_SURGE';
+ const headMat=new THREE.MeshStandardMaterial({color:0xd9f99d,emissive:0x84cc16,emissiveIntensity:1.65,roughness:.24,metalness:.14,transparent:true,opacity:.98,depthWrite:false});
+ const ridgeMat=new THREE.MeshStandardMaterial({color:0xecfccb,emissive:0xa3e635,emissiveIntensity:1.8,roughness:.2,metalness:.12,transparent:true,opacity:.98,depthWrite:false});
+ const hornMat=new THREE.MeshStandardMaterial({color:0xf7fee7,emissive:0xbef264,emissiveIntensity:2,roughness:.16,metalness:.1,transparent:true,opacity:.98,depthWrite:false});
+ const glowMat=new THREE.MeshBasicMaterial({color:0xeaff96,transparent:true,opacity:.98,depthWrite:false});
+ const mats=[headMat,ridgeMat,hornMat,glowMat],segments=[];
+ const add=(geo,mat,x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(rx,ry,rz);m.frustumCulled=false;group.add(m);return m};
+ add(new THREE.CylinderGeometry(.22,.31,.58,12),headMat,0,-.16,.13,1,1,1,1.38);
+ add(new THREE.SphereGeometry(.27,16,12),headMat,0,.08,-.16,1.25,.82,1.55);
+ add(new THREE.ConeGeometry(.2,.48,8),hornMat,0,.08,-.53,1,1,1,-1.62);
+ add(new THREE.BoxGeometry(.15,.075,.42),ridgeMat,0,.18,-.43,1,1,1,.08);
+ add(new THREE.SphereGeometry(.19,12,10),glowMat,0,-.045,-.31,.9,.78,1.35);
+ add(new THREE.BoxGeometry(.28,.1,.48),ridgeMat,0,-.19,-.34,1,1,1,.34);
+ for(const side of [-1,1]){
+  add(new THREE.ConeGeometry(.075,.72,8),hornMat,side*.21,.36,.04,1,1,1,-.78,0,-side*.42);
+  add(new THREE.ConeGeometry(.12,.48,7),headMat,side*.31,.06,.09,1,1,1,.2,0,-side*1.1);
+  add(new THREE.SphereGeometry(.052,8,6),glowMat,side*.15,.13,-.3);
+  add(new THREE.CylinderGeometry(.004,.022,.9,7),hornMat,side*.49,.015,-.29,1,1,1,.2,side*.65,side*1.12);
+  add(new THREE.ConeGeometry(.028,.13,6),hornMat,side*.11,.005,-.57,1,1,1,Math.PI,0,0);
+ }
+ for(let i=0;i<6;i++){
+  const r=.28-i*.027,seg=add(new THREE.SphereGeometry(r,12,9),headMat,.05*i,-.22-i*.23,.18+i*.24,.82,.82,1.42);
+  segments.push(seg);
+  add(new THREE.ConeGeometry(r*.32,r*1.18,6),hornMat,.05*i,-.22-i*.23+r*.75,.18+i*.24,1,1,1,-.35);
+ }
+ add(new THREE.TorusGeometry(.56,.018,7,36),glowMat,0,-.1,-.24,1.25,.86,1);
+ group.userData={mats,segments};group.position.set(.56,-.62,-.94);group.rotation.set(.32,-.42,-.1);group.visible=false;camera.add(group);genjiDragonSurge=group;return group;
+}
+
 const VM={},ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,eo=x=>1-Math.pow(1-x,3),ei=x=>x*x*x;
 function sm(k,v,sp,dt){const o=VM[k]===undefined?v:VM[k];return VM[k]=o+(v-o)*Math.min(1,dt*sp)}
 function swAmt(p){return p<.25?-.3*ease(p/.25):p<.5?-.3+1.3*eo((p-.25)/.25):1-ease((p-.5)/.5)}
@@ -1515,6 +1565,23 @@ function updateViewModel(dt){
  if(voltChargeActive){voltChargeT-=dt;if(voltChargeT<=0){voltChargeActive=false;voltChargeT=0;fireVoltPlasma();}}
  const t=performance.now()*.001,mvg=localMoveBlend>.06,fr=chosen==='frost',gj=chosen==='genji',ravenScopeStable=chosen==='raven'&&(window.ravenFocusUntil||0)>performance.now();
  const genjiVM=gj?window.__genjiVM:null;
+ if(gj){
+  const dagger=ensureGenjiDeflectDagger();
+  if(dagger){
+   const guarding=shieldTime>0&&ultTime<=0;dagger.visible=guarding;
+   if(guarding){const pulse=THREE.MathUtils.clamp(genjiDeflectPulse/.45,0,1),lift=1-pulse;dagger.position.set(.02-.055*lift,-.17+.085*lift,-.46-.08*lift);dagger.rotation.set(.06-.2*lift,.08+.18*lift,-.12-.52*lift);}
+  }
+  const dragon=ensureGenjiDragonSurge();
+  if(dragon){
+   if(genjiDragonSurgeT>0){
+    genjiDragonSurgeT=Math.max(0,genjiDragonSurgeT-dt);
+    const q=1-genjiDragonSurgeT/.72,rise=1-Math.pow(1-Math.min(1,q*1.15),2.4),fade=q<.78?1:Math.max(0,(1-q)/.22);
+    dragon.visible=fade>.02;dragon.position.set(THREE.MathUtils.lerp(.64,.46,rise),THREE.MathUtils.lerp(-.62,.05,rise),THREE.MathUtils.lerp(-.94,-1.02,rise));dragon.rotation.set(THREE.MathUtils.lerp(.34,-.18,rise),THREE.MathUtils.lerp(-.46,-.24,rise),THREE.MathUtils.lerp(-.14,.08,rise));dragon.scale.setScalar(.78+rise*.22);
+    dragon.userData.mats.forEach(m=>{m.opacity=.98*fade;});
+    dragon.userData.segments.forEach((seg,i)=>{seg.position.x=.05*i+Math.sin(t*8+i*.85)*.025;seg.rotation.z=Math.sin(t*5+i*.7)*.08;});
+   }else dragon.visible=false;
+  }
+ }
  if(genjiVM){
   const swing=attackAnim>0?Math.sin(Math.PI*THREE.MathUtils.clamp(1-attackAnim,0,1)):0;
   const move=THREE.MathUtils.clamp(localMoveBlend,0,1),idle=Math.sin(t*1.8);
@@ -1554,7 +1621,7 @@ function updateViewModel(dt){
   if(dragonFP){
    // Show the drawn sword during Dragonblade, Deflect, and Swift Strike.
    const genjiSwordPose=shieldTime>0||genjiDashRoll>0||(castK==='genjiFlurry'&&castT>0);
-   dragonFP.visible=ultTime>0||genjiSheatheT>0||genjiSwordPose;
+   dragonFP.visible=ultTime>0||genjiSheatheT>0||(genjiSwordPose&&shieldTime<=0);
    // 궁극기 종료 시 GLB 용검을 허리 쪽 칼집 방향으로 부드럽게 회수한다.
    if(genjiSheatheT>0){
     genjiSheatheT=Math.max(0,genjiSheatheT-dt);
@@ -1562,7 +1629,14 @@ function updateViewModel(dt){
     dragonFP.position.set(THREE.MathUtils.lerp(0,-.19,e),THREE.MathUtils.lerp(-.32,-.58,e),THREE.MathUtils.lerp(-.82,-.48,e));
     dragonFP.rotation.set(THREE.MathUtils.lerp(0,.62,e),THREE.MathUtils.lerp(0,.22,e),THREE.MathUtils.lerp(0,-.48,e));
     if(genjiSheatheT<=0){dragonFP.visible=false;dragonFP.position.set(0,-.32,-.82);dragonFP.rotation.set(0,0,0);}
-   }else if(ultTime>0){dragonFP.position.set(0,-.32,-.82);dragonFP.rotation.set(0,0,0);}
+   }else if(ultTime>0){
+    if(genjiUltDrawT>0){
+     genjiUltDrawT=Math.max(0,genjiUltDrawT-dt);
+     const q=1-genjiUltDrawT/.62,e=q<.62?1-Math.pow(1-q/.62,2.3):1,settle=q<.62?0:1-Math.pow(1-(q-.62)/.38,3),snap=Math.sin(Math.min(1,Math.max(0,(q-.62)/.38))*Math.PI)*.045*(1-settle);
+     dragonFP.position.set(THREE.MathUtils.lerp(-.28,0,e)+snap,THREE.MathUtils.lerp(-.58,-.32,e)+snap*.5,THREE.MathUtils.lerp(-.48,-.82,e));
+     dragonFP.rotation.set(THREE.MathUtils.lerp(.48,0,e),THREE.MathUtils.lerp(.32,0,e),THREE.MathUtils.lerp(-.72,0,e)-snap);
+    }else{dragonFP.position.set(0,-.32,-.82);dragonFP.rotation.set(0,0,0);}
+   }
    // When the replacement FP4 rig is ready, never reveal the legacy procedural arms.
    const hasReplacementFP=!!(window.__genjiFP4&&window.__genjiFP4.ready);
    if(bladeArmG)bladeArmG.visible=!hasReplacementFP&&ultTime<=0;
@@ -4571,7 +4645,7 @@ function chronoFinalSecond(center,damageBots=false){
   if(damageBots)for(const t of targets){if(!t.userData.alive||t.position.distanceTo(center)>7)continue;hitBot(t,125,center,2.8,.65,.9);}
  },duration*1000);
 }
-function ultimate(){if(!running||ult<100||castT>0||dash)return;combatCastFeedback(2.1);heroActionSfx('ult');if(chosen==='raven'){ult=0;ultTime=0;ravenSleepUlt();return;}const novarTarget=chosen==='novar'?novarUltAimPoint():null;sendNetEvent("ult",{target:novarTarget?{x:novarTarget.x,z:novarTarget.z}:undefined,direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});ult=0;ultTime=chosen==='chrono'?3.2:chosen==='novar'?2.2:chosen==='frog'?3.2:chosen==='frost'?1.65:chosen==='genji'?5.5:chosen==='volt'?6:1.15;if(chosen==='genji')genjiSheatheT=0;castT=1;castK='u';shake=1.4;{const c=chosen==='frog'?0x9bdf45:chosen==='frost'?0x6fe0ff:chosen==='genji'?0x58f29a:chosen==='volt'?0x25cfff:0xff762b;[0,150,300].forEach((d,i)=>setTimeout(()=>ring(player.position.clone().setY(.05),c,.5,10-i*2,.7),d))}toast(chosen==='chrono'?'종말의 초침!':chosen==='novar'?'중력 지배!':chosen==='frog'?'늪의 지배자!':chosen==='frost'?'서리 용의 강림!':chosen==='genji'?'용검!':chosen==='volt'?'전류 폭풍!':'대지 분쇄!');
+function ultimate(){if(!running||ult<100||castT>0||dash)return;combatCastFeedback(2.1);heroActionSfx('ult');if(chosen==='raven'){ult=0;ultTime=0;ravenSleepUlt();return;}const novarTarget=chosen==='novar'?novarUltAimPoint():null;sendNetEvent("ult",{target:novarTarget?{x:novarTarget.x,z:novarTarget.z}:undefined,direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});ult=0;ultTime=chosen==='chrono'?3.2:chosen==='novar'?2.2:chosen==='frog'?3.2:chosen==='frost'?1.65:chosen==='genji'?5.5:chosen==='volt'?6:1.15;if(chosen==='genji'){genjiSheatheT=0;genjiUltDrawT=.62;genjiDrawT=.62;genjiDragonSurgeT=.72;ensureGenjiDragonSurge();if(genjiDragonSurge)genjiDragonSurge.visible=true;}castT=1;castK='u';shake=1.4;{const c=chosen==='frog'?0x9bdf45:chosen==='frost'?0x6fe0ff:chosen==='genji'?0x58f29a:chosen==='volt'?0x25cfff:0xff762b;[0,150,300].forEach((d,i)=>setTimeout(()=>ring(player.position.clone().setY(.05),c,.5,10-i*2,.7),d))}toast(chosen==='chrono'?'종말의 초침!':chosen==='novar'?'중력 지배!':chosen==='frog'?'늪의 지배자!':chosen==='frost'?'서리 용의 강림!':chosen==='genji'?'용검!':chosen==='volt'?'전류 폭풍!':'대지 분쇄!');
  if(chosen==='chrono'){window.__chronoSkillPose={start:performance.now(),duration:3.2,kind:'ult'};const dir=forward().setY(0).normalize(),center=player.position.clone().addScaledVector(dir,15);castT=3.2;castK='chronoUlt';iframe=.35;shake=.55;fovP=7;flash('#bdb2ff');chronoVfxCall('ultimate',center,10,5);chronoFinalSecond(center,true);return;}
  if(chosen==='novar'){
   const center=novarTarget?novarTarget.clone():novarUltAimPoint(),radius=9;
