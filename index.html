@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-46</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-47</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1463,23 +1463,23 @@ function genjiDragonbladeAfterimage(){
   mesh.position.set(offset,0,z);mesh.rotation.z=dir*(phase===3?-.42:.28);group.add(mesh);return mat;
  };
  const mats=[
-  makeRibbon(2.25,.58,0x20ff68,.34,-1.24,0),
-  makeRibbon(1.95,.34,0x63ff91,.58,-1.22,dir*.035),
-  makeRibbon(1.55,.12,0xcaffd8,.82,-1.20,dir*.065)
+  makeRibbon(3.75,1.02,0x20ff68,.42,-1.24,0),
+  makeRibbon(3.18,.66,0x63ff91,.68,-1.22,dir*.035),
+  makeRibbon(2.62,.24,0xcaffd8,.92,-1.20,dir*.065)
  ];
  // Three thin trailing streaks extend the cut and fade behind the blade.
  for(let i=0;i<3;i++){
   const mat=new THREE.MeshBasicMaterial({color:i===1?0x9dffb4:0x31e86a,transparent:true,opacity:.62-i*.12,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
-  const line=new THREE.Mesh(new THREE.PlaneGeometry(1.65-i*.28,.025+i*.008),mat);
-  line.position.set((i-1)*.18,-.08-i*.035,-1.18-i*.012);line.rotation.z=dir*(.42+i*.08);group.add(line);mats.push(mat);
+  const line=new THREE.Mesh(new THREE.PlaneGeometry(2.65-i*.34,.038+i*.012),mat);
+  line.position.set((i-1)*.22,-.10-i*.055,-1.18-i*.012);line.rotation.z=dir*(.66+i*.08);group.add(line);mats.push(mat);
  }
  camera.add(group);
  const duration=.34;
  fx.push({mesh:group,life:duration,max:duration,update(f){
   const p=Math.max(0,f.life/duration),fade=p*p;
   group.position.set(0,0,-.12*(1-p));
-  group.rotation.z=dir*(1-p)*.12;
-  group.scale.setScalar(.92+(1-p)*.16);
+  group.rotation.z=dir*(.68+(1-p)*.12);
+  group.scale.setScalar(1.08+(1-p)*.22);
   mats.forEach((m,i)=>m.opacity=fade*(i<3?[.34,.58,.82][i]:.62));
  }});
 }
@@ -1819,13 +1819,17 @@ function updateViewModel(dt){
        ry=base.ry-.28*wind+.12*cut;
        rz=base.rz+.22*wind-.18*cut;
       }else{
-       // Controlled shoulder-led katana sweep: compact wind-up, broad diagonal cut, clean follow-through.
-       x=base.x-side*.18*wind+side*.22*cut-side*.07*follow;
-       y=base.y+.10*wind-.09*cut+.035*follow;
-       z=base.z+.07*wind-.13*cut+.055*follow;
-       rx=base.rx-.18*wind+.34*cut-.10*follow;
-       ry=base.ry+side*.22*wind-side*.28*cut+side*.08*follow;
-       rz=base.rz-side*.42*wind+side*.72*cut-side*.18*follow;
+       // Full-screen alternating Dragonblade cuts: 1st upper-right to lower-left,
+       // 2nd upper-left to lower-right. The hand and katana follow through beyond the edge.
+       const sweep=smooth01(.16,.78,p),exit=smooth01(.72,.94,p);
+       const startX=side*.48,endX=-side*1.34;
+       const startY=.48,endY=-.82;
+       x=base.x+THREE.MathUtils.lerp(startX,endX,sweep);
+       y=base.y+THREE.MathUtils.lerp(startY,endY,sweep);
+       z=base.z-.10*sweep-.10*exit;
+       rx=base.rx-.28+(.72*sweep);
+       ry=base.ry+side*(.34-.72*sweep);
+       rz=base.rz+side*(.34+1.02*sweep+.28*exit);
       }
       x=THREE.MathUtils.lerp(x,base.x,recover);y=THREE.MathUtils.lerp(y,base.y,recover);z=THREE.MathUtils.lerp(z,base.z,recover);
       rx=THREE.MathUtils.lerp(rx,base.rx,recover);ry=THREE.MathUtils.lerp(ry,base.ry,recover);rz=THREE.MathUtils.lerp(rz,base.rz,recover);
