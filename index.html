@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-48</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-49</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -4176,15 +4176,16 @@ function activateVoltField(){if(voltNodes.length<2){toast('전극 2개를 설치
 function detonateVoltNodes(){if(!voltNodes.length){toast('먼저 전극을 설치해!');return}let hits=0;const hitSet=new Set();voltNodes.forEach(n=>{targets.forEach(t=>{if(t.userData.alive&&!hitSet.has(t)&&t.position.distanceTo(n.pos)<5.2){hitSet.add(t);hitBot(t,40,n.pos,1.8,.25,.5);hits++}});spawnBurst(n.pos.clone().setY(.8),0x65e6ff,42,7);ring(n.pos.clone().setY(.12),0x25cfff,.35,7,.5,true);scene.remove(n.group)});clearVoltNodes();if(voltLink){scene.remove(voltLink);voltLink=null}shake=.7;fovP=8;toast('극성 폭발! '+hits+'회 명중');sfx(110,.42,'sawtooth',.2,.5)}
 function updateVoltNetwork(dt){if(chosen!=='volt'||!running)return;updateVoltMagnet(dt);voltNodes=voltNodes.filter(n=>{n.life-=dt;n.group.rotation.y+=dt*1.5;n.group.children[1].rotation.y+=dt*2.8;n.group.children[2].rotation.z+=dt*1.8;if(n.life<=0){scene.remove(n.group);return false}return true});if(voltLink){scene.remove(voltLink);voltLink=null}if(voltFieldActive){voltFieldTime-=dt;if(voltFieldTime<=0){voltFieldActive=false;toast('전류장 해제')}if(voltNodes.length===2){const a=voltNodes[0].pos.clone().setY(.85),b=voltNodes[1].pos.clone().setY(.85),geo=new THREE.BufferGeometry().setFromPoints([a,b]);voltLink=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0x65e6ff,transparent:true,opacity:.9}));scene.add(voltLink);voltFieldTick-=dt;if(voltFieldTick<=0){voltFieldTick=.7;targets.forEach(t=>{if(t.userData.alive&&distanceToSegment(t.position,a,b)<1.35){hitBot(t,7,a,0,.04,.4);addUlt(1);spawnBurst(t.position.clone().setY(1.1),0x65e6ff,7,1.7)}})}}}if(voltUltActive>0){voltUltActive-=dt;voltUltTick-=dt;if(voltUltTick<=0){voltUltTick=.5;const seen=new Set();voltNodes.forEach(n=>{targets.forEach(t=>{if(t.userData.alive&&!seen.has(t)&&t.position.distanceTo(n.pos)<7){seen.add(t);hitBot(t,8,n.pos,1.0,.1,.35)}});ring(n.pos.clone().setY(.12),0x25cfff,.25,5,.25,true)})}if(voltUltActive<=0){voltUltActive=0;toast('과부하 종료')}}}
 function orientGenjiShuriken(g,dir){
- // 표창 면을 진행 방향에 수직으로 세우지 않고, 바닥과 평행한 수평 비행 자세로 유지.
+ // 표창은 수평 비행 자세를 유지하고, 플레이어가 보는 화면 기준 좌우로만 살짝 기울인다.
  const upWorld=new THREE.Vector3(0,1,0);
  const flatDir=dir.clone().setY(0);
  if(flatDir.lengthSq()<.0001)flatDir.set(0,0,-1);else flatDir.normalize();
  const right=new THREE.Vector3().crossVectors(flatDir,upWorld).normalize();
  const basis=new THREE.Matrix4().makeBasis(right,flatDir,upWorld);
  g.quaternion.setFromRotationMatrix(basis);
- // 수평을 유지하면서 살짝만 기울임.
- g.rotateY(.16);
+ // 비행 방향(시선 깊이축)을 중심으로 롤: 위아래가 아닌 화면 좌우 방향의 기울기.
+ const sideRoll=new THREE.Quaternion().setFromAxisAngle(flatDir,-.18);
+ g.quaternion.premultiply(sideRoll);
 }
 function genjiShuriken(){
  camera.updateMatrixWorld(true);
