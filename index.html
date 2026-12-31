@@ -2106,7 +2106,7 @@ B.rx-=.16*airBob;Dg.rx-=.12*airBob;B.py+=.055*airBob;Dg.py+=.04*airBob;
   if(ultPose){rx-=.08*prep;vy-=.035*prep;shake=Math.max(shake,.08*fire);}
  }
  const k=p<1?26:14;
- if(bladeG){if(gj){const flurryBlade=castK==='genjiFlurry'&&castT>0;bladeG.visible=ultTime>0||shieldTime>0||flurryBlade;if(shurikenG)shurikenG.visible=ultTime<=0&&shieldTime<=0&&!flurryBlade;const draw=ease(1-Math.min(1,genjiDrawT/.82));const G={rx:0,ry:Math.sin(t*1.8)*.035,rz:Math.sin(t*1.8)*.018,px:.47,py:-.12,pz:-.76};
+ if(bladeG){if(gj){const flurryBlade=castK==='genjiFlurry'&&castT>0;bladeG.visible=ultTime>0||(shieldTime>0&&!gj)||flurryBlade;if(shurikenG)shurikenG.visible=ultTime<=0&&shieldTime<=0&&!flurryBlade;const draw=ease(1-Math.min(1,genjiDrawT/.82));const G={rx:0,ry:Math.sin(t*1.8)*.035,rz:Math.sin(t*1.8)*.018,px:.47,py:-.12,pz:-.76};
  // GENJI first-person action poses: basic shuriken, dash, deflect, phantom flurry and Dragonblade draw.
  if(p<1&&ultTime<=0){
   const hit=smooth01(.08,.32,p)*(1-smooth01(.58,.92,p));
