@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-49</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-50</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1798,20 +1798,28 @@ function updateViewModel(dt){
        ry=base.ry-.28*wind+.12*cut;
        rz=base.rz+.22*wind-.18*cut;
       }else{
-       // Full-screen alternating Dragonblade cuts: 1st upper-right to lower-left,
-       // 2nd upper-left to lower-right. The hand and katana follow through beyond the edge.
-       const sweep=smooth01(.16,.78,p),exit=smooth01(.72,.94,p);
-       const startX=side*.48,endX=-side*1.34;
-       const startY=.48,endY=-.82;
-       x=base.x+THREE.MathUtils.lerp(startX,endX,sweep);
-       y=base.y+THREE.MathUtils.lerp(startY,endY,sweep);
-       z=base.z-.10*sweep-.10*exit;
-       rx=base.rx-.28+(.72*sweep);
-       ry=base.ry+side*(.34-.72*sweep);
-       rz=base.rz+side*(.34+1.02*sweep+.28*exit);
+       // Deliberate Genji rhythm: raise and settle, brief ready beat, one decisive diagonal cut,
+       // hold the follow-through for a beat, then return to guard before the next opposite cut.
+       const prep=smooth01(0,.24,p);
+       const strike=smooth01(.34,.64,p);
+       const recover=smooth01(.86,1,p);
+       const startX=side*.52,endX=-side*1.28,startY=.46,endY=-.78;
+       const sx=startX*prep,sy=startY*prep;
+       const cutX=THREE.MathUtils.lerp(startX,endX,strike),cutY=THREE.MathUtils.lerp(startY,endY,strike);
+       x=base.x+THREE.MathUtils.lerp(sx,cutX,prep);
+       y=base.y+THREE.MathUtils.lerp(sy,cutY,prep);
+       z=base.z-.10*strike;
+       const cutRot=THREE.MathUtils.lerp(side*.32,-side*.78,strike);
+       rx=base.rx-.16*prep+.72*strike;
+       ry=base.ry+cutRot*.72;
+       rz=base.rz+side*.22*prep+side*1.02*strike;
+       x=THREE.MathUtils.lerp(x,base.x,recover);y=THREE.MathUtils.lerp(y,base.y,recover);z=THREE.MathUtils.lerp(z,base.z,recover);
+       rx=THREE.MathUtils.lerp(rx,base.rx,recover);ry=THREE.MathUtils.lerp(ry,base.ry,recover);rz=THREE.MathUtils.lerp(rz,base.rz,recover);
       }
-      x=THREE.MathUtils.lerp(x,base.x,recover);y=THREE.MathUtils.lerp(y,base.y,recover);z=THREE.MathUtils.lerp(z,base.z,recover);
-      rx=THREE.MathUtils.lerp(rx,base.rx,recover);ry=THREE.MathUtils.lerp(ry,base.ry,recover);rz=THREE.MathUtils.lerp(rz,base.rz,recover);
+      if(phase===3){
+       x=THREE.MathUtils.lerp(x,base.x,recover);y=THREE.MathUtils.lerp(y,base.y,recover);z=THREE.MathUtils.lerp(z,base.z,recover);
+       rx=THREE.MathUtils.lerp(rx,base.rx,recover);ry=THREE.MathUtils.lerp(ry,base.ry,recover);rz=THREE.MathUtils.lerp(rz,base.rz,recover);
+      }
      }else if(genjiDashRoll>0){
       const q=THREE.MathUtils.clamp(genjiDashRoll/.32,0,1),surge=Math.sin(q*Math.PI);x=base.x-.12*surge;y=base.y-.12*surge;z=base.z+.14*surge;rx=base.rx-.32*surge;ry=base.ry+.28*surge;rz=base.rz-.42*surge;
      }else{
@@ -4028,7 +4036,7 @@ function attack(){const ravenFocused=chosen==='raven'&&(window.ravenFocusUntil||
  if(chosen==='novar'){sendNetEvent('attack');attackCd=.55;attackDur=.22;attackAnim=1;castT=.18;castK='novarShot';fireNovarOrb();return}
  if(chosen==='frog'){sendNetEvent('attack');attackCd=.48;attackDur=.34;attackAnim=1;frogTongueWhip();return}
  if(chosen==='volt'){sendNetEvent('attack');attackCd=.22;attackDur=.22;attackAnim=1;combo=combo%2+1;castT=.16;castK='zap';voltAttack();return}
- if(chosen==='genji'){combo=combo%3+1;sendNetEvent('attack',{comboPhase:combo});attackCd=ultTime>0?.4:.42;attackDur=ultTime>0?.38:.38;attackAnim=1;genjiComboPhase=combo;frostComboPhase=0;castT=ultTime>0?.28:.22;castK=ultTime>0?'slash':'throw';if(ultTime>0){lunge=combo===3?6:4.5;hitstop=.045;genjiMelee();genjiDragonbladeAfterimage()}else genjiShuriken();sfx(ultTime>0?220:620,ultTime>0?.16:.09,ultTime>0?'sawtooth':'triangle',.09,ultTime>0?1.8:.55);swingFx();return}combo=now-lastAtk<1100?combo%3+1:1;lastAtk=now;sendNetEvent('attack',{comboPhase:combo});sfx(300,.12,'sawtooth',.06,.4);
+ if(chosen==='genji'){combo=combo%3+1;sendNetEvent('attack',{comboPhase:combo});attackCd=ultTime>0?.48:.42;attackDur=ultTime>0?.48:.38;attackAnim=1;genjiComboPhase=combo;frostComboPhase=0;castT=ultTime>0?.28:.22;castK=ultTime>0?'slash':'throw';if(ultTime>0){lunge=combo===3?6:4.5;hitstop=.045;genjiMelee();genjiDragonbladeAfterimage()}else genjiShuriken();sfx(ultTime>0?220:620,ultTime>0?.12:.09,ultTime>0?'sawtooth':'triangle',.055,ultTime>0?1.8:.55);swingFx();return}combo=now-lastAtk<1100?combo%3+1:1;lastAtk=now;sendNetEvent('attack',{comboPhase:combo});sfx(300,.12,'sawtooth',.06,.4);
  if(fr){frostComboPhase=combo;setFrostPose('attack',combo===3?.52:.34);const fin=frostComboPhase===3;const U=ultTime>0;attackCd=fin?(U?.35:.6):(U?.2:.34);attackDur=fin?(U?.32:.52):(U?.18:.3);attackAnim=1;lunge=fin?9:6;pend={t:fin?.2:.11,f:()=>frostHit(fin)}}
  else{const fin=combo===3,cc=combo;attackCd=fin?.8:.45;attackDur=fin?.78:.5;attackAnim=1;lunge=fin?3:5;pend={t:fin?.4:.2,f:()=>titanHit(cc)}}
  swingFx()}
