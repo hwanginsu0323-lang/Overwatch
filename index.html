@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-15</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-16</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -4617,10 +4617,12 @@ async function loadGenjiDragonbladeFP(viewRoot){
   if(!viewRoot)return;
   const root=new THREE.Group();root.name='GENJI_DRAGONBLADE_FIRST_PERSON';root.add(gltf.scene);
   const bounds=new THREE.Box3().setFromObject(gltf.scene),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-  const targetHeight=.92,scale=targetHeight/Math.max(size.y,.01);
+  // Dragonblade FP rig: align its forward axis with the normal Genji FP4 rig.
+  // Increase the full hand-and-sword assembly by about 25% for a clearer blade silhouette.
+  const targetHeight=1.15,scale=targetHeight/Math.max(size.y,.01);
   gltf.scene.scale.setScalar(scale);
   gltf.scene.position.set(-center.x*scale,-center.y*scale,-center.z*scale);
-  root.position.set(0,-.28,-.82);root.rotation.y=Math.PI;
+  root.position.set(0,-.32,-.82);root.rotation.y=0;
   root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;}});
   root.visible=false;viewRoot.add(root);
   window.__genjiDragonbladeFP=root;
