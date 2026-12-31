@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-11</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-12</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1521,8 +1521,11 @@ function updateViewModel(dt){
   const dragonFP=window.__genjiDragonbladeFP;
   if(dragonFP){
    dragonFP.visible=ultTime>0;
-   if(bladeArmG)bladeArmG.visible=ultTime<=0;
-   if(dagArmG)dagArmG.visible=ultTime<=0;
+   // When the replacement FP4 rig is ready, never reveal the legacy procedural arms.
+   const hasReplacementFP=!!(window.__genjiFP4&&window.__genjiFP4.ready);
+   if(bladeArmG)bladeArmG.visible=!hasReplacementFP&&ultTime<=0;
+   if(dagArmG)dagArmG.visible=!hasReplacementFP&&ultTime<=0;
+   if(hasReplacementFP&&genjiVM.heldShuriken)genjiVM.heldShuriken.forEach(o=>o.visible=false);
    // GLB에 포함된 용검 애니메이션이 실제 프레임마다 진행되도록 갱신
    const swordActions=window.__genjiDragonbladeFPActions;
    if(swordActions){
