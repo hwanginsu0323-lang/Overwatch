@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-06</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-07</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1501,7 +1501,13 @@ function updateViewModel(dt){
   genjiVM.rightThumb.rotation.set(-thumbGrip,0,-.08-(bladeCast?.08:0));
   genjiVM.leftThumb.rotation.set(-.08+Math.sin(t*1.35)*.025+(bladeCast?.12:0),0,.08+move*.04);
   const dragonFP=window.__genjiDragonbladeFP;
-  if(dragonFP){dragonFP.visible=ultTime>0; if(bladeArmG)bladeArmG.visible=ultTime<=0; if(dagArmG)dagArmG.visible=ultTime<=0;}
+  if(dragonFP){
+   dragonFP.visible=ultTime>0;
+   if(bladeArmG)bladeArmG.visible=ultTime<=0;
+   if(dagArmG)dagArmG.visible=ultTime<=0;
+   // GLB에 포함된 용검 애니메이션이 실제 프레임마다 진행되도록 갱신
+   if(window.__genjiDragonbladeFPMixer)window.__genjiDragonbladeFPMixer.update(dt);
+  }
   // 3인칭 본체에도 동일한 용검 GLB를 장착하고 궁극기 동안 검 휘두름을 준다.
   const dragonBody=player&&player.userData?player.userData.genjiDragonblade3P:null;
   if(dragonBody){
