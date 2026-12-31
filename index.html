@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-03</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-04</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1282,7 +1282,7 @@ function makeViewModel(type){
    const ring=new THREE.Mesh(new THREE.TorusGeometry(.034,.005,6,16),green);
    ring.position.z=.03;sh.add(ring);
    sh.userData={baseZ:sh.position.z,baseY:sh.position.y,index:i};
-   star.add(sh);heldShuriken.push(sh);
+   V.add(sh);heldShuriken.push(sh);
   }
   // Slightly curved katana blade, visible fuller, guard and wrapped handle
   const bladeShape=new THREE.Shape();bladeShape.moveTo(-.045,.12);bladeShape.quadraticCurveTo(-.018,.48,.025,.82);bladeShape.quadraticCurveTo(.045,1.02,.105,1.18);bladeShape.quadraticCurveTo(.055,1.12,.005,.94);bladeShape.quadraticCurveTo(-.055,.52,-.09,.12);bladeShape.closePath();
