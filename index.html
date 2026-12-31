@@ -5075,7 +5075,7 @@ async function loadGenjiGLBInto(group){
    window.__chronoGLTFLoaderPromise=import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader());
   }
   const loader=await window.__chronoGLTFLoaderPromise;
-  const gltf=await loader.loadAsync('./genji_hero_draft.glb?v=genji-hero-draft-1');
+  const gltf=await loader.loadAsync('./genji_hero_draft.glb?v=genji-hero-draft-2');
   if(!group)return;
   const model=gltf.scene;
   // Genji Hero Draft full-body exterior model and animation set.
@@ -5131,7 +5131,17 @@ async function loadGenjiGLBInto(group){
   sheathLine.position.copy(sheath.position);sheathLine.z-=h*.04;sheathLine.rotation.z=-.16;detail.add(sheathLine);
   while(group.children.length)group.remove(group.children[0]);
   group.add(model);
-  // 3인칭 용검 GLB도 같은 겐지 본체에 장착하고, 궁극기 중에만 노출한다.
+  // 본체 GLB를 먼저 그룹에 연결한다. 3인칭 용검 파일 로딩이 지연되거나 실패해도
+  // 겐지 외형 자체가 기존 절차형 모델에 머무르지 않도록 본체와 무기 로딩을 분리한다.
+  const fitScale=2.2/Math.max(h,.01);
+  model.scale.setScalar(fitScale);
+  model.position.set(-center.x*fitScale,-bounds.min.y*fitScale,-center.z*fitScale);
+  while(group.children.length)group.remove(group.children[0]);
+  group.add(model);
+  group.userData.genjiGLBReady=true;
+  group.userData.genjiGLBDetailCount=detail.children.length;
+  group.userData.genjiGLBError=null;
+  // 3인칭 용검 GLB는 본체 적용이 끝난 뒤 별도로 장착한다.
   try{
    const swordGltf=await loader.loadAsync('./raika_sword_v3.glb?v=raika-sword-3p-1');
    const swordRoot=new THREE.Group();swordRoot.name='GENJI_DRAGONBLADE_THIRD_PERSON';
@@ -5148,13 +5158,6 @@ async function loadGenjiGLBInto(group){
    swordRoot.visible=false;model.add(swordRoot);
    group.userData.genjiDragonblade3P=swordRoot;
   }catch(swordErr){console.warn('GENJI THIRD-PERSON DRAGONBLADE LOAD ERROR',swordErr);group.userData.genjiDragonblade3PError=String(swordErr&&swordErr.message||swordErr);}
-  // Match the full-body scale in gameplay and the hero showcase; feet rest on Y=0.
-  const fitScale=2.2/Math.max(h,.01);
-  model.scale.setScalar(fitScale);
-  model.position.set(-center.x*fitScale,-bounds.min.y*fitScale,-center.z*fitScale);
-  group.userData.genjiGLBReady=true;
-  group.userData.genjiGLBDetailCount=detail.children.length;
-  group.userData.genjiGLBError=null;
  }catch(err){
   console.error('GENJI GLB LOAD ERROR',err);
   if(group)group.userData.genjiGLBError=String(err&&err.message||err);
