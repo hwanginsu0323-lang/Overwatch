@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-24</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-25</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -4689,10 +4689,9 @@ async function loadGenjiDragonbladeFP(viewRoot){
    for(const m of mats){
     if(!m)continue;
     if(isBladePart){
-     if(m.color){m.metalness=Math.max(m.metalness||0,.78);m.roughness=Math.min(m.roughness??.5,.27);}
-     if(m.emissive){m.emissive.setHex(0x16e879);m.emissiveIntensity=Math.max(m.emissiveIntensity||0,1.35);}
-    }else if(m.emissive&&m.emissive.getHex()!==0x000000){
-     m.emissiveIntensity=Math.max(m.emissiveIntensity||0,.9);
+     // 용검의 칼/가드/손잡이 금속 표면만 금속성으로 조정한다.
+     // 발광 색상과 세기는 GLB 원본값을 유지해 손·팔 및 칼 전체가 형광색이 되는 것을 방지한다.
+     if(m.color){m.metalness=Math.max(m.metalness||0,.78);m.roughness=Math.min(m.roughness??.5,.32);}
     }
    }
   });
