@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-10</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-11</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1539,6 +1539,19 @@ function updateViewModel(dt){
    if(window.__genjiDragonbladeFPMixer)window.__genjiDragonbladeFPMixer.update(dt);
   }
   // 3인칭 본체에도 동일한 용검 GLB를 장착하고 궁극기 동안 검 휘두름을 준다.
+  const bodyActions=player&&player.userData?player.userData.genjiBodyActions:null;
+  if(bodyActions){
+   const bodyMixer=player.userData.genjiBodyMixer;
+   const desired=ultTime>0&&bodyActions.Attack?'Attack':(localMoveBlend>.08&&bodyActions.Walk?'Walk':'Idle');
+   const next=bodyActions[desired];
+   if(next&&player.userData.genjiBodyCurrent!==desired){
+    const prev=bodyActions[player.userData.genjiBodyCurrent];
+    next.reset();next.enabled=true;next.setLoop(THREE.LoopRepeat);next.play();
+    if(prev)next.crossFadeFrom(prev,.16,true);
+    player.userData.genjiBodyCurrent=desired;
+   }
+   if(bodyMixer)bodyMixer.update(dt);
+  }
   const dragonBody=player&&player.userData?player.userData.genjiDragonblade3P:null;
   if(dragonBody){
    const bladeActive=ultTime>0;
@@ -4609,9 +4622,17 @@ async function loadGenjiGLBInto(group){
    window.__chronoGLTFLoaderPromise=import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader());
   }
   const loader=await window.__chronoGLTFLoaderPromise;
-  const gltf=await loader.loadAsync('./genji_hero_draft.glb?v=genji-draft-1');
+  const gltf=await loader.loadAsync('./raika_green.glb?v=raika-green-genji-1');
   if(!group)return;
   const model=gltf.scene;
+  // Raika Green full-body rig and animation set.
+  const bodyMixer=new THREE.AnimationMixer(model),bodyActions={};
+  for(const clip of (gltf.animations||[]))bodyActions[clip.name]=bodyMixer.clipAction(clip);
+  const bodyIdle=bodyActions.Idle||Object.values(bodyActions)[0];
+  if(bodyIdle){bodyIdle.setLoop(THREE.LoopRepeat);bodyIdle.play();}
+  group.userData.genjiBodyMixer=bodyMixer;
+  group.userData.genjiBodyActions=bodyActions;
+  group.userData.genjiBodyCurrent=bodyIdle?bodyIdle.getClip().name:'';
   model.traverse(o=>{if(o.isMesh){
    o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;
    if(o.material){
