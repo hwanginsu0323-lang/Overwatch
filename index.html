@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-25</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-26</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -3976,8 +3976,25 @@ function genjiPhantomFlurry(){
    const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.4,4,8),dark);arm.position.set(side*.31,1.13,-.02);arm.rotation.z=side*.32;g.add(arm);
    const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.4,4,8),dark);leg.position.set(side*.12,.53,0);g.add(leg);
   }
-  const blade=new THREE.Mesh(new THREE.BoxGeometry(.055,.045,1.58),light);blade.position.set(idx===1?.38:-.38,1.22,-.64);blade.rotation.x=-.1;blade.rotation.y=idx===1?-.24:.24;g.add(blade);
-  const guard=new THREE.Mesh(new THREE.BoxGeometry(.28,.06,.1),mask);guard.position.copy(blade.position).z+=.58;g.add(guard);
+  // 환영 분신의 검도 용검과 같은 은색 단조 금속 + 절제된 비취색 문양으로 구성
+  const sword=new THREE.Group();sword.name='GENJI_PHANTOM_DRAGONBLADE';
+  const steel=new THREE.MeshStandardMaterial({color:0xcbd5d8,metalness:.94,roughness:.2});
+  const darkSteel=new THREE.MeshStandardMaterial({color:0x26343a,metalness:.9,roughness:.25});
+  const jadeLine=new THREE.MeshStandardMaterial({color:0x258b62,emissive:0x063d29,emissiveIntensity:.28,metalness:.72,roughness:.24});
+  const blade=new THREE.Mesh(new THREE.BoxGeometry(.075,.032,1.58),steel);
+  blade.position.z=-.16;sword.add(blade);
+  const ridge=new THREE.Mesh(new THREE.BoxGeometry(.012,.009,1.34),darkSteel);
+  ridge.position.set(0,.020,-.16);sword.add(ridge);
+  const jadeInlay=new THREE.Mesh(new THREE.BoxGeometry(.009,.006,1.02),jadeLine);
+  jadeInlay.position.set(.018,.021,-.19);sword.add(jadeInlay);
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.043,.19,4),steel);
+  tip.rotation.x=-Math.PI/2;tip.position.set(0,0,-1.035);sword.add(tip);
+  const guard=new THREE.Mesh(new THREE.BoxGeometry(.3,.055,.12),darkSteel);
+  guard.position.set(0,0,.57);guard.rotation.y=.08;sword.add(guard);
+  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.038,.043,.48,8),darkSteel);
+  grip.rotation.x=Math.PI/2;grip.position.z=.83;sword.add(grip);
+  for(let k=0;k<5;k++){const wrap=new THREE.Mesh(new THREE.TorusGeometry(.041,.006,5,12),jadeLine);wrap.rotation.x=Math.PI/2;wrap.position.z=.66+k*.075;sword.add(wrap);}
+  sword.position.set(idx===1?.38:-.38,1.22,-.64);sword.rotation.x=-.1;sword.rotation.y=idx===1?-.24:.24;g.add(sword);
   g.traverse(o=>{if(o.isMesh)o.material=o.material.clone()});return g;
  };
  const slashArc=(pos,rot,scale=1)=>{
