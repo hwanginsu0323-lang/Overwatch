@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-08</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-09</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1303,6 +1303,7 @@ function makeViewModel(type){
   dagArmG=groupViewArm(V,new THREE.Vector3(-.49,-.53,-.88),leftArmParts);
   weapon=katana;
   window.__genjiVM={rightFingers,leftFingers,rightThumb,leftThumb,heldShuriken};
+  loadGenjiFP4(V);
   loadGenjiDragonbladeFP(V);
   barrier=new THREE.Group();
   const shieldMat=new THREE.MeshBasicMaterial({color:0x58f29a,wireframe:true,transparent:true,opacity:.24});
@@ -1500,6 +1501,23 @@ function updateViewModel(dt){
   const thumbGrip=.1+swing*.38+(bladeCast?.18:0)+(guard?.1:0)+(drawPose?.12:0);
   genjiVM.rightThumb.rotation.set(-thumbGrip,0,-.08-(bladeCast?.08:0));
   genjiVM.leftThumb.rotation.set(-.08+Math.sin(t*1.35)*.025+(bladeCast?.12:0),0,.08+move*.04);
+  const fp4=window.__genjiFP4;
+  if(fp4&&fp4.ready){
+   const desired=attackAnim>0?'FP_Shoot':(guard||castT>0?'FP_Skill':(move>.08?'FP_Walk':'FP_Idle'));
+   const next=fp4.actions[desired]||(desired==='FP_Walk'?fp4.actions.FP_Idle:null)||fp4.actions.FP_Idle;
+   if(next&&fp4.current!==next.getClip().name){
+    const prev=fp4.actions[fp4.current];
+    next.reset();next.enabled=true;next.setLoop(desired==='FP_Shoot'||desired==='FP_Skill'?THREE.LoopOnce:THREE.LoopRepeat);
+    next.clampWhenFinished=desired==='FP_Shoot'||desired==='FP_Skill';
+    next.play();if(prev)next.crossFadeFrom(prev,.12,true);
+    fp4.current=next.getClip().name;
+   }
+   fp4.mixer.update(dt);
+   fp4.root.visible=ultTime<=0;
+   if(bladeArmG)bladeArmG.visible=false;
+   if(dagArmG)dagArmG.visible=false;
+   if(genjiVM.heldShuriken)genjiVM.heldShuriken.forEach(o=>o.visible=false);
+  }
   const dragonFP=window.__genjiDragonbladeFP;
   if(dragonFP){
    dragonFP.visible=ultTime>0;
@@ -4518,6 +4536,33 @@ async function loadChronoGLBInto(group,firstPerson=false){
   console.error('CHRONO GLB LOAD ERROR',err);
   if(group){group.visible=true;group.userData.chronoModelError=String(err&&err.message||err);}
  }
+}
+async function loadGenjiFP4(viewRoot){
+ try{
+  if(!window.__chronoGLTFLoaderPromise)window.__chronoGLTFLoaderPromise=import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader());
+  const loader=await window.__chronoGLTFLoaderPromise;
+  const gltf=await loader.loadAsync('./raika_fp4%20(1).glb?v=genji-fp4-1');
+  if(!viewRoot||chosen!=='genji')return;
+  const root=new THREE.Group();root.name='GENJI_FP4_FIRST_PERSON';root.add(gltf.scene);
+  const bounds=new THREE.Box3().setFromObject(gltf.scene),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  const scale=.98/Math.max(size.y,.01);
+  gltf.scene.scale.setScalar(scale);
+  gltf.scene.position.set(-center.x*scale,-center.y*scale,-center.z*scale);
+  root.position.set(0,-.30,-.82);
+  root.rotation.y=Math.PI;
+  root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;}});
+  viewRoot.add(root);
+  const mixer=new THREE.AnimationMixer(gltf.scene),actions={};
+  for(const clip of (gltf.animations||[])){const action=mixer.clipAction(clip);actions[clip.name]=action;}
+  const idle=actions.FP_Idle||Object.values(actions)[0];
+  if(idle){idle.reset();idle.setLoop(THREE.LoopRepeat);idle.play();}
+  window.__genjiFP4={root,mixer,actions,current:idle?idle.getClip().name:'',ready:true};
+  // Hide the previous procedural Genji arms and their duplicate shuriken.
+  if(bladeArmG)bladeArmG.visible=false;
+  if(dagArmG)dagArmG.visible=false;
+  if(window.__genjiVM?.heldShuriken)window.__genjiVM.heldShuriken.forEach(o=>o.visible=false);
+  console.info('GENJI FP4 READY',Object.keys(actions));
+ }catch(err){console.error('GENJI FP4 LOAD ERROR',err);window.__genjiFP4={ready:false,error:String(err&&err.message||err)};}
 }
 async function loadGenjiDragonbladeFP(viewRoot){
  try{
