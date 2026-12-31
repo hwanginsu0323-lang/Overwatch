@@ -4623,20 +4623,23 @@ async function loadGenjiFP4(viewRoot){
    const radius=Math.max(dims.x,dims.y)*.49;
    const depth=Math.max(dims.z,.012);
    const shape=new THREE.Shape();
-   // Three broad, swept blades with curved shoulders and sharp tips.
-   for(let k=0;k<3;k++){
-    const a=k*Math.PI*2/3;
-    const point=(r,t)=>new THREE.Vector2(Math.cos(a+t)*r,Math.sin(a+t)*r);
-    const p0=point(.018,-.23),p1=point(radius*.98,0),p2=point(.018,.23);
-    if(k===0)shape.moveTo(p0.x,p0.y);else shape.lineTo(p0.x,p0.y);
-    const c1=point(radius*.43,-.17),c2=point(radius*.78,-.10);
-    shape.bezierCurveTo(c1.x,c1.y,c2.x,c2.y,p1.x,p1.y);
-    const c3=point(radius*.78,.10),c4=point(radius*.43,.17);
-    shape.bezierCurveTo(c3.x,c3.y,c4.x,c4.y,p2.x,p2.y);
-    const inner=point(.018,.23);
-    const back=point(.018,-.23);
-    shape.lineTo(inner.x,inner.y);
-    shape.lineTo(back.x,back.y);
+   // One continuous three-blade silhouette, replacing the original mesh in place.
+   const radial=d=>{
+    const t=Math.abs(d);
+    if(t<.22)return radius*(.98-.26*(t/.22));
+    if(t<.52)return radius*(.72-.52*((t-.22)/.30));
+    return radius*(.20-.07*Math.min(1,(t-.52)/.50));
+   };
+   for(let i=0;i<72;i++){
+    const a=i*Math.PI*2/72;
+    let nearest=Math.PI;
+    for(let k=0;k<3;k++){
+     let d=Math.abs(a-k*Math.PI*2/3);
+     d=Math.min(d,Math.PI*2-d);
+     nearest=Math.min(nearest,d);
+    }
+    const rr=radial(nearest),x=Math.cos(a)*rr,y=Math.sin(a)*rr;
+    if(i===0)shape.moveTo(x,y);else shape.lineTo(x,y);
    }
    shape.closePath();
    const replacementGeo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:2,bevelSize:.003,bevelThickness:.003,curveSegments:12});
