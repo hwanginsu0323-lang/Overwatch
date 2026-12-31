@@ -1792,11 +1792,24 @@ function updateViewModel(dt){
       const p=THREE.MathUtils.clamp(1-attackAnim,0,1),phase=genjiComboPhase||combo,side=phase===2?-1:1;
       const wind=1-smooth01(0,.24,p),cut=smooth01(.18,.43,p)*(1-smooth01(.62,.82,p)),follow=smooth01(.58,.76,p)*(1-smooth01(.82,.98,p)),recover=smooth01(.84,1,p);
       if(phase===3){
-       // Finisher: lift the katana above the helmet, pause, then drive a heavy vertical-diagonal cut down.
-       x=base.x-.12*wind+.08*follow;y=base.y+.34*wind-.42*cut+.08*follow;z=base.z+.16*wind-.3*cut;
-       rx=base.rx-.92*wind+1.52*cut-.28*follow;
-       ry=base.ry-.28*wind+.12*cut;
-       rz=base.rz+.22*wind-.18*cut;
+       // Finisher: raise the blade clearly above the right shoulder, hold a short beat,
+       // then make one committed diagonal cut across the view with a controlled follow-through.
+       const lift=smooth01(0,.28,p);
+       const strike=smooth01(.38,.68,p);
+       const follow3=smooth01(.68,.84,p);
+       const settle3=smooth01(.88,1,p);
+       x=base.x+.18*lift-.42*strike+.12*follow3;
+       y=base.y+.38*lift-.62*strike+.10*follow3;
+       z=base.z+.12*lift-.22*strike+.06*follow3;
+       rx=base.rx-.78*lift+1.08*strike-.22*follow3;
+       ry=base.ry-.22*lift+.34*strike-.08*follow3;
+       rz=base.rz+.28*lift-1.02*strike+.24*follow3;
+       x=THREE.MathUtils.lerp(x,base.x,settle3);
+       y=THREE.MathUtils.lerp(y,base.y,settle3);
+       z=THREE.MathUtils.lerp(z,base.z,settle3);
+       rx=THREE.MathUtils.lerp(rx,base.rx,settle3);
+       ry=THREE.MathUtils.lerp(ry,base.ry,settle3);
+       rz=THREE.MathUtils.lerp(rz,base.rz,settle3);
       }else{
        // Deliberate Genji rhythm: raise and settle, brief ready beat, one decisive diagonal cut,
        // hold the follow-through for a beat, then return to guard before the next opposite cut.
@@ -1874,11 +1887,22 @@ function updateViewModel(dt){
     if(attackAnim>0){
      const p=THREE.MathUtils.clamp(1-attackAnim,0,1),phase=genjiComboPhase||combo,side=phase===2?-1:1;
      const wind=1-smooth01(0,.24,p),cut=smooth01(.18,.43,p)*(1-smooth01(.62,.82,p)),follow=smooth01(.58,.78,p)*(1-smooth01(.82,.98,p)),recover=smooth01(.84,1,p);
-     if(phase===3)dragonBody.rotation.set(-.08-.82*wind+1.28*cut-.22*follow,Math.PI-.12*wind,-.58+.12*wind-.08*cut);
-     else dragonBody.rotation.set(-.08-.28*wind+.48*cut-.12*follow,Math.PI+side*(.34*wind-.42*cut+.1*follow),-.58+side*(-.82*wind+1.48*cut-.32*follow));
-     dragonBody.rotation.x=THREE.MathUtils.lerp(dragonBody.rotation.x,-.08,recover);
-     dragonBody.rotation.y=THREE.MathUtils.lerp(dragonBody.rotation.y,Math.PI,recover);
-     dragonBody.rotation.z=THREE.MathUtils.lerp(dragonBody.rotation.z,-.58,recover);
+     if(phase===3){
+      const lift=smooth01(0,.28,p),strike=smooth01(.38,.68,p),follow3=smooth01(.68,.84,p),settle3=smooth01(.88,1,p);
+      const tx=-.08-.72*lift+1.12*strike-.24*follow3;
+      const ty=Math.PI-.18*lift+.28*strike-.08*follow3;
+      const tz=-.58+.24*lift-1.08*strike+.26*follow3;
+      dragonBody.rotation.set(
+       THREE.MathUtils.lerp(tx,-.08,settle3),
+       THREE.MathUtils.lerp(ty,Math.PI,settle3),
+       THREE.MathUtils.lerp(tz,-.58,settle3)
+      );
+     }else{
+      dragonBody.rotation.set(-.08-.28*wind+.48*cut-.12*follow,Math.PI+side*(.34*wind-.42*cut+.1*follow),-.58+side*(-.82*wind+1.48*cut-.32*follow));
+      dragonBody.rotation.x=THREE.MathUtils.lerp(dragonBody.rotation.x,-.08,recover);
+      dragonBody.rotation.y=THREE.MathUtils.lerp(dragonBody.rotation.y,Math.PI,recover);
+      dragonBody.rotation.z=THREE.MathUtils.lerp(dragonBody.rotation.z,-.58,recover);
+     }
     }else dragonBody.rotation.set(-.08,Math.PI,-.58);
    }else dragonBody.rotation.set(-.08,Math.PI,-.58);
   }
