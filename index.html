@@ -1653,8 +1653,8 @@ function ensureGenjiSourceDragonblade(){
  add(new THREE.SphereGeometry(.027,10,8),gripJade,0,.018,.38);
  const step=bladeLen/segments;
  for(let i=2;i<segments-2;i+=2){const t=(i+.5)/segments,z=zStart-t*bladeLen,cx=curve(t),w=width(t),base=lift(t)-w*.46,tip=base-.036,geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([cx,base,z+step*.75,cx,tip,z-step*.25,cx,base,z-step*.95],3));geo.computeVertexNormals();root.add(new THREE.Mesh(geo,edgeLime));}
- root.scale.setScalar(.52);root.rotation.order='YXZ';root.position.set(.46,.015,-.62);root.rotation.set(.08,.24,-.28);root.visible=false;
- root.userData.base={x:.46,y:.015,z:-.62,rx:.08,ry:.24,rz:-.28};viewModel.add(root);genjiSourceBlade=root;return root;
+ root.scale.setScalar(.52);root.rotation.order='YXZ';root.position.set(.62,-.12,-.66);root.rotation.set(.52,.38,.10);root.visible=false;
+ root.userData.base={x:.62,y:-.12,z:-.66,rx:.52,ry:.38,rz:.10};viewModel.add(root);genjiSourceBlade=root;return root;
 }
 
 const VM={},ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,eo=x=>1-Math.pow(1-x,3),ei=x=>x*x*x;
