@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-27</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-28</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1420,6 +1420,27 @@ function trail(a,b,c){
  for(let i=0;i<7;i++){const q=a.clone().lerp(b,i/7);q.y+=.9;part(q,new THREE.Vector3((Math.random()-.5)*.7,.08,(Math.random()-.5)*.7),c,.12,.025)}
 }
 function swirl(dt){if(Math.random()<dt*40){let a=Math.random()*6.28,r=1.5+Math.random()*3.5;part(player.position.clone().add(new THREE.Vector3(Math.cos(a)*r,.2,Math.sin(a)*r)),new THREE.Vector3(-Math.sin(a)*4,2+Math.random()*2,Math.cos(a)*4),0x9fefff,.7,.08)}}
+function genjiSwiftStrikeFx(startPos,endPos,dir){
+ const forwardDir=dir.clone().normalize(),right=new THREE.Vector3().crossVectors(forwardDir,new THREE.Vector3(0,1,0));
+ if(right.lengthSq()<1e-6)right.set(1,0,0);right.normalize();
+ const group=new THREE.Group(),streaks=[];
+ for(let i=-3;i<=3;i++){
+  const len=3.2+(3-Math.abs(i))*.65;
+  const mat=new THREE.MeshBasicMaterial({color:i===0?0xd9f99d:0x86efac,transparent:true,opacity:.82,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(len,.032,.032),mat);
+  const offset=right.clone().multiplyScalar(i*.46);offset.y=-.18+Math.abs(i)*.05;
+  mesh.position.copy(offset);group.add(mesh);streaks.push({mesh,mat,offset});
+ }
+ group.position.copy(startPos).addScaledVector(forwardDir,1.8);
+ group.lookAt(group.position.clone().add(forwardDir));scene.add(group);
+ const duration=.2;
+ fx.push({mesh:group,life:duration,max:duration,update(f,dt){
+  const p=1-Math.max(0,f.life)/duration,fade=Math.max(0,f.life)/duration;
+  group.position.copy(startPos).addScaledVector(forwardDir,1.4+p*5.8);
+  group.lookAt(group.position.clone().add(forwardDir));
+  streaks.forEach((st,i)=>{st.mesh.position.set(st.offset.x*(.9+p*.25),st.offset.y+Math.sin(p*Math.PI*2+i)*.04,p*1.4);st.mat.opacity=fade*.84});
+ }});
+}
 function speedFx(){const v=$('spd');v.style.transition='none';v.style.opacity=.9;setTimeout(()=>{v.style.transition='opacity .45s';v.style.opacity=0},30)}
 function swingFx(){
  if(chosen==='genji'){
@@ -3941,7 +3962,7 @@ function chronoRewindDestination(now){
 }
 function skill1(){if(!running||skillCd[0]>0||dash||castT>0)return;combatCastFeedback(1.15);heroActionSfx('skill1');if(chosen==='chrono'){const now=performance.now(),from=player.position.clone(),to=chronoRewindDestination(now);sendNetEvent('skill1');skillCd[0]=8;castT=1.05;castK='chronoRewind';iframe=.5;window.__chronoSkillPose={start:now,duration:1.05,kind:'rewind'};ring(from.clone().setY(.06),0xf2bd3f,.35,5,.42);spawnBurst(from.clone().add(new THREE.Vector3(0,1,0)),0xffdf75,24,4);player.position.copy(to);chronoVfxCall('haste',()=>player.position.clone(),3);chronoVfxCall('blink',from,player.position.clone());resolveArenaPosition(player.position,from);ring(player.position.clone().setY(.06),0xffdf75,.25,5.5,.45);spawnBurst(player.position.clone().add(new THREE.Vector3(0,1,0)),0xfff0b0,28,4.8);if(player.position.distanceTo(from)<.35)toast('되돌릴 안전한 위치가 없어!');else{flash('#ffe5a0');fovP=7;shake=.3;sfx(180,.25,'sawtooth',.12,.55);toast('시간 역행!');}window.__chronoHistory=[];return;}if(chosen==='raven'){sendNetEvent('skill1');skillCd[0]=9;fireRavenShot(72,68,'ravenBreak');toast('브레이크 샷!');return;}if(chosen==='novar'){sendNetEvent('skill1');skillCd[0]=9;novarGravityInversion();return;}if(chosen==='eclipse'){sendNetEvent('skill1',{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});skillCd[0]=8;riftCut();return;}sendNetEvent("skill1",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});skillCd[0]=chosen==='drake'?9:chosen==='frost'?5.5:chosen==='genji'?8:chosen==='volt'?8.5:7.5;castT=1;castK='dash';const d=forward();
  if(chosen==='drake'){const aim=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).normalize();startDash('drakeLeap',aim,0,.32);dash.phase='rise';dash.aim=aim.clone();dash.rise=.32;dash.sp=0;dash.t=.32;dash.T=.32;dash.elapsed=0;jump=1;jumpH=6.2;jumpRate=1.08;iframe=1.15;shake=.22;fovP=7;castT=1.1;castK='drakeLeap';ring(player.position.clone().setY(.08),0x16cfff,.35,3.4,.38,true);spawnBurst(player.position.clone().add(new THREE.Vector3(0,.65,0)),0x168fff,26,4);toast('용의 강습!');sfx(115,.32,'sawtooth',.18,.75);return}
- if(chosen==='genji'){const from=player.position.clone();startDash('genji',d,19,.32);iframe=.32;genjiDashRoll=.32;speedFx();trail(from,from.clone().addScaledVector(d,7),0x58f29a);ring(from.clone().setY(.9),0x58f29a,.45,3.8,.28,true);toast('질풍참!');shake=.45;sfx(260,.22,'sawtooth',.13,2.4);return}
+ if(chosen==='genji'){const from=player.position.clone();startDash('genji',d,19,.32);iframe=.32;genjiDashRoll=.32;speedFx();trail(from,from.clone().addScaledVector(d,7),0x58f29a);genjiSwiftStrikeFx(from,from.clone().addScaledVector(d,7),d);ring(from.clone().setY(.9),0x58f29a,.45,3.8,.28,true);toast('질풍참!');shake=.45;sfx(260,.22,'sawtooth',.13,2.4);return}
  if(chosen==='frog'){const from=player.position.clone();startDash('frog',forward(),13,.48);iframe=.25;jump=.7;jumpH=1.2;jumpRate=1.5;ring(from.clone().setY(.06),0x9bdf45,.35,6,.4);spawnBurst(from.clone().setY(.5),0xbaff62,22,4);toast('늪지 도약!');return}
  if(chosen==='volt'){startVoltMagneticCollapse();return}
  if(chosen==='frost'){setFrostPose('dash',.42);const from=player.position.clone();startDash('frost',d,9,.22);iframe=.35;speedFx();toast('빙결 돌진!');ring(from.setY(.05),0x6fe0ff,.4,7,.5);shake=.4}
