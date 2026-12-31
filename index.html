@@ -1259,10 +1259,31 @@ function makeViewModel(type){
   const leftFingers=[];for(let f=0;f<4;f++)leftFingers.push(addFinger(leftArmParts,-.49+(f-1.5)*.071,-.70,-1.07,-1,f));
   const leftThumb=makeThumb(leftArmParts,-.365,-.655,-1.065,1);
 
-  // Three-point steel shuriken with a bright central hub
-  const star=shurikenG;
-  for(let i=0;i<3;i++){let arm=box(star,.052,.4,.035,steel,0,.18,0);arm.rotation.z=i*Math.PI*2/3;let tip=new THREE.Mesh(new THREE.ConeGeometry(.052,.19,4),green);tip.position.y=.47;tip.rotation.z=Math.PI;star.add(tip)}
-  sphere(star,.065,green,0,.18,.025);
+  // Three separately held four-point shuriken, fanned across the right palm.
+  const heldShuriken=[];
+  for(let i=0;i<3;i++){
+   const sh=new THREE.Group();
+   sh.position.set((i-1)*.105,-.205+(i===1?.025:0),-.075+(i===1?.012:0));
+   sh.rotation.z=(i-1)*-.12;
+   const shape=new THREE.Shape();
+   const R=.105,r=.028;
+   for(let k=0;k<8;k++){
+    const a=-Math.PI/2+k*Math.PI/4,rr=k%2===0?R:r;
+    const x=Math.cos(a)*rr,y=Math.sin(a)*rr;
+    if(k===0)shape.moveTo(x,y);else shape.lineTo(x,y);
+   }
+   shape.closePath();
+   const face=new THREE.Mesh(new THREE.ShapeGeometry(shape),steel);
+   face.position.z=.012;face.castShadow=true;sh.add(face);
+   const back=new THREE.Mesh(new THREE.ShapeGeometry(shape),dark);
+   back.position.z=-.012;sh.add(back);
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.025,12),green);
+   hub.rotation.x=Math.PI/2;hub.position.z=.028;sh.add(hub);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(.034,.005,6,16),green);
+   ring.position.z=.03;sh.add(ring);
+   sh.userData={baseZ:sh.position.z,baseY:sh.position.y,index:i};
+   star.add(sh);heldShuriken.push(sh);
+  }
   // Slightly curved katana blade, visible fuller, guard and wrapped handle
   const bladeShape=new THREE.Shape();bladeShape.moveTo(-.045,.12);bladeShape.quadraticCurveTo(-.018,.48,.025,.82);bladeShape.quadraticCurveTo(.045,1.02,.105,1.18);bladeShape.quadraticCurveTo(.055,1.12,.005,.94);bladeShape.quadraticCurveTo(-.055,.52,-.09,.12);bladeShape.closePath();
   const bladeGeo=new THREE.ExtrudeGeometry(bladeShape,{depth:.018,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.009,bevelThickness:.008});
@@ -1281,7 +1302,7 @@ function makeViewModel(type){
   bladeArmG=groupViewArm(V,new THREE.Vector3(.47,-.12,-.76),[...rightArmParts,bladeG]);
   dagArmG=groupViewArm(V,new THREE.Vector3(-.49,-.53,-.88),leftArmParts);
   weapon=katana;
-  window.__genjiVM={rightFingers,leftFingers,rightThumb,leftThumb};
+  window.__genjiVM={rightFingers,leftFingers,rightThumb,leftThumb,heldShuriken};
   barrier=new THREE.Group();
   const shieldMat=new THREE.MeshBasicMaterial({color:0x58f29a,wireframe:true,transparent:true,opacity:.24});
   barrier.add(new THREE.Mesh(new THREE.SphereGeometry(.78,18,14),shieldMat));
@@ -1478,6 +1499,11 @@ function updateViewModel(dt){
   const thumbGrip=.1+swing*.38+(bladeCast?.18:0)+(guard?.1:0)+(drawPose?.12:0);
   genjiVM.rightThumb.rotation.set(-thumbGrip,0,-.08-(bladeCast?.08:0));
   genjiVM.leftThumb.rotation.set(-.08+Math.sin(t*1.35)*.025+(bladeCast?.12:0),0,.08+move*.04);
+  if(genjiVM.heldShuriken)genjiVM.heldShuriken.forEach((sh,i)=>{
+   sh.visible=!bladeCast&&!guard&&ultTime<=0;
+   sh.rotation.z=(i-1)*-.12+Math.sin(t*1.5+i*.55)*.025;
+   sh.position.y=sh.userData.baseY+Math.sin(t*2+i*.7)*.006;
+  });
  }
  equip=Math.max(0,equip-dt*2.6);genjiDrawT=Math.max(0,genjiDrawT-dt);genjiDashRoll=Math.max(0,genjiDashRoll-dt);genjiDeflectPulse=Math.max(0,genjiDeflectPulse-dt);castT=Math.max(0,castT-dt*(castK==='titanUlt'||castK==='genjiFlurry'||castK==='eclipseRift'||castK==='eclipseUltSlash'||castK==='eclipseUltSheath'?1:castK==='u'?1.2:3));
  const ravenVM=chosen==='raven'?window.__ravenSleepVM:null,ravenDraw=chosen==='raven'?window.__ravenSleepDraw:null;
