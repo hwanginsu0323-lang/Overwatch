@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-17</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-18</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -4722,6 +4722,10 @@ async function loadGenjiGLBInto(group){
    swordRoot.visible=false;model.add(swordRoot);
    group.userData.genjiDragonblade3P=swordRoot;
   }catch(swordErr){console.warn('GENJI THIRD-PERSON DRAGONBLADE LOAD ERROR',swordErr);group.userData.genjiDragonblade3PError=String(swordErr&&swordErr.message||swordErr);}
+  // Match the full-body scale in gameplay and the hero showcase; feet rest on Y=0.
+  const fitScale=2.2/Math.max(h,.01);
+  model.scale.setScalar(fitScale);
+  model.position.set(-center.x*fitScale,-bounds.min.y*fitScale,-center.z*fitScale);
   group.userData.genjiGLBReady=true;
   group.userData.genjiGLBDetailCount=detail.children.length;
   group.userData.genjiGLBError=null;
@@ -4780,7 +4784,7 @@ function heroPreviewMakeScene(){
  const canvas=$('heroShowcaseCanvas');if(!canvas||!window.THREE)return;
  heroPreviewScene=new THREE.Scene();heroPreviewScene.background=null;heroPreviewLights(heroPreviewScene);
  heroPreviewCamera=new THREE.PerspectiveCamera(34,1,.1,50);heroPreviewCamera.position.set(2.9,2.25,-5.1);heroPreviewCamera.lookAt(0,1.18,0);
- heroPreviewRenderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power'});
+ heroPreviewRenderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true,powerPreference:'low-power'});
  heroPreviewRenderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));heroPreviewRenderer.setClearColor(0x000000,0);
  heroPreviewRenderer.outputColorSpace=THREE.SRGBColorSpace;
  heroPreviewRenderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -4812,6 +4816,15 @@ function heroPreviewLoop(t){
  const dt=heroPreviewLast?Math.min(.05,(t-heroPreviewLast)/1000):0;heroPreviewLast=t;
  if(heroPreviewModel)heroPreviewModel.rotation.y=.12+Math.sin(t*.00045)*.16;
  heroPreviewRenderer.render(heroPreviewScene,heroPreviewCamera);
+ // Capture the real Genji GLB for the roster portrait after it finishes loading.
+ if(heroPreviewModel?.userData?.genjiGLBReady&&!heroPreviewModel.userData.genjiPortraitCaptured){
+  const btn=$('pickGenji');
+  if(btn){
+   let img=btn.querySelector('.heroPortrait');
+   if(!img){img=document.createElement('img');img.className='heroPortrait';img.alt='';btn.prepend(img);}
+   try{img.src=canvas.toDataURL('image/png');heroPreviewModel.userData.genjiPortraitCaptured=true;}catch(e){}
+  }
+ }
 }
 function heroPreviewThumbs(){
  const scratch=document.createElement('canvas');const renderer=new THREE.WebGLRenderer({canvas:scratch,antialias:true,alpha:true,preserveDrawingBuffer:true,powerPreference:'low-power'});
