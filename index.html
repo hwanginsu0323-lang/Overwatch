@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-32</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-33</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1595,9 +1595,23 @@ function ensureGenjiSourceDragonblade(){
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();root.add(new THREE.Mesh(geo,mat));
  };
  band(bladeDark,.18,.72);band(bladeOlive,.68,1.03);band(edgeLime,0,.38);
+ // Layered fuller, polished spine and bright cutting edge make the curved blade read as forged metal.
+ const railPoints=(side,offset)=>{const pts=[];for(let i=0;i<=48;i++){const t=i/48,w=width(t),z=zStart-t*bladeLen;pts.push(new THREE.Vector3(curve(t)+side*w*.48,lift(t)+offset,z-.008));}return pts;};
+ const spine=new THREE.CatmullRomCurve3(railPoints(0,.012));
+ root.add(new THREE.Mesh(new THREE.TubeGeometry(spine,72,.012,7,false),guardSilver));
+ const edgeRail=new THREE.CatmullRomCurve3(railPoints(-1,-.006));
+ root.add(new THREE.Mesh(new THREE.TubeGeometry(edgeRail,72,.009,6,false),edgeLime));
+ const fullerPts=[];for(let i=3;i<=43;i++){const t=i/48;fullerPts.push(new THREE.Vector3(curve(t)+width(t)*.12,lift(t)-.012,zStart-t*bladeLen-.012));}
+ root.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fullerPts),64,.006,5,false),gripJade));
+ const guardCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.28,-.035,.29),new THREE.Vector3(-.18,.015,.34),new THREE.Vector3(0,.045,.36),new THREE.Vector3(.18,.015,.34),new THREE.Vector3(.28,-.035,.29)]);
+ root.add(new THREE.Mesh(new THREE.TubeGeometry(guardCurve,28,.026,8,false),guardSilver));
+ root.add(new THREE.Mesh(new THREE.TubeGeometry(guardCurve,28,.012,6,false),guardGold));
+ for(let i=0;i<5;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.039,.006,6,18),i%2?guardGold:guardSilver);ring.rotation.x=Math.PI/2;ring.position.set(0,.018,0+i*.052);root.add(ring);}
+ add(new THREE.SphereGeometry(.055,12,10),guardGold,0,.018,.34);
+ add(new THREE.SphereGeometry(.027,10,8),gripJade,0,.018,.38);
  const step=bladeLen/segments;
  for(let i=2;i<segments-2;i+=2){const t=(i+.5)/segments,z=zStart-t*bladeLen,cx=curve(t),w=width(t),base=lift(t)-w*.46,tip=base-.036,geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([cx,base,z+step*.75,cx,tip,z-step*.25,cx,base,z-step*.95],3));geo.computeVertexNormals();root.add(new THREE.Mesh(geo,edgeLime));}
- root.scale.setScalar(.46);root.rotation.order='YXZ';root.position.set(.58,.045,-.56);root.rotation.set(.035,.44,.02);root.visible=false;
+ root.scale.setScalar(.52);root.rotation.order='YXZ';root.position.set(.58,.045,-.56);root.rotation.set(.035,.44,.02);root.visible=false;
  root.userData.base={x:.58,y:.045,z:-.56,rx:.035,ry:.44,rz:.02};viewModel.add(root);genjiSourceBlade=root;return root;
 }
 
