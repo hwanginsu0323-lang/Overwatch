@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-36</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-37</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1448,6 +1448,41 @@ function genjiSwiftStrikeFx(startPos,endPos,dir){
   }});
 }
 function speedFx(){const v=$('spd');v.style.transition='none';v.style.opacity=.9;setTimeout(()=>{v.style.transition='opacity .45s';v.style.opacity=0},30)}
+function genjiDragonbladeAfterimage(){
+ if(!camera)return;
+ const group=new THREE.Group();group.name='GENJI_DRAGONBLADE_GREEN_AFTERIMAGE';
+ const phase=genjiComboPhase,dir=phase===2?-1:1;
+ const makeRibbon=(w,h,color,opacity,z,offset)=>{
+  const shape=new THREE.Shape();
+  shape.moveTo(-w*.5,-h*.12);
+  shape.quadraticCurveTo(-w*.12,-h*.68,w*.5,-h*.08);
+  shape.quadraticCurveTo(w*.12,h*.22,-w*.5,-h*.12);
+  shape.closePath();
+  const mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+  const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape,32),mat);
+  mesh.position.set(offset,0,z);mesh.rotation.z=dir*(phase===3?-.42:.28);group.add(mesh);return mat;
+ };
+ const mats=[
+  makeRibbon(2.25,.58,0x20ff68,.34,-1.24,0),
+  makeRibbon(1.95,.34,0x63ff91,.58,-1.22,dir*.035),
+  makeRibbon(1.55,.12,0xcaffd8,.82,-1.20,dir*.065)
+ ];
+ // Three thin trailing streaks extend the cut and fade behind the blade.
+ for(let i=0;i<3;i++){
+  const mat=new THREE.MeshBasicMaterial({color:i===1?0x9dffb4:0x31e86a,transparent:true,opacity:.62-i*.12,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+  const line=new THREE.Mesh(new THREE.PlaneGeometry(1.65-i*.28,.025+i*.008),mat);
+  line.position.set((i-1)*.18,-.08-i*.035,-1.18-i*.012);line.rotation.z=dir*(.42+i*.08);group.add(line);mats.push(mat);
+ }
+ camera.add(group);
+ const duration=.34;
+ fx.push({mesh:group,life:duration,max:duration,update(f){
+  const p=Math.max(0,f.life/duration),fade=p*p;
+  group.position.set(0,0,-.12*(1-p));
+  group.rotation.z=dir*(1-p)*.12;
+  group.scale.setScalar(.92+(1-p)*.16);
+  mats.forEach((m,i)=>m.opacity=fade*(i<3?[.34,.58,.82][i]:.62));
+ }});
+}
 function swingFx(){
  if(chosen==='genji'){
   const col=ultTime>0?0xcaffdc:0x58f29a,phase=genjiComboPhase,dir=phase===2?-1:1;
@@ -1548,26 +1583,26 @@ function ensureGenjiDragonSurge(){
   const t=i/11,z=.12+t*1.62,x=-.12*Math.sin(t*Math.PI*1.6),y=-.18-.58*Math.sin(t*Math.PI*.92);
   spinePts.push(new THREE.Vector3(x,y,z));
   const radius=.19*(1-t)+.065*t,seg=new THREE.Group();seg.position.copy(spinePts[i]);group.add(seg);
-  const core=new THREE.Mesh(new THREE.DodecahedronGeometry(radius,0),i%2?scaleMat:darkMat);core.scale.set(1.08,.88,1.42);seg.add(core);
+  const core=new THREE.Mesh(new THREE.BoxGeometry(radius*1.75,radius*1.18,radius*2.45),i%2?scaleMat:darkMat);core.scale.set(1.08,.88,1.42);seg.add(core);
   const armor=new THREE.Mesh(new THREE.OctahedronGeometry(radius*.86,0),plateMat);armor.scale.set(1.05,.42,1.18);armor.position.y=radius*.58;seg.add(armor);
   const ridge=new THREE.Mesh(new THREE.ConeGeometry(radius*.36,radius*1.45,5,1),hornMat);ridge.position.set(0,radius*1.12,0);ridge.rotation.z=-.12;seg.add(ridge);
   const sideBlade=new THREE.Mesh(new THREE.ConeGeometry(radius*.24,radius*.95,5,1),hornMat);sideBlade.position.set(radius*.82,0,-radius*.08);sideBlade.rotation.z=-Math.PI/2;seg.add(sideBlade);
   segments.push(seg);
  }
  // Angular skull, pronounced brow, muzzle wedge and separate lower jaw.
- add(new THREE.DodecahedronGeometry(.29,0),scaleMat,0,.04,-.2,1.28,.9,1.15);
+ add(new THREE.BoxGeometry(.48,.31,.47),scaleMat,0,.04,-.2,1.28,.9,1.15);
  add(new THREE.BoxGeometry(.34,.105,.32),darkMat,0,.19,-.27,1,.7,1,.08);
  add(new THREE.BoxGeometry(.30,.075,.28),plateMat,0,.245,-.29,1,.55,1,.08);
  add(new THREE.ConeGeometry(.19,.48,5,1),plateMat,0,-.005,-.55,1,.72,1,-Math.PI/2);
- add(new THREE.DodecahedronGeometry(.17,0),darkMat,0,-.19,-.43,1.15,.48,1.5);
+ add(new THREE.BoxGeometry(.28,.095,.38),darkMat,0,-.19,-.43,1.15,.48,1.5);
  add(new THREE.BoxGeometry(.25,.045,.34),hornMat,0,-.255,-.46,1,.7,1,.18);
  for(const side of [-1,1]){
   // Layered cheek armor and sharp jaw fins.
   add(new THREE.OctahedronGeometry(.16,0),plateMat,side*.235,-.035,-.31,1.1,.72,1.25,0,0,side*.2);
   add(new THREE.ConeGeometry(.065,.37,5,1),hornMat,side*.22,.27,-.18,1,1,1,-.28,0,-side*.48);
   add(new THREE.ConeGeometry(.052,.28,5,1),plateMat,side*.28,.12,-.48,1,1,1,-.25,0,side*.52);
-  add(new THREE.SphereGeometry(.045,8,6),glowMat,side*.205,.075,-.405,1.1,.7,.55);
-  add(new THREE.SphereGeometry(.019,6,5),darkMat,side*.205,.075,-.425);
+  add(new THREE.BoxGeometry(.075,.035,.035),glowMat,side*.205,.075,-.405,1.1,.7,.55);
+  add(new THREE.BoxGeometry(.025,.018,.018),darkMat,side*.205,.075,-.425);
   const whisker=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.17,-.12,-.48),new THREE.Vector3(side*.36,-.19,-.62),new THREE.Vector3(side*.58,-.1,-.82)]);
   add(new THREE.TubeGeometry(whisker,12,.008,4,false),hornMat,0,0,0);
   // Branched antlers built from sharp tapered segments.
@@ -1579,8 +1614,7 @@ function ensureGenjiDragonSurge(){
   const z=-.02+i*.16,side=i%2?1:-1;
   add(new THREE.ConeGeometry(.085,.42,5,1),i%2?hornMat:plateMat,side*(.17+i*.018),.18,z,1,1,1,-.92,0,-side*.28);
  }
- // Angular energy collar, intentionally faceted rather than a soft halo.
- const ring=new THREE.Mesh(new THREE.TorusGeometry(.45,.012,4,12),glowMat);ring.position.set(0,-.02,.12);ring.scale.set(1.2,.82,1);group.add(ring);
+ // No circular halo: keep the dragon silhouette sharp and uninterrupted.
  group.userData={mats,segments};group.position.set(.56,-.62,-.94);group.rotation.set(.32,-.42,-.1);group.scale.setScalar(.9);group.visible=false;camera.add(group);genjiDragonSurge=group;return group;
 }
 function ensureGenjiSwiftSlash(){
@@ -3990,7 +4024,7 @@ function attack(){const ravenFocused=chosen==='raven'&&(window.ravenFocusUntil||
  if(chosen==='novar'){sendNetEvent('attack');attackCd=.55;attackDur=.22;attackAnim=1;castT=.18;castK='novarShot';fireNovarOrb();return}
  if(chosen==='frog'){sendNetEvent('attack');attackCd=.48;attackDur=.34;attackAnim=1;frogTongueWhip();return}
  if(chosen==='volt'){sendNetEvent('attack');attackCd=.22;attackDur=.22;attackAnim=1;combo=combo%2+1;castT=.16;castK='zap';voltAttack();return}
- if(chosen==='genji'){combo=combo%3+1;sendNetEvent('attack',{comboPhase:combo});attackCd=ultTime>0?.4:.42;attackDur=ultTime>0?.38:.38;attackAnim=1;genjiComboPhase=combo;frostComboPhase=0;castT=ultTime>0?.28:.22;castK=ultTime>0?'slash':'throw';if(ultTime>0){lunge=combo===3?6:4.5;hitstop=.045;genjiMelee()}else genjiShuriken();sfx(ultTime>0?220:620,ultTime>0?.16:.09,ultTime>0?'sawtooth':'triangle',.09,ultTime>0?1.8:.55);swingFx();return}combo=now-lastAtk<1100?combo%3+1:1;lastAtk=now;sendNetEvent('attack',{comboPhase:combo});sfx(300,.12,'sawtooth',.06,.4);
+ if(chosen==='genji'){combo=combo%3+1;sendNetEvent('attack',{comboPhase:combo});attackCd=ultTime>0?.4:.42;attackDur=ultTime>0?.38:.38;attackAnim=1;genjiComboPhase=combo;frostComboPhase=0;castT=ultTime>0?.28:.22;castK=ultTime>0?'slash':'throw';if(ultTime>0){lunge=combo===3?6:4.5;hitstop=.045;genjiMelee();genjiDragonbladeAfterimage()}else genjiShuriken();sfx(ultTime>0?220:620,ultTime>0?.16:.09,ultTime>0?'sawtooth':'triangle',.09,ultTime>0?1.8:.55);swingFx();return}combo=now-lastAtk<1100?combo%3+1:1;lastAtk=now;sendNetEvent('attack',{comboPhase:combo});sfx(300,.12,'sawtooth',.06,.4);
  if(fr){frostComboPhase=combo;setFrostPose('attack',combo===3?.52:.34);const fin=frostComboPhase===3;const U=ultTime>0;attackCd=fin?(U?.35:.6):(U?.2:.34);attackDur=fin?(U?.32:.52):(U?.18:.3);attackAnim=1;lunge=fin?9:6;pend={t:fin?.2:.11,f:()=>frostHit(fin)}}
  else{const fin=combo===3,cc=combo;attackCd=fin?.8:.45;attackDur=fin?.78:.5;attackAnim=1;lunge=fin?3:5;pend={t:fin?.4:.2,f:()=>titanHit(cc)}}
  swingFx()}
