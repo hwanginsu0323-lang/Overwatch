@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-44</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-45</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -2307,7 +2307,8 @@ if(bladeG)bladeG.rotation.set(.025*Math.sin(p*Math.PI),.018*Math.sin(p*Math.PI*2
  }
  // 방어막 참조 누락 시에도 프레임 업데이트가 중단되지 않도록 안전 처리
  if(barrier){
-  barrier.visible=shieldTime>0;
+  // Genji Deflect uses the katana pose only; suppress the generic spherical barrier VFX.
+  barrier.visible=shieldTime>0&&chosen!=='genji';
   if(barrier.visible){
    const mx=fr?1.5:2;
    barrier.scale.setScalar(Math.min(1,.6+(mx-shieldTime)*5)*(1+Math.sin(t*14)*.02));
