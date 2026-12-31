@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-21</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-22</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1527,7 +1527,7 @@ function updateViewModel(dt){
    fp4.root.visible=ultTime<=0&&!genjiSwordPose;
    if(bladeArmG)bladeArmG.visible=false;
    if(dagArmG)dagArmG.visible=false;
-   if(genjiVM.heldShuriken)genjiVM.heldShuriken.forEach(o=>o.visible=true);
+   if(genjiVM.heldShuriken)genjiVM.heldShuriken.forEach(o=>o.visible=false);
   }
   const dragonFP=window.__genjiDragonbladeFP;
   if(dragonFP){
@@ -1538,7 +1538,7 @@ function updateViewModel(dt){
    const hasReplacementFP=!!(window.__genjiFP4&&window.__genjiFP4.ready);
    if(bladeArmG)bladeArmG.visible=!hasReplacementFP&&ultTime<=0;
    if(dagArmG)dagArmG.visible=!hasReplacementFP&&ultTime<=0;
-   if(hasReplacementFP&&genjiVM.heldShuriken)genjiVM.heldShuriken.forEach(o=>o.visible=true);
+   if(hasReplacementFP&&genjiVM.heldShuriken)genjiVM.heldShuriken.forEach(o=>o.visible=false);
    // GLB에 포함된 용검 애니메이션이 실제 프레임마다 진행되도록 갱신
    const swordActions=window.__genjiDragonbladeFPActions;
    if(swordActions){
@@ -1579,7 +1579,7 @@ function updateViewModel(dt){
    }else dragonBody.rotation.set(-.08,Math.PI,-.58);
   }
   if(genjiVM.heldShuriken)genjiVM.heldShuriken.forEach((sh,i)=>{
-   sh.visible=!bladeCast&&!guard&&ultTime<=0;
+   sh.visible=false;
    sh.rotation.z=(i-1)*-.12+Math.sin(t*1.5+i*.55)*.025;
    sh.position.y=sh.userData.baseY+Math.sin(t*2+i*.7)*.006;
   });
@@ -4607,6 +4607,47 @@ async function loadGenjiFP4(viewRoot){
   root.rotation.y=0; // Align the GLB's authored forward axis with the first-person camera.
   root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;}});
   viewRoot.add(root);
+  // Replace the three legacy four-point shuriken meshes inside the FP4 GLB itself.
+  // The old shuriken were part of the imported asset, so adding a separate overlay
+  // alone left the original design visible underneath.
+  const legacyShurikenNames=new Set(['GenjiFP_023','GenjiFP_025','GenjiFP_027']);
+  const legacyHubNames=new Set(['GenjiFP_024','GenjiFP_026','GenjiFP_028']);
+  gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse(o=>{
+   if(!o.isMesh)return;
+   if(legacyHubNames.has(o.name)){o.visible=false;return;}
+   if(!legacyShurikenNames.has(o.name))return;
+   o.visible=false;
+   const geo=o.geometry;if(!geo)return;
+   geo.computeBoundingBox();
+   const bb=geo.boundingBox;if(!bb)return;
+   const dims=bb.getSize(new THREE.Vector3());
+   const center=bb.getCenter(new THREE.Vector3());
+   const diameter=Math.max(dims.x,dims.y,dims.z,.08);
+   const replacement=new THREE.Group();replacement.name='GENJI_THREE_BLADE_SHURIKEN_REPLACEMENT';
+   replacement.position.copy(center);
+   replacement.scale.setScalar(diameter/.86);
+   const silver=new THREE.MeshStandardMaterial({color:0xe8f0f1,metalness:.96,roughness:.17});
+   const edge=new THREE.MeshStandardMaterial({color:0x82999b,metalness:1,roughness:.12});
+   const jade=new THREE.MeshBasicMaterial({color:0x65ffad});
+   const bladeShape=new THREE.Shape();
+   bladeShape.moveTo(.025,-.025);bladeShape.quadraticCurveTo(.13,-.015,.405,.012);
+   bladeShape.quadraticCurveTo(.235,.068,.025,.026);bladeShape.quadraticCurveTo(.055,0,.025,-.025);
+   const bladeGeo=new THREE.ExtrudeGeometry(bladeShape,{depth:.035,bevelEnabled:true,bevelSegments:2,bevelSize:.008,bevelThickness:.006,curveSegments:10});
+   const inlayShape=new THREE.Shape();inlayShape.moveTo(.09,-.008);inlayShape.quadraticCurveTo(.22,-.003,.335,.014);inlayShape.quadraticCurveTo(.22,.025,.09,.009);inlayShape.closePath();
+   const inlayGeo=new THREE.ShapeGeometry(inlayShape);
+   for(let k=0;k<3;k++){
+    const a=k*Math.PI*2/3;
+    const blade=new THREE.Mesh(bladeGeo,silver);blade.rotation.z=a;blade.castShadow=true;replacement.add(blade);
+    const inlay=new THREE.Mesh(inlayGeo,jade);inlay.position.z=.038;inlay.rotation.z=a;replacement.add(inlay);
+    const tip=new THREE.Mesh(new THREE.ConeGeometry(.018,.065,5),edge);tip.position.set(.375,0,.018);tip.rotation.z=-Math.PI/2+a;replacement.add(tip);
+   }
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.045,20),edge);hub.rotation.x=Math.PI/2;hub.position.z=.022;replacement.add(hub);
+   const core=new THREE.Mesh(new THREE.CircleGeometry(.045,24),jade);core.position.z=.048;replacement.add(core);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(.058,.006,7,24),jade);ring.position.z=.05;replacement.add(ring);
+   replacement.traverse(part=>{if(part.isMesh){part.frustumCulled=false;part.renderOrder=40;}});
+   gltf.scene.add(replacement);
+  });
   const mixer=new THREE.AnimationMixer(gltf.scene),actions={};
   for(const clip of (gltf.animations||[])){const action=mixer.clipAction(clip);actions[clip.name]=action;}
   const idle=actions.FP_Idle||Object.values(actions)[0];
@@ -4615,7 +4656,7 @@ async function loadGenjiFP4(viewRoot){
   // Hide the previous procedural Genji arms and their duplicate shuriken.
   if(bladeArmG)bladeArmG.visible=false;
   if(dagArmG)dagArmG.visible=false;
-  if(window.__genjiVM?.heldShuriken)window.__genjiVM.heldShuriken.forEach(o=>o.visible=true);
+  if(window.__genjiVM?.heldShuriken)window.__genjiVM.heldShuriken.forEach(o=>o.visible=false);
   console.info('GENJI FP4 READY',Object.keys(actions));
  }catch(err){console.error('GENJI FP4 LOAD ERROR',err);window.__genjiFP4={ready:false,error:String(err&&err.message||err)};}
 }
