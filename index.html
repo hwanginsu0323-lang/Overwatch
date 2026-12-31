@@ -5075,10 +5075,10 @@ async function loadGenjiGLBInto(group){
    window.__chronoGLTFLoaderPromise=import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader());
   }
   const loader=await window.__chronoGLTFLoaderPromise;
-  const gltf=await loader.loadAsync('./raika_green.glb?v=raika-green-genji-1');
+  const gltf=await loader.loadAsync('./genji_hero_draft.glb?v=genji-hero-draft-1');
   if(!group)return;
   const model=gltf.scene;
-  // Raika Green full-body rig and animation set.
+  // Genji Hero Draft full-body exterior model and animation set.
   const bodyMixer=new THREE.AnimationMixer(model),bodyActions={};
   for(const clip of (gltf.animations||[]))bodyActions[clip.name]=bodyMixer.clipAction(clip);
   const bodyIdle=bodyActions.Idle||Object.values(bodyActions)[0];
