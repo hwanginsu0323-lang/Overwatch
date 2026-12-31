@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-43</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-44</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1433,12 +1433,12 @@ function genjiSwiftStrikeFx(startPos,endPos,dir){
    const offset=right.clone().multiplyScalar(i*.46);offset.y=-.18+Math.abs(i)*.05;
    mesh.position.copy(offset);group.add(mesh);streaks.push({mesh,mat,baseOffset:offset});
   }
-  group.position.copy(startPos).addScaledVector(forwardDir,2.4);
+  group.position.copy(startPos).addScaledVector(forwardDir,2.4);group.position.y+=.32;
   group.lookAt(group.position.clone().add(forwardDir));scene.add(group);
   const duration=.16;
   fx.push({mesh:group,life:duration,max:duration,update(f,dt){
    const ratio=Math.max(0,f.life/duration),progress=1-ratio;
-   group.position.copy(startPos).addScaledVector(forwardDir,1.8+progress*6.2);
+   group.position.copy(startPos).addScaledVector(forwardDir,1.8+progress*6.2);group.position.y+=.32;
    group.lookAt(group.position.clone().add(forwardDir));
    streaks.forEach((st,idx)=>{
     const wave=Math.sin(progress*Math.PI*2+idx);
@@ -1819,13 +1819,13 @@ function updateViewModel(dt){
        ry=base.ry-.28*wind+.12*cut;
        rz=base.rz+.22*wind-.18*cut;
       }else{
-       // Wide shoulder-led horizontal sweep: pull back, cross the full screen, then follow through.
-       x=base.x-side*.52*wind+side*.58*cut-side*.16*follow;
-       y=base.y+.22*wind-.2*cut+.06*follow;
-       z=base.z+.18*wind-.32*cut+.12*follow;
-       rx=base.rx-.32*wind+.62*cut-.16*follow;
-       ry=base.ry+side*.58*wind-side*.72*cut+side*.18*follow;
-       rz=base.rz-side*.92*wind+side*1.72*cut-side*.38*follow;
+       // Controlled shoulder-led katana sweep: compact wind-up, broad diagonal cut, clean follow-through.
+       x=base.x-side*.18*wind+side*.22*cut-side*.07*follow;
+       y=base.y+.10*wind-.09*cut+.035*follow;
+       z=base.z+.07*wind-.13*cut+.055*follow;
+       rx=base.rx-.18*wind+.34*cut-.10*follow;
+       ry=base.ry+side*.22*wind-side*.28*cut+side*.08*follow;
+       rz=base.rz-side*.42*wind+side*.72*cut-side*.18*follow;
       }
       x=THREE.MathUtils.lerp(x,base.x,recover);y=THREE.MathUtils.lerp(y,base.y,recover);z=THREE.MathUtils.lerp(z,base.z,recover);
       rx=THREE.MathUtils.lerp(rx,base.rx,recover);ry=THREE.MathUtils.lerp(ry,base.ry,recover);rz=THREE.MathUtils.lerp(rz,base.rz,recover);
