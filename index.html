@@ -448,7 +448,7 @@ function syncSensitivityNumber(id){
  v=Math.max(min,Math.min(max,v));range.value=String(v);num.value=String(v);updateSettingsPreview();
 }
 function addUlt(n){if(ultTime>0)return;ult=Math.min(100,ult+n);}
-let ravenScopeRecoil=0,shake=0,jump=0,equip=0,castT=0,castK='',genjiDrawT=0,genjiDashRoll=0,genjiComboPhase=0,genjiDeflectPulse=0,genjiDeflectHitAt=0,bladeG,dagG,hamG,bladeArmG=null,dagArmG=null,barrier,shurikenG,swingDir=1,dash=null,lunge=0,pend=null,iframe=0,hitstop=0,combo=0,frostComboPhase=0,lastAtk=0,ultTick=0,swayX=0,swayY=0,attackDur=.36,waves=[],anim=[],aura=null,ac=null,slideT=0,slowT=0,bolts=[],chain=null,zone=null,fovP=0,jumpH=2.2,jumpRate=2,kills=0,chosen='frost',running=false,scene,camera,renderer,clock,player,weapon,viewModel,targets=[],keys={},yaw=0,pitch=0,hp=200,ult=0,attackCd=0,skillCd=[0,0,0],ultTime=0,shieldTime=0,moveVec={x:0,z:0},lastToast=0,attackAnim=0,fx=[];
+let ravenScopeRecoil=0,shake=0,jump=0,equip=0,castT=0,castK='',genjiDrawT=0,genjiDashRoll=0,genjiComboPhase=0,genjiDeflectPulse=0,genjiDeflectHitAt=0,genjiSheatheT=0,bladeG,dagG,hamG,bladeArmG=null,dagArmG=null,barrier,shurikenG,swingDir=1,dash=null,lunge=0,pend=null,iframe=0,hitstop=0,combo=0,frostComboPhase=0,lastAtk=0,ultTick=0,swayX=0,swayY=0,attackDur=.36,waves=[],anim=[],aura=null,ac=null,slideT=0,slowT=0,bolts=[],chain=null,zone=null,fovP=0,jumpH=2.2,jumpRate=2,kills=0,chosen='frost',running=false,scene,camera,renderer,clock,player,weapon,viewModel,targets=[],keys={},yaw=0,pitch=0,hp=200,ult=0,attackCd=0,skillCd=[0,0,0],ultTime=0,shieldTime=0,moveVec={x:0,z:0},lastToast=0,attackAnim=0,fx=[];
 let net=null,netMode=false,netPlayerId=null,netRoom=null,netTeam=null,netSize=3,remotePlayers=new Map(),netSendAt=0,onlineQueued=false,netDeadUntil=0,netPullLockUntil=0,remoteAttackFx=[],novarLift=null;
 let locomotionVelocity=new THREE.Vector3(),localMoveBlend=0,localMovePhase=0,defenseBlockToastAt=0,frogRegenT=0,frogRegenFxTick=0;
 const netProjectiles=new Map(),netHooks=new Map();
@@ -1524,7 +1524,7 @@ function updateViewModel(dt){
    fp4.mixer.update(dt);
    // Deflect and Swift Strike use the Dragonblade FP rig so the sword stays in hand.
    const genjiSwordPose=shieldTime>0||genjiDashRoll>0||(castK==='genjiFlurry'&&castT>0);
-   fp4.root.visible=ultTime<=0&&!genjiSwordPose;
+   fp4.root.visible=ultTime<=0&&genjiSheatheT<=0&&!genjiSwordPose;
    if(bladeArmG)bladeArmG.visible=false;
    if(dagArmG)dagArmG.visible=false;
    if(genjiVM.heldShuriken)genjiVM.heldShuriken.forEach(o=>o.visible=false);
@@ -1533,7 +1533,15 @@ function updateViewModel(dt){
   if(dragonFP){
    // Show the drawn sword during Dragonblade, Deflect, and Swift Strike.
    const genjiSwordPose=shieldTime>0||genjiDashRoll>0||(castK==='genjiFlurry'&&castT>0);
-   dragonFP.visible=ultTime>0||genjiSwordPose;
+   dragonFP.visible=ultTime>0||genjiSheatheT>0||genjiSwordPose;
+   // 궁극기 종료 시 GLB 용검을 허리 쪽 칼집 방향으로 부드럽게 회수한다.
+   if(genjiSheatheT>0){
+    genjiSheatheT=Math.max(0,genjiSheatheT-dt);
+    const p=1-genjiSheatheT/.58,e=p*p*(3-2*p);
+    dragonFP.position.set(THREE.MathUtils.lerp(0,-.19,e),THREE.MathUtils.lerp(-.32,-.58,e),THREE.MathUtils.lerp(-.82,-.48,e));
+    dragonFP.rotation.set(THREE.MathUtils.lerp(0,.62,e),THREE.MathUtils.lerp(0,.22,e),THREE.MathUtils.lerp(0,-.48,e));
+    if(genjiSheatheT<=0){dragonFP.visible=false;dragonFP.position.set(0,-.32,-.82);dragonFP.rotation.set(0,0,0);}
+   }else if(ultTime>0){dragonFP.position.set(0,-.32,-.82);dragonFP.rotation.set(0,0,0);}
    // When the replacement FP4 rig is ready, never reveal the legacy procedural arms.
    const hasReplacementFP=!!(window.__genjiFP4&&window.__genjiFP4.ready);
    if(bladeArmG)bladeArmG.visible=!hasReplacementFP&&ultTime<=0;
@@ -1571,8 +1579,9 @@ function updateViewModel(dt){
   }
   const dragonBody=player&&player.userData?player.userData.genjiDragonblade3P:null;
   if(dragonBody){
-   const bladeActive=ultTime>0;
+   const bladeActive=ultTime>0||genjiSheatheT>0;
    dragonBody.visible=bladeActive;
+   if(genjiSheatheT>0){const p=1-genjiSheatheT/.58,e=p*p*(3-2*p);dragonBody.rotation.set(-.08+e*.38,Math.PI,-.58-e*.48);}
    if(bladeActive){
     const swingPhase=t*8.5;
     dragonBody.rotation.set(-.08+Math.sin(swingPhase)*.12,Math.PI+Math.sin(swingPhase*.5)*.16,-.58+Math.sin(swingPhase)*.72);
@@ -4541,7 +4550,7 @@ function chronoFinalSecond(center,damageBots=false){
   if(damageBots)for(const t of targets){if(!t.userData.alive||t.position.distanceTo(center)>7)continue;hitBot(t,125,center,2.8,.65,.9);}
  },duration*1000);
 }
-function ultimate(){if(!running||ult<100||castT>0||dash)return;combatCastFeedback(2.1);heroActionSfx('ult');if(chosen==='raven'){ult=0;ultTime=0;ravenSleepUlt();return;}const novarTarget=chosen==='novar'?novarUltAimPoint():null;sendNetEvent("ult",{target:novarTarget?{x:novarTarget.x,z:novarTarget.z}:undefined,direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});ult=0;ultTime=chosen==='chrono'?3.2:chosen==='novar'?2.2:chosen==='frog'?3.2:chosen==='frost'?1.65:chosen==='genji'?5.5:chosen==='volt'?6:1.15;castT=1;castK='u';shake=1.4;{const c=chosen==='frog'?0x9bdf45:chosen==='frost'?0x6fe0ff:chosen==='genji'?0x58f29a:chosen==='volt'?0x25cfff:0xff762b;[0,150,300].forEach((d,i)=>setTimeout(()=>ring(player.position.clone().setY(.05),c,.5,10-i*2,.7),d))}toast(chosen==='chrono'?'종말의 초침!':chosen==='novar'?'중력 지배!':chosen==='frog'?'늪의 지배자!':chosen==='frost'?'서리 용의 강림!':chosen==='genji'?'용검!':chosen==='volt'?'전류 폭풍!':'대지 분쇄!');
+function ultimate(){if(!running||ult<100||castT>0||dash)return;combatCastFeedback(2.1);heroActionSfx('ult');if(chosen==='raven'){ult=0;ultTime=0;ravenSleepUlt();return;}const novarTarget=chosen==='novar'?novarUltAimPoint():null;sendNetEvent("ult",{target:novarTarget?{x:novarTarget.x,z:novarTarget.z}:undefined,direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});ult=0;ultTime=chosen==='chrono'?3.2:chosen==='novar'?2.2:chosen==='frog'?3.2:chosen==='frost'?1.65:chosen==='genji'?5.5:chosen==='volt'?6:1.15;if(chosen==='genji')genjiSheatheT=0;castT=1;castK='u';shake=1.4;{const c=chosen==='frog'?0x9bdf45:chosen==='frost'?0x6fe0ff:chosen==='genji'?0x58f29a:chosen==='volt'?0x25cfff:0xff762b;[0,150,300].forEach((d,i)=>setTimeout(()=>ring(player.position.clone().setY(.05),c,.5,10-i*2,.7),d))}toast(chosen==='chrono'?'종말의 초침!':chosen==='novar'?'중력 지배!':chosen==='frog'?'늪의 지배자!':chosen==='frost'?'서리 용의 강림!':chosen==='genji'?'용검!':chosen==='volt'?'전류 폭풍!':'대지 분쇄!');
  if(chosen==='chrono'){window.__chronoSkillPose={start:performance.now(),duration:3.2,kind:'ult'};const dir=forward().setY(0).normalize(),center=player.position.clone().addScaledVector(dir,15);castT=3.2;castK='chronoUlt';iframe=.35;shake=.55;fovP=7;flash('#bdb2ff');chronoVfxCall('ultimate',center,10,5);chronoFinalSecond(center,true);return;}
  if(chosen==='novar'){
   const center=novarTarget?novarTarget.clone():novarUltAimPoint(),radius=9;
@@ -5025,7 +5034,7 @@ function animateOriginal(){
   for(const r of remotePlayers.values()){if(r.group.parent!==scene)scene.add(r.group);r.group.visible=true;const target=r.targetPosition||r.group.position,priorX=r.group.position.x,priorZ=r.group.position.z,alpha=1-Math.exp(-dt*22);r.group.position.lerp(target,alpha);let turn=((((r.targetYaw??r.data.yaw??0)-r.group.rotation.y)+Math.PI*3)%(Math.PI*2))-Math.PI;r.group.rotation.y+=turn*(1-Math.exp(-dt*12));if(r.liftStartedAt){const lt=(performance.now()-r.liftStartedAt)/(r.liftDuration||1500);if(lt>=1){r.liftStartedAt=0;r.targetLiftY=0;}else r.targetLiftY=lt<.28?4.2*lt/.28:lt<.58?4.2:4.2*(1-(lt-.58)/.42);}r.group.position.y+=( (r.targetLiftY||0)-r.group.position.y)*(1-Math.exp(-dt*14));const visualSpeed=dt>0?Math.hypot(r.group.position.x-priorX,r.group.position.z-priorZ)/dt:0;r.gaitWeight=THREE.MathUtils.lerp(r.gaitWeight||0,visualSpeed>.16?THREE.MathUtils.clamp((r.motionSpeed||visualSpeed)/2.6,0,1):0,1-Math.exp(-dt*8));animateHeroMotion(r.avatar,Math.max(visualSpeed,(r.motionSpeed||0)*.72),dt,r.gaitWeight);}
   for(const t of targets){if(!t.userData.alive&&t.userData.respawnAt&&performance.now()>=t.userData.respawnAt){t.position.copy(t.userData.home);t.userData.hp=100;t.userData.bar.scale.x=1;t.userData.alive=true;t.userData.respawnAt=0;t.visible=true;t.scale.set(1,1,1);}}
    if(netDeadUntil>0){const left=Math.max(0,(netDeadUntil-performance.now())/1000);$('respawnTimer').textContent='부활 중... '+left.toFixed(1);}
-  attackCd=Math.max(0,attackCd-dt);skillCd=skillCd.map(x=>Math.max(0,x-dt));ultTime=Math.max(0,ultTime-dt);shieldTime=Math.max(0,shieldTime-dt);
+  attackCd=Math.max(0,attackCd-dt);skillCd=skillCd.map(x=>Math.max(0,x-dt));const prevUltTime=ultTime;ultTime=Math.max(0,ultTime-dt);if(chosen==='genji'&&prevUltTime>0&&ultTime===0)genjiSheatheT=.58;shieldTime=Math.max(0,shieldTime-dt);
   // 전투 중 시간 경과에 따른 기본 궁극기 충전: 약 143초에 100% (공격 충전과 중첩)
   if(performance.now()>=netDeadUntil)ult=Math.min(100,ult+0.7*dt);
   if(chosen==='frog'&&frogRegenT>0){
