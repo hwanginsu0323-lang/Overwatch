@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-22</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-23</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -4607,46 +4607,49 @@ async function loadGenjiFP4(viewRoot){
   root.rotation.y=0; // Align the GLB's authored forward axis with the first-person camera.
   root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;}});
   viewRoot.add(root);
-  // Replace the three legacy four-point shuriken meshes inside the FP4 GLB itself.
-  // The old shuriken were part of the imported asset, so adding a separate overlay
-  // alone left the original design visible underneath.
+  // Directly replace each held shuriken mesh in the imported FP4 GLB.
+  // Keep the original mesh objects/transforms so the new design stays attached to the hands.
   const legacyShurikenNames=new Set(['GenjiFP_023','GenjiFP_025','GenjiFP_027']);
   const legacyHubNames=new Set(['GenjiFP_024','GenjiFP_026','GenjiFP_028']);
-  gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse(o=>{
    if(!o.isMesh)return;
    if(legacyHubNames.has(o.name)){o.visible=false;return;}
    if(!legacyShurikenNames.has(o.name))return;
-   o.visible=false;
-   const geo=o.geometry;if(!geo)return;
-   geo.computeBoundingBox();
-   const bb=geo.boundingBox;if(!bb)return;
-   const dims=bb.getSize(new THREE.Vector3());
+   const old=o.geometry;if(!old)return;
+   old.computeBoundingBox();
+   const bb=old.boundingBox;
    const center=bb.getCenter(new THREE.Vector3());
-   const diameter=Math.max(dims.x,dims.y,dims.z,.08);
-   const replacement=new THREE.Group();replacement.name='GENJI_THREE_BLADE_SHURIKEN_REPLACEMENT';
-   replacement.position.copy(center);
-   replacement.scale.setScalar(diameter/.86);
-   const silver=new THREE.MeshStandardMaterial({color:0xe8f0f1,metalness:.96,roughness:.17});
-   const edge=new THREE.MeshStandardMaterial({color:0x82999b,metalness:1,roughness:.12});
-   const jade=new THREE.MeshBasicMaterial({color:0x65ffad});
-   const bladeShape=new THREE.Shape();
-   bladeShape.moveTo(.025,-.025);bladeShape.quadraticCurveTo(.13,-.015,.405,.012);
-   bladeShape.quadraticCurveTo(.235,.068,.025,.026);bladeShape.quadraticCurveTo(.055,0,.025,-.025);
-   const bladeGeo=new THREE.ExtrudeGeometry(bladeShape,{depth:.035,bevelEnabled:true,bevelSegments:2,bevelSize:.008,bevelThickness:.006,curveSegments:10});
-   const inlayShape=new THREE.Shape();inlayShape.moveTo(.09,-.008);inlayShape.quadraticCurveTo(.22,-.003,.335,.014);inlayShape.quadraticCurveTo(.22,.025,.09,.009);inlayShape.closePath();
-   const inlayGeo=new THREE.ShapeGeometry(inlayShape);
+   const dims=bb.getSize(new THREE.Vector3());
+   const radius=Math.max(dims.x,dims.y)*.49;
+   const depth=Math.max(dims.z,.012);
+   const shape=new THREE.Shape();
+   // Three broad, swept blades with curved shoulders and sharp tips.
    for(let k=0;k<3;k++){
     const a=k*Math.PI*2/3;
-    const blade=new THREE.Mesh(bladeGeo,silver);blade.rotation.z=a;blade.castShadow=true;replacement.add(blade);
-    const inlay=new THREE.Mesh(inlayGeo,jade);inlay.position.z=.038;inlay.rotation.z=a;replacement.add(inlay);
-    const tip=new THREE.Mesh(new THREE.ConeGeometry(.018,.065,5),edge);tip.position.set(.375,0,.018);tip.rotation.z=-Math.PI/2+a;replacement.add(tip);
+    const point=(r,t)=>new THREE.Vector2(Math.cos(a+t)*r,Math.sin(a+t)*r);
+    const p0=point(.018,-.23),p1=point(radius*.98,0),p2=point(.018,.23);
+    if(k===0)shape.moveTo(p0.x,p0.y);else shape.lineTo(p0.x,p0.y);
+    const c1=point(radius*.43,-.17),c2=point(radius*.78,-.10);
+    shape.bezierCurveTo(c1.x,c1.y,c2.x,c2.y,p1.x,p1.y);
+    const c3=point(radius*.78,.10),c4=point(radius*.43,.17);
+    shape.bezierCurveTo(c3.x,c3.y,c4.x,c4.y,p2.x,p2.y);
+    const inner=point(.018,.23);
+    const back=point(.018,-.23);
+    shape.lineTo(inner.x,inner.y);
+    shape.lineTo(back.x,back.y);
    }
-   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.045,20),edge);hub.rotation.x=Math.PI/2;hub.position.z=.022;replacement.add(hub);
-   const core=new THREE.Mesh(new THREE.CircleGeometry(.045,24),jade);core.position.z=.048;replacement.add(core);
-   const ring=new THREE.Mesh(new THREE.TorusGeometry(.058,.006,7,24),jade);ring.position.z=.05;replacement.add(ring);
-   replacement.traverse(part=>{if(part.isMesh){part.frustumCulled=false;part.renderOrder=40;}});
-   gltf.scene.add(replacement);
+   shape.closePath();
+   const replacementGeo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:2,bevelSize:.003,bevelThickness:.003,curveSegments:12});
+   replacementGeo.translate(center.x,center.y,center.z-depth*.5);
+   o.geometry.dispose();
+   o.geometry=replacementGeo;
+   o.material=new THREE.MeshStandardMaterial({color:0xe7eff2,metalness:.97,roughness:.16,emissive:0x071c13,emissiveIntensity:.18,side:THREE.DoubleSide});
+   o.visible=true;o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;o.renderOrder=40;
+   const jade=new THREE.MeshBasicMaterial({color:0x65ffad,side:THREE.DoubleSide});
+   const core=new THREE.Mesh(new THREE.CircleGeometry(radius*.20,24),jade);
+   core.position.set(center.x,center.y,center.z+depth*.56);core.renderOrder=41;core.frustumCulled=false;o.add(core);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(radius*.25,Math.max(.002,radius*.025),6,24),jade);
+   ring.position.set(center.x,center.y,center.z+depth*.58);ring.renderOrder=42;ring.frustumCulled=false;o.add(ring);
   });
   const mixer=new THREE.AnimationMixer(gltf.scene),actions={};
   for(const clip of (gltf.animations||[])){const action=mixer.clipAction(clip);actions[clip.name]=action;}
