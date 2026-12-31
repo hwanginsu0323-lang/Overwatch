@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-14</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-15</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1259,28 +1259,34 @@ function makeViewModel(type){
   const leftFingers=[];for(let f=0;f<4;f++)leftFingers.push(addFinger(leftArmParts,-.49+(f-1.5)*.071,-.70,-1.07,-1,f));
   const leftThumb=makeThumb(leftArmParts,-.365,-.655,-1.065,1);
 
-  // Three separately held four-point shuriken, fanned across the right palm.
+  // Three matching 3-blade metal shuriken, fanned across the right palm.
   const heldShuriken=[];
   for(let i=0;i<3;i++){
    const sh=new THREE.Group();
    sh.position.set((i-1)*.105,-.205+(i===1?.025:0),-.075+(i===1?.012:0));
    sh.rotation.z=(i-1)*-.12;
-   const shape=new THREE.Shape();
-   const R=.105,r=.028;
-   for(let k=0;k<8;k++){
-    const a=-Math.PI/2+k*Math.PI/4,rr=k%2===0?R:r;
-    const x=Math.cos(a)*rr,y=Math.sin(a)*rr;
-    if(k===0)shape.moveTo(x,y);else shape.lineTo(x,y);
+   const bladeMat=new THREE.MeshStandardMaterial({color:0xdce6e8,metalness:.98,roughness:.19,emissive:0x123c2a,emissiveIntensity:.28});
+   const edgeMat=new THREE.MeshStandardMaterial({color:0x8da3a6,metalness:1,roughness:.12});
+   const glowMat=new THREE.MeshStandardMaterial({color:0x43f28c,metalness:.45,roughness:.2,emissive:0x20e879,emissiveIntensity:1.7});
+   const bladeShape=new THREE.Shape();
+   bladeShape.moveTo(.012,-.018);bladeShape.quadraticCurveTo(.055,-.012,.142,.004);
+   bladeShape.quadraticCurveTo(.082,.025,.012,.018);bladeShape.quadraticCurveTo(.032,0,.012,-.018);bladeShape.closePath();
+   const bladeGeo=new THREE.ExtrudeGeometry(bladeShape,{depth:.018,bevelEnabled:true,bevelSegments:2,bevelSize:.004,bevelThickness:.003,curveSegments:8});
+   const inlayShape=new THREE.Shape();inlayShape.moveTo(.035,-.003);inlayShape.quadraticCurveTo(.075,-.002,.112,.006);inlayShape.quadraticCurveTo(.076,.011,.035,.004);inlayShape.closePath();
+   const inlayGeo=new THREE.ShapeGeometry(inlayShape);
+   for(let k=0;k<3;k++){
+    const a=k*Math.PI*2/3;
+    const blade=new THREE.Mesh(bladeGeo,bladeMat);blade.rotation.z=a;blade.castShadow=true;sh.add(blade);
+    const inlay=new THREE.Mesh(inlayGeo,glowMat);inlay.position.z=.02;inlay.rotation.z=a;sh.add(inlay);
+    const tip=new THREE.Mesh(new THREE.ConeGeometry(.009,.032,5),edgeMat);
+    tip.position.set(.128,0,.009);tip.rotation.z=-Math.PI/2+a;sh.add(tip);
    }
-   shape.closePath();
-   const face=new THREE.Mesh(new THREE.ShapeGeometry(shape),steel);
-   face.position.z=.012;face.castShadow=true;sh.add(face);
-   const back=new THREE.Mesh(new THREE.ShapeGeometry(shape),dark);
-   back.position.z=-.012;sh.add(back);
-   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.025,12),green);
-   hub.rotation.x=Math.PI/2;hub.position.z=.028;sh.add(hub);
-   const ring=new THREE.Mesh(new THREE.TorusGeometry(.034,.005,6,16),green);
-   ring.position.z=.03;sh.add(ring);
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.034,.034,.025,16),edgeMat);
+   hub.rotation.x=Math.PI/2;hub.position.z=.012;sh.add(hub);
+   const core=new THREE.Mesh(new THREE.CircleGeometry(.021,20),glowMat);
+   core.position.z=.027;sh.add(core);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(.027,.004,6,20),glowMat);
+   ring.position.z=.029;sh.add(ring);
    sh.userData={baseZ:sh.position.z,baseY:sh.position.y,index:i};
    V.add(sh);heldShuriken.push(sh);
   }
