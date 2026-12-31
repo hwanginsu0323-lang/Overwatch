@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-16</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-17</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1519,14 +1519,18 @@ function updateViewModel(dt){
     fp4.current=next.getClip().name;
    }
    fp4.mixer.update(dt);
-   fp4.root.visible=ultTime<=0;
+   // Deflect and Swift Strike use the Dragonblade FP rig so the sword stays in hand.
+   const genjiSwordPose=shieldTime>0||genjiDashRoll>0;
+   fp4.root.visible=ultTime<=0&&!genjiSwordPose;
    if(bladeArmG)bladeArmG.visible=false;
    if(dagArmG)dagArmG.visible=false;
    if(genjiVM.heldShuriken)genjiVM.heldShuriken.forEach(o=>o.visible=false);
   }
   const dragonFP=window.__genjiDragonbladeFP;
   if(dragonFP){
-   dragonFP.visible=ultTime>0;
+   // Show the drawn sword during Dragonblade, Deflect, and Swift Strike.
+   const genjiSwordPose=shieldTime>0||genjiDashRoll>0;
+   dragonFP.visible=ultTime>0||genjiSwordPose;
    // When the replacement FP4 rig is ready, never reveal the legacy procedural arms.
    const hasReplacementFP=!!(window.__genjiFP4&&window.__genjiFP4.ready);
    if(bladeArmG)bladeArmG.visible=!hasReplacementFP&&ultTime<=0;
@@ -1535,8 +1539,9 @@ function updateViewModel(dt){
    // GLB에 포함된 용검 애니메이션이 실제 프레임마다 진행되도록 갱신
    const swordActions=window.__genjiDragonbladeFPActions;
    if(swordActions){
-    const slash=attackAnim>0?(combo%2?'FP_Slash2':'FP_Slash1'):null;
-    const desired=slash&&swordActions[slash]?slash:(localMoveBlend>.08&&swordActions.FP_Walk?'FP_Walk':'FP_Idle');
+    const slash=ultTime>0&&attackAnim>0?(combo%2?'FP_Slash2':'FP_Slash1'):null;
+    const swordSkillPose=shieldTime>0||genjiDashRoll>0;
+    const desired=slash&&swordActions[slash]?slash:(swordSkillPose&&swordActions.FP_Skill?'FP_Skill':(localMoveBlend>.08&&swordActions.FP_Walk?'FP_Walk':'FP_Idle'));
     const next=swordActions[desired];
     if(next&&window.__genjiDragonbladeFPCurrent!==desired){
      const prev=swordActions[window.__genjiDragonbladeFPCurrent];
