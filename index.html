@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-47</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-48</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1433,12 +1433,12 @@ function genjiSwiftStrikeFx(startPos,endPos,dir){
    const offset=right.clone().multiplyScalar(i*.46);offset.y=-.18+Math.abs(i)*.05;
    mesh.position.copy(offset);group.add(mesh);streaks.push({mesh,mat,baseOffset:offset});
   }
-  group.position.copy(startPos).addScaledVector(forwardDir,2.4);group.position.y+=.32;
+  group.position.copy(startPos).addScaledVector(forwardDir,2.4);
   group.lookAt(group.position.clone().add(forwardDir));scene.add(group);
   const duration=.16;
   fx.push({mesh:group,life:duration,max:duration,update(f,dt){
    const ratio=Math.max(0,f.life/duration),progress=1-ratio;
-   group.position.copy(startPos).addScaledVector(forwardDir,1.8+progress*6.2);group.position.y+=.32;
+   group.position.copy(startPos).addScaledVector(forwardDir,1.8+progress*6.2);
    group.lookAt(group.position.clone().add(forwardDir));
    streaks.forEach((st,idx)=>{
     const wave=Math.sin(progress*Math.PI*2+idx);
@@ -1452,52 +1452,31 @@ function genjiDragonbladeAfterimage(){
  if(!camera)return;
  const group=new THREE.Group();group.name='GENJI_DRAGONBLADE_GREEN_AFTERIMAGE';
  const phase=genjiComboPhase,dir=phase===2?-1:1;
- const makeRibbon=(w,h,color,opacity,z,offset)=>{
-  const shape=new THREE.Shape();
-  shape.moveTo(-w*.5,-h*.12);
-  shape.quadraticCurveTo(-w*.12,-h*.68,w*.5,-h*.08);
-  shape.quadraticCurveTo(w*.12,h*.22,-w*.5,-h*.12);
-  shape.closePath();
-  const mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
-  const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape,32),mat);
-  mesh.position.set(offset,0,z);mesh.rotation.z=dir*(phase===3?-.42:.28);group.add(mesh);return mat;
- };
- const mats=[
-  makeRibbon(3.75,1.02,0x20ff68,.42,-1.24,0),
-  makeRibbon(3.18,.66,0x63ff91,.68,-1.22,dir*.035),
-  makeRibbon(2.62,.24,0xcaffd8,.92,-1.20,dir*.065)
- ];
- // Three thin trailing streaks extend the cut and fade behind the blade.
- for(let i=0;i<3;i++){
-  const mat=new THREE.MeshBasicMaterial({color:i===1?0x9dffb4:0x31e86a,transparent:true,opacity:.62-i*.12,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
-  const line=new THREE.Mesh(new THREE.PlaneGeometry(2.65-i*.34,.038+i*.012),mat);
-  line.position.set((i-1)*.22,-.10-i*.055,-1.18-i*.012);line.rotation.z=dir*(.66+i*.08);group.add(line);mats.push(mat);
- }
+ const shape=new THREE.Shape();
+ shape.moveTo(-1.45,-.035);
+ shape.quadraticCurveTo(-.15,-.23,1.45,.035);
+ shape.quadraticCurveTo(.15,.10,-1.45,-.035);
+ shape.closePath();
+ const mat=new THREE.MeshBasicMaterial({color:0x65ed8b,transparent:true,opacity:.42,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+ const ribbon=new THREE.Mesh(new THREE.ShapeGeometry(shape,24),mat);
+ ribbon.position.set(0,0,-1.22);ribbon.rotation.z=dir*.48;group.add(ribbon);
  camera.add(group);
- const duration=.34;
+ const duration=.22;
  fx.push({mesh:group,life:duration,max:duration,update(f){
-  const p=Math.max(0,f.life/duration),fade=p*p;
-  group.position.set(0,0,-.12*(1-p));
-  group.rotation.z=dir*(.68+(1-p)*.12);
-  group.scale.setScalar(1.08+(1-p)*.22);
-  mats.forEach((m,i)=>m.opacity=fade*(i<3?[.34,.58,.82][i]:.62));
+  const p=Math.max(0,f.life/duration);
+  group.scale.setScalar(.9+(1-p)*.12);
+  mat.opacity=.42*p;
  }});
 }
 function swingFx(){
  if(chosen==='genji'){
-  const col=ultTime>0?0xcaffdc:0x58f29a,phase=genjiComboPhase,dir=phase===2?-1:1;
-  // 1·2타 방향에 맞춰 화면을 크게 가로지르는 초승달형 칼바람.
-  const arc=new THREE.Mesh(new THREE.TorusGeometry(1.02,.045,10,72,Math.PI*1.28),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.98,emissive:col,emissiveIntensity:2.5,side:THREE.DoubleSide,depthWrite:false}));
-  arc.position.set(phase===2?-.02:.16,-.02,-1.32);arc.rotation.set(.14,dir*-.3,dir*-.82);arc.scale.set(2.02,1.48,1);
-  camera.add(arc);fx.push({mesh:arc,vel:new THREE.Vector3(),life:.32,max:.32,expand:true,grow:1.55});
-  // 안쪽 흰 칼날선을 겹쳐 속도감과 날카로움을 강조.
-  const edge=new THREE.Mesh(new THREE.TorusGeometry(1.02,.014,8,64,Math.PI*1.12),new THREE.MeshBasicMaterial({color:0xf0fff5,transparent:true,opacity:.96,emissive:0xdffff0,emissiveIntensity:1.8,side:THREE.DoubleSide,depthWrite:false}));
-  edge.position.copy(arc.position);edge.position.z-=.025;edge.rotation.copy(arc.rotation);edge.scale.set(1.88,1.37,1);
-  camera.add(edge);fx.push({mesh:edge,vel:new THREE.Vector3(),life:.19,max:.19,expand:true,grow:1.25});
-  const glint=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.085),new THREE.MeshBasicMaterial({color:0xf7fff9,transparent:true,opacity:.98,side:THREE.DoubleSide,depthWrite:false}));
-  glint.position.set(phase===2?-.04:.16,-.02,-1.24);glint.rotation.z=dir*-.82;camera.add(glint);fx.push({mesh:glint,vel:new THREE.Vector3(),life:.17,max:.17,expand:true,grow:1.45});
-  const spark=new THREE.Mesh(new THREE.SphereGeometry(.085,8,6),new THREE.MeshBasicMaterial({color:0xeafff1,transparent:true,opacity:.98}));
-  spark.position.set(phase===2?-.48:.48,-.02,-1.34);camera.add(spark);fx.push({mesh:spark,vel:new THREE.Vector3(dir*.7,.3,-2.1),life:.18,max:.18,expand:true,grow:2.6});return
+  // 용검 휘두름은 얇고 짧은 초록 검기 하나만 표시해 화면을 가리지 않게 한다.
+  const phase=genjiComboPhase,dir=phase===2?-1:1;
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(.82,.022,6,56,Math.PI*1.08),new THREE.MeshBasicMaterial({color:0x7df5a0,transparent:true,opacity:.42,emissive:0x3b9b55,emissiveIntensity:.7,side:THREE.DoubleSide,depthWrite:false}));
+  arc.position.set(phase===2?-.02:.12,-.02,-1.36);
+  arc.rotation.set(.12,dir*-.24,dir*-.72);
+  arc.scale.set(1.45,1.08,1);
+  camera.add(arc);fx.push({mesh:arc,vel:new THREE.Vector3(),life:.19,max:.19,expand:true,grow:1.08});return
  }
  if(chosen!=='frost')return;const fin=combo===3;
  for(let i=0;i<(fin?2:1);i++){const m=new THREE.Mesh(new THREE.RingGeometry(.55,.68,28,1,0,Math.PI*.75),new THREE.MeshBasicMaterial({color:0x9fefff,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));
@@ -4197,12 +4176,15 @@ function activateVoltField(){if(voltNodes.length<2){toast('전극 2개를 설치
 function detonateVoltNodes(){if(!voltNodes.length){toast('먼저 전극을 설치해!');return}let hits=0;const hitSet=new Set();voltNodes.forEach(n=>{targets.forEach(t=>{if(t.userData.alive&&!hitSet.has(t)&&t.position.distanceTo(n.pos)<5.2){hitSet.add(t);hitBot(t,40,n.pos,1.8,.25,.5);hits++}});spawnBurst(n.pos.clone().setY(.8),0x65e6ff,42,7);ring(n.pos.clone().setY(.12),0x25cfff,.35,7,.5,true);scene.remove(n.group)});clearVoltNodes();if(voltLink){scene.remove(voltLink);voltLink=null}shake=.7;fovP=8;toast('극성 폭발! '+hits+'회 명중');sfx(110,.42,'sawtooth',.2,.5)}
 function updateVoltNetwork(dt){if(chosen!=='volt'||!running)return;updateVoltMagnet(dt);voltNodes=voltNodes.filter(n=>{n.life-=dt;n.group.rotation.y+=dt*1.5;n.group.children[1].rotation.y+=dt*2.8;n.group.children[2].rotation.z+=dt*1.8;if(n.life<=0){scene.remove(n.group);return false}return true});if(voltLink){scene.remove(voltLink);voltLink=null}if(voltFieldActive){voltFieldTime-=dt;if(voltFieldTime<=0){voltFieldActive=false;toast('전류장 해제')}if(voltNodes.length===2){const a=voltNodes[0].pos.clone().setY(.85),b=voltNodes[1].pos.clone().setY(.85),geo=new THREE.BufferGeometry().setFromPoints([a,b]);voltLink=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0x65e6ff,transparent:true,opacity:.9}));scene.add(voltLink);voltFieldTick-=dt;if(voltFieldTick<=0){voltFieldTick=.7;targets.forEach(t=>{if(t.userData.alive&&distanceToSegment(t.position,a,b)<1.35){hitBot(t,7,a,0,.04,.4);addUlt(1);spawnBurst(t.position.clone().setY(1.1),0x65e6ff,7,1.7)}})}}}if(voltUltActive>0){voltUltActive-=dt;voltUltTick-=dt;if(voltUltTick<=0){voltUltTick=.5;const seen=new Set();voltNodes.forEach(n=>{targets.forEach(t=>{if(t.userData.alive&&!seen.has(t)&&t.position.distanceTo(n.pos)<7){seen.add(t);hitBot(t,8,n.pos,1.0,.1,.35)}});ring(n.pos.clone().setY(.12),0x25cfff,.25,5,.25,true)})}if(voltUltActive<=0){voltUltActive=0;toast('과부하 종료')}}}
 function orientGenjiShuriken(g,dir){
- const upWorld=new THREE.Vector3(0,1,0),right=new THREE.Vector3().crossVectors(dir,upWorld);
- if(right.lengthSq()<.0001)right.set(1,0,0);else right.normalize();
- const up=new THREE.Vector3().crossVectors(right,dir).normalize();
- const basis=new THREE.Matrix4().makeBasis(right,up,dir.clone().normalize());
+ // 표창 면을 진행 방향에 수직으로 세우지 않고, 바닥과 평행한 수평 비행 자세로 유지.
+ const upWorld=new THREE.Vector3(0,1,0);
+ const flatDir=dir.clone().setY(0);
+ if(flatDir.lengthSq()<.0001)flatDir.set(0,0,-1);else flatDir.normalize();
+ const right=new THREE.Vector3().crossVectors(flatDir,upWorld).normalize();
+ const basis=new THREE.Matrix4().makeBasis(right,flatDir,upWorld);
  g.quaternion.setFromRotationMatrix(basis);
- g.rotateZ(.16);
+ // 수평을 유지하면서 살짝만 기울임.
+ g.rotateY(.16);
 }
 function genjiShuriken(){
  camera.updateMatrixWorld(true);
