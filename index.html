@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-01</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-02</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1723,7 +1723,37 @@ B.rx-=.16*airBob;Dg.rx-=.12*airBob;B.py+=.055*airBob;Dg.py+=.04*airBob;
   if(ultPose){rx-=.08*prep;vy-=.035*prep;shake=Math.max(shake,.08*fire);}
  }
  const k=p<1?26:14;
- if(bladeG){if(gj){const flurryBlade=castK==='genjiFlurry'&&castT>0;bladeG.visible=ultTime>0||shieldTime>0||flurryBlade;if(shurikenG)shurikenG.visible=ultTime<=0&&shieldTime<=0&&!flurryBlade;const draw=ease(1-Math.min(1,genjiDrawT/.82));const G={rx:0,ry:Math.sin(t*1.8)*.035,rz:Math.sin(t*1.8)*.018,px:.47,py:-.12,pz:-.76};if(castK==='genjiFlurry'&&castT>0){
+ if(bladeG){if(gj){const flurryBlade=castK==='genjiFlurry'&&castT>0;bladeG.visible=ultTime>0||shieldTime>0||flurryBlade;if(shurikenG)shurikenG.visible=ultTime<=0&&shieldTime<=0&&!flurryBlade;const draw=ease(1-Math.min(1,genjiDrawT/.82));const G={rx:0,ry:Math.sin(t*1.8)*.035,rz:Math.sin(t*1.8)*.018,px:.47,py:-.12,pz:-.76};
+ // GENJI first-person action poses: basic shuriken, dash, deflect, phantom flurry and Dragonblade draw.
+ if(p<1&&ultTime<=0){
+  const hit=smooth01(.08,.32,p)*(1-smooth01(.58,.92,p));
+  const recover=smooth01(.62,1,p);
+  // Shuriken throw: right hand snaps forward, wrist flicks, left hand steadies the next set.
+  G.rx+=-.12*hit+.22*recover;G.ry+=-.16*hit;G.rz+=.34*hit-.12*recover;
+  G.px+=-.22*hit+.08*recover;G.py+=.035*hit;G.pz-=.24*hit;
+  Dg.rx+=-.08*hit;Dg.rz+=.12*hit;Dg.pz+=.035*hit;
+  rx-=.025*hit;vz-=.035*hit;
+ }
+ if(genjiDashRoll>0){
+  const q=1-genjiDashRoll/.32,prep=1-smooth01(0,.22,q),thrust=smooth01(.16,.42,q)*(1-smooth01(.72,1,q)),recover=smooth01(.72,1,q);
+  G.rx+=-.5*prep+.78*thrust-.18*recover;G.ry+=-.22*prep+.12*thrust;
+  G.rz+=-.72*prep+.38*thrust;G.px+=.18*prep-.34*thrust+.1*recover;G.py+=.12*prep-.04*thrust;G.pz+=.12*prep-.48*thrust+.16*recover;
+  Dg.rx+=-.36*prep+.22*thrust;Dg.ry+=.18*prep;Dg.rz+=.48*prep-.2*thrust;Dg.px-=.14*prep;Dg.pz-=.16*prep;
+  rx-=.08*thrust;ry+=.045*thrust;vz-=.11*thrust;
+ }
+ if(castK==='genjiFlurry'&&castT>0){
+  const q=1-THREE.MathUtils.clamp(castT/1.08,0,1),prep=1-smooth01(0,.22,q),burst=smooth01(.18,.38,q)*(1-smooth01(.78,.98,q)),recover=smooth01(.78,1,q);
+  G.rx+=-.68*prep+.92*burst-.2*recover;G.ry+=-.32*prep+.28*burst;G.rz+=-1.0*prep+2.1*burst-.35*recover;
+  G.px+=.22*prep-.62*burst+.18*recover;G.py+=.18*prep-.08*burst;G.pz+=.18*prep-.52*burst+.2*recover;
+  Dg.rx+=-.38*prep+.42*burst;Dg.ry+=.2*prep-.3*burst;Dg.rz+=.55*prep-1.0*burst;Dg.px-=.18*prep;Dg.pz-=.22*burst;
+  rx-=.06*burst;ry+=.09*burst;vz-=.12*burst;
+ }
+ if(castK==='u'&&genjiDrawT>0){
+  const draw=smooth01(.05,.82,1-genjiDrawT/.82);
+  G.rx+=-.72*draw;G.ry+=-.18*draw;G.rz+=1.05*draw;G.px+=-.12*draw;G.py+=.32*draw;G.pz+=-.18*draw;
+  Dg.rx+=-.28*draw;Dg.rz+=.38*draw;Dg.py+=.12*draw;rx-=.045*draw;
+ }
+ if(castK==='genjiFlurry'&&castT>0){
  const q=1-THREE.MathUtils.clamp(castT/1.08,0,1);
  const wind=1-smooth01(.08,.32,q),lift=smooth01(.26,.43,q)*(1-smooth01(.53,.61,q)),cut=smooth01(.56,.68,q)*(1-smooth01(.84,.99,q)),follow=smooth01(.82,.98,q);
  // 마지막 베기: 먼저 검을 머리 위까지 확실히 치켜들어 짧게 멈춘 뒤, 전신을 실어 대각선 아래로 내리친다.
