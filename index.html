@@ -1863,7 +1863,7 @@ function updateViewModel(dt){
   if(bodyActions){
    const bodyMixer=player.userData.genjiBodyMixer;
    const bodyAttack=ultTime>0&&attackAnim>0&&bodyActions.Attack;
-   const desired=bodyAttack?'Attack':(ultTime>0&&bodyActions.Idle?'Idle':(localMoveBlend>.08&&bodyActions.Walk?'Walk':'Idle'));
+   const desired=bodyAttack?'Attack':(ultTime>0&&(bodyActions.Idle||bodyActions.idle)?(bodyActions.Idle?'Idle':'idle'):(localMoveBlend>.08&&bodyActions.Walk?'Walk':(bodyActions.Idle?'Idle':'idle')));
    const next=bodyActions[desired];
    if(bodyAttack&&player.userData.genjiBodyAttackCombo!==genjiComboPhase){
     const prev=bodyActions[player.userData.genjiBodyCurrent];
@@ -1877,6 +1877,33 @@ function updateViewModel(dt){
     player.userData.genjiBodyCurrent=desired;
    }
    if(bodyMixer)bodyMixer.update(dt);
+   // Full-body Dragonblade choreography layered over the GLB's idle/walk pose:
+   // shoulder and elbow lead the blade, torso/hips counter-rotate, and legs brace.
+   const rig=player.userData.genjiRig||[];
+   const phase=genjiComboPhase||combo;
+   const p=attackAnim>0?THREE.MathUtils.clamp(1-attackAnim,0,1):0;
+   const ease=(a,b,v)=>{const q=THREE.MathUtils.clamp((v-a)/(b-a),0,1);return q*q*(3-2*q);};
+   const active=ultTime>0&&attackAnim>0;
+   const prep=active?1-ease(0,.25,p):0;
+   const strike=active?ease(.30,.62,p)*(1-ease(.68,.86,p)):0;
+   const follow=active?ease(.58,.78,p)*(1-ease(.84,.98,p)):0;
+   const settle=active?ease(.86,1,p):0;
+   const side=phase===2?-1:1;
+   for(const item of rig){
+    const b=item.bone,rest=item.rest;
+    let rx=0,ry=0,rz=0;
+    if(active){
+     if(item.role==='torso'){ry=side*(.18*prep-.34*strike+.13*follow)*(1-settle);rz=side*(.08*prep+.16*strike-.06*follow)*(1-settle);rx=-.07*strike*(1-settle);}
+     else if(item.role==='hips'){ry=side*(.12*prep-.20*strike+.08*follow)*(1-settle);rz=-side*.06*strike*(1-settle);}
+     else if(item.role==='rightArm'){rx=-.34*prep+1.02*strike-.28*follow;ry=side*(.12*prep-.18*strike);rz=-.62*prep+1.18*strike-.34*follow;}
+     else if(item.role==='leftArm'){rx=.12*prep-.24*strike+.18*follow;ry=-side*(.08*prep+.12*strike);rz=.28*prep-.42*strike+.22*follow;}
+     else if(item.role==='leftLeg'){rx=-.10*prep+.22*strike-.12*follow;rz=side*(.08*prep-.13*strike);}
+     else if(item.role==='rightLeg'){rx=.08*prep-.16*strike+.09*follow;rz=-side*(.06*prep-.10*strike);}
+     else if(item.role==='head'){ry=-side*.10*strike;rz=-side*.04*strike;}
+    }
+    const offset=new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'XYZ'));
+    b.quaternion.copy(rest).multiply(offset);
+   }
   }
   const dragonBody=player&&player.userData?player.userData.genjiDragonblade3P:null;
   if(dragonBody){
@@ -5105,7 +5132,24 @@ async function loadGenjiGLBInto(group){
   // Genji Hero Draft full-body exterior model and animation set.
   const bodyMixer=new THREE.AnimationMixer(model),bodyActions={};
   for(const clip of (gltf.animations||[]))bodyActions[clip.name]=bodyMixer.clipAction(clip);
-  const bodyIdle=bodyActions.Idle||Object.values(bodyActions)[0];
+  // Capture the actual GLB rig bones so Dragonblade attacks move the whole body,
+  // not just the separately attached sword. Rest poses are preserved per bone.
+  const genjiRig=[];
+  model.traverse(o=>{
+   if(!o.isBone)return;
+   const n=(o.name||'').toLowerCase().replace(/[\\s._-]/g,'');
+   let role='';
+   if(/spine|chest|torso|upperbody/.test(n))role='torso';
+   else if(/neck|head/.test(n))role='head';
+   else if(/left.*(shoulder|upperarm|arm|elbow|forearm)|^(l|mixamorig: left)upperarm/.test(n))role='leftArm';
+   else if(/right.*(shoulder|upperarm|arm|elbow|forearm)|^(r|mixamorig:right)upperarm/.test(n))role='rightArm';
+   else if(/left.*(thigh|upleg|hip|leg|knee|calf)/.test(n))role='leftLeg';
+   else if(/right.*(thigh|upleg|hip|leg|knee|calf)/.test(n))role='rightLeg';
+   else if(/pelvis|hips|root/.test(n))role='hips';
+   if(role)genjiRig.push({bone:o,role,rest:o.quaternion.clone()});
+  });
+  group.userData.genjiRig=genjiRig;
+  const bodyIdle=bodyActions.Idle||bodyActions.idle||Object.values(bodyActions)[0];
   if(bodyIdle){bodyIdle.setLoop(THREE.LoopRepeat);bodyIdle.play();}
   group.userData.genjiBodyMixer=bodyMixer;
   group.userData.genjiBodyActions=bodyActions;
