@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-37</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-38</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -4235,7 +4235,7 @@ function chronoRewindDestination(now){
 }
 function skill1(){if(!running||skillCd[0]>0||dash||castT>0)return;combatCastFeedback(1.15);heroActionSfx('skill1');if(chosen==='chrono'){const now=performance.now(),from=player.position.clone(),to=chronoRewindDestination(now);sendNetEvent('skill1');skillCd[0]=8;castT=1.05;castK='chronoRewind';iframe=.5;window.__chronoSkillPose={start:now,duration:1.05,kind:'rewind'};ring(from.clone().setY(.06),0xf2bd3f,.35,5,.42);spawnBurst(from.clone().add(new THREE.Vector3(0,1,0)),0xffdf75,24,4);player.position.copy(to);chronoVfxCall('haste',()=>player.position.clone(),3);chronoVfxCall('blink',from,player.position.clone());resolveArenaPosition(player.position,from);ring(player.position.clone().setY(.06),0xffdf75,.25,5.5,.45);spawnBurst(player.position.clone().add(new THREE.Vector3(0,1,0)),0xfff0b0,28,4.8);if(player.position.distanceTo(from)<.35)toast('되돌릴 안전한 위치가 없어!');else{flash('#ffe5a0');fovP=7;shake=.3;sfx(180,.25,'sawtooth',.12,.55);toast('시간 역행!');}window.__chronoHistory=[];return;}if(chosen==='raven'){sendNetEvent('skill1');skillCd[0]=9;fireRavenShot(72,68,'ravenBreak');toast('브레이크 샷!');return;}if(chosen==='novar'){sendNetEvent('skill1');skillCd[0]=9;novarGravityInversion();return;}if(chosen==='eclipse'){sendNetEvent('skill1',{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});skillCd[0]=8;riftCut();return;}sendNetEvent("skill1",{direction:{x:-Math.sin(yaw),z:-Math.cos(yaw)}});skillCd[0]=chosen==='drake'?9:chosen==='frost'?5.5:chosen==='genji'?8:chosen==='volt'?8.5:7.5;castT=1;castK='dash';const d=forward();
  if(chosen==='drake'){const aim=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).normalize();startDash('drakeLeap',aim,0,.32);dash.phase='rise';dash.aim=aim.clone();dash.rise=.32;dash.sp=0;dash.t=.32;dash.T=.32;dash.elapsed=0;jump=1;jumpH=6.2;jumpRate=1.08;iframe=1.15;shake=.22;fovP=7;castT=1.1;castK='drakeLeap';ring(player.position.clone().setY(.08),0x16cfff,.35,3.4,.38,true);spawnBurst(player.position.clone().add(new THREE.Vector3(0,.65,0)),0x168fff,26,4);toast('용의 강습!');sfx(115,.32,'sawtooth',.18,.75);return}
- if(chosen==='genji'){const from=player.position.clone();startDash('genji',d,19,.32);iframe=.32;genjiDashRoll=.32;genjiSwiftSlashT=.28;const swiftSlash=ensureGenjiSwiftSlash();if(swiftSlash){swiftSlash.visible=true;swiftSlash.scale.set(.72,.72,1);swiftSlash.rotation.z=-.22;}speedFx();trail(from,from.clone().addScaledVector(d,7),0x58f29a);genjiSwiftStrikeFx(from,from.clone().addScaledVector(d,7),d);ring(from.clone().setY(.9),0x58f29a,.45,3.8,.28,true);toast('질풍참!');shake=.45;sfx(260,.22,'sawtooth',.13,2.4);return}
+ if(chosen==='genji'){const from=player.position.clone();startDash('genji',d,19,.32);iframe=.32;genjiDashRoll=.32;genjiSwiftSlashT=.28;const swiftSlash=ensureGenjiSwiftSlash();if(swiftSlash){swiftSlash.visible=true;swiftSlash.scale.set(.72,.72,1);swiftSlash.rotation.z=-.22;}speedFx();trail(from,from.clone().addScaledVector(d,7),0x58f29a);genjiSwiftStrikeFx(camera.position.clone(),camera.position.clone().addScaledVector(d,12),d);ring(from.clone().setY(.9),0x58f29a,.45,3.8,.28,true);toast('질풍참!');shake=.45;sfx(260,.22,'sawtooth',.13,2.4);return}
  if(chosen==='frog'){const from=player.position.clone();startDash('frog',forward(),13,.48);iframe=.25;jump=.7;jumpH=1.2;jumpRate=1.5;ring(from.clone().setY(.06),0x9bdf45,.35,6,.4);spawnBurst(from.clone().setY(.5),0xbaff62,22,4);toast('늪지 도약!');return}
  if(chosen==='volt'){startVoltMagneticCollapse();return}
  if(chosen==='frost'){setFrostPose('dash',.42);const from=player.position.clone();startDash('frost',d,9,.22);iframe=.35;speedFx();toast('빙결 돌진!');ring(from.setY(.05),0x6fe0ff,.4,7,.5);shake=.4}
@@ -4252,6 +4252,19 @@ function fireVoltOrb(){
  halo.rotation.x=Math.PI/2;g.add(core,shell,halo);g.position.copy(origin);scene.add(g);
  bolts.push({g,l:1.35,kind:'voltOrb',dir:dir.clone(),hit:new Set(),speed:25,damage:42});
  spawnBurst(origin,0x8af0ff,18,3.2);castT=.42;castK='throw';toast('뇌전 구체!');sfx(620,.16,'sawtooth',.12,1.4);
+}
+function genjiFlurrySafePoint(from,to){
+ const start=from.clone(),delta=to.clone().sub(start),distance=delta.length();
+ if(distance<1e-4)return start;
+ const steps=Math.max(1,Math.ceil(distance/.16)),last=start.clone(),candidate=new THREE.Vector3();
+ for(let i=1;i<=steps;i++){
+  candidate.copy(start).addScaledVector(delta,i/steps);
+  const before=last.clone(),resolved=candidate.clone();
+  resolveArenaPosition(resolved,before);
+  if(resolved.distanceTo(candidate)>.08||resolved.distanceTo(before)<.025)break;
+  last.copy(resolved);
+ }
+ return last;
 }
 function genjiPhantomFlurry(){
  const origin=player.position.clone(),dir=forward().setY(0).normalize(),right=new THREE.Vector3(dir.z,0,-dir.x);
@@ -4313,12 +4326,15 @@ function genjiPhantomFlurry(){
   const info=targetsInRange[idx],target=info?.t;
   // 왼쪽 측면 → 오른쪽 측면 → 정면 순서로 진입해 적 앞을 가로지르며 베는 동선
   const lane=origin.clone().addScaledVector(dir,3.35);
-  let from,to;
-  if(idx===0){from=origin.clone().addScaledVector(dir,2.7).addScaledVector(right,-3.4);to=lane.clone().addScaledVector(right,2.1);}
-  else if(idx===1){from=origin.clone().addScaledVector(dir,2.7).addScaledVector(right,3.4);to=lane.clone().addScaledVector(right,-2.1);}
-  else{from=origin.clone().addScaledVector(dir,6.2);to=origin.clone().addScaledVector(dir,1.25);}
-  from.y=0;to.y=0;
-  const dest=target&&target.userData.alive?target.position.clone():lane.clone();
+  let rawFrom,rawTo;
+  if(idx===0){rawFrom=origin.clone().addScaledVector(dir,2.7).addScaledVector(right,-3.4);rawTo=lane.clone().addScaledVector(right,2.1);}
+  else if(idx===1){rawFrom=origin.clone().addScaledVector(dir,2.7).addScaledVector(right,3.4);rawTo=lane.clone().addScaledVector(right,-2.1);}
+  else{rawFrom=origin.clone().addScaledVector(dir,6.2);rawTo=origin.clone().addScaledVector(dir,1.25);}
+  rawFrom.y=0;rawTo.y=0;
+  // 분신의 생성 위치와 이동 경로를 벽/엄폐물 앞에서 안전하게 멈춘다.
+  const from=genjiFlurrySafePoint(origin,rawFrom),to=genjiFlurrySafePoint(from,rawTo);
+  const reachableTarget=target&&target.userData.alive&&genjiFlurrySafePoint(from,target.position.clone().setY(0)).distanceTo(target.position.clone().setY(0))<1.05?target:null;
+  const dest=reachableTarget?reachableTarget.position.clone():to.clone();
   const g=makePhantom(idx);g.position.copy(from);g.rotation.y=yaw+(idx===0?-.72:idx===1?.72:Math.PI);g.scale.setScalar(.92);scene.add(g);
   fx.push({mesh:g,life:.62,max:.62,update:(f,dt)=>{
    f.elapsed=(f.elapsed||0)+dt;const p=THREE.MathUtils.clamp(f.elapsed/.36,0,1),e=1-Math.pow(1-p,3);
@@ -4334,7 +4350,7 @@ function genjiPhantomFlurry(){
   const slash2=new THREE.Mesh(new THREE.TorusGeometry(.72,.045,8,48,Math.PI*1.25),mat(white,.95));
   slash2.position.copy(impact);slash2.rotation.set(.2,yaw+(idx-1)*.7,idx%2?-.8:.8);slash2.scale.set(1.45,1,1);scene.add(slash2);
   fx.push({mesh:slash2,life:.28,max:.28,expand:true,grow:2.6});
-  if(target&&target.userData.alive){hitBot(target,idx===2?32:25,origin,1.6,.28,.34);spawnBurst(impact,glow,30,6);ring(dest.clone().setY(.07),glow,.2,3.4,.36)}
+  if(reachableTarget&&reachableTarget.userData.alive){hitBot(reachableTarget,idx===2?32:25,origin,1.6,.28,.34);spawnBurst(impact,glow,30,6);ring(dest.clone().setY(.07),glow,.2,3.4,.36)}
   // 각 타격마다 칼바람이 지나간 자리에 짧은 잔광
   const streak=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.12),mat(white,.9));streak.position.copy(impact);streak.rotation.set(0,yaw,(idx-1)*.55);scene.add(streak);
   fx.push({mesh:streak,life:.2,max:.2,expand:true,grow:2.8});
