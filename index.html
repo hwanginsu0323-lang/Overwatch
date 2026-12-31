@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-18</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-19</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1263,7 +1263,8 @@ function makeViewModel(type){
   const heldShuriken=[];
   for(let i=0;i<3;i++){
    const sh=new THREE.Group();
-   sh.position.set((i-1)*.105,-.205+(i===1?.025:0),-.075+(i===1?.012:0));
+   sh.position.set(.49+(i-1)*.105,-.66+(i===1?.025:0),-1.075+(i===1?.012:0));
+   sh.scale.setScalar(1.28);
    sh.rotation.z=(i-1)*-.12;
    const bladeMat=new THREE.MeshStandardMaterial({color:0xdce6e8,metalness:.98,roughness:.19,emissive:0x123c2a,emissiveIntensity:.28});
    const edgeMat=new THREE.MeshStandardMaterial({color:0x8da3a6,metalness:1,roughness:.12});
@@ -1520,27 +1521,27 @@ function updateViewModel(dt){
    }
    fp4.mixer.update(dt);
    // Deflect and Swift Strike use the Dragonblade FP rig so the sword stays in hand.
-   const genjiSwordPose=shieldTime>0||genjiDashRoll>0;
+   const genjiSwordPose=shieldTime>0||genjiDashRoll>0||(castK==='genjiFlurry'&&castT>0);
    fp4.root.visible=ultTime<=0&&!genjiSwordPose;
    if(bladeArmG)bladeArmG.visible=false;
    if(dagArmG)dagArmG.visible=false;
-   if(genjiVM.heldShuriken)genjiVM.heldShuriken.forEach(o=>o.visible=false);
+   if(genjiVM.heldShuriken)genjiVM.heldShuriken.forEach(o=>o.visible=true);
   }
   const dragonFP=window.__genjiDragonbladeFP;
   if(dragonFP){
    // Show the drawn sword during Dragonblade, Deflect, and Swift Strike.
-   const genjiSwordPose=shieldTime>0||genjiDashRoll>0;
+   const genjiSwordPose=shieldTime>0||genjiDashRoll>0||(castK==='genjiFlurry'&&castT>0);
    dragonFP.visible=ultTime>0||genjiSwordPose;
    // When the replacement FP4 rig is ready, never reveal the legacy procedural arms.
    const hasReplacementFP=!!(window.__genjiFP4&&window.__genjiFP4.ready);
    if(bladeArmG)bladeArmG.visible=!hasReplacementFP&&ultTime<=0;
    if(dagArmG)dagArmG.visible=!hasReplacementFP&&ultTime<=0;
-   if(hasReplacementFP&&genjiVM.heldShuriken)genjiVM.heldShuriken.forEach(o=>o.visible=false);
+   if(hasReplacementFP&&genjiVM.heldShuriken)genjiVM.heldShuriken.forEach(o=>o.visible=true);
    // GLB에 포함된 용검 애니메이션이 실제 프레임마다 진행되도록 갱신
    const swordActions=window.__genjiDragonbladeFPActions;
    if(swordActions){
     const slash=ultTime>0&&attackAnim>0?(combo%2?'FP_Slash2':'FP_Slash1'):null;
-    const swordSkillPose=shieldTime>0||genjiDashRoll>0;
+    const swordSkillPose=shieldTime>0||genjiDashRoll>0||(castK==='genjiFlurry'&&castT>0);
     const desired=slash&&swordActions[slash]?slash:(swordSkillPose&&swordActions.FP_Skill?'FP_Skill':(localMoveBlend>.08&&swordActions.FP_Walk?'FP_Walk':'FP_Idle'));
     const next=swordActions[desired];
     if(next&&window.__genjiDragonbladeFPCurrent!==desired){
@@ -3873,7 +3874,7 @@ function genjiShuriken(){
  offsets.forEach((off)=>{const dir=f.clone().addScaledVector(right,off).normalize();const g=new THREE.Group();
   const steel=new THREE.MeshStandardMaterial({color:0xdce6e8,metalness:.98,roughness:.19,emissive:0x123c2a,emissiveIntensity:.28});
   const edge=new THREE.MeshStandardMaterial({color:0x8da3a6,metalness:1,roughness:.12});
-  const glow=new THREE.MeshStandardMaterial({color:0x43f28c,metalness:.45,roughness:.2,emissive:0x20e879,emissiveIntensity:1.7});
+  const glow=new THREE.MeshBasicMaterial({color:0x72ffad});
   const bladeShape=new THREE.Shape();bladeShape.moveTo(.035,-.062);bladeShape.quadraticCurveTo(.17,-.035,.445,.012);bladeShape.quadraticCurveTo(.25,.075,.035,.062);bladeShape.quadraticCurveTo(.09,0,.035,-.062);bladeShape.closePath();
   const bladeGeo=new THREE.ExtrudeGeometry(bladeShape,{depth:.035,bevelEnabled:true,bevelSegments:2,bevelSize:.009,bevelThickness:.008,curveSegments:8});
   for(let i=0;i<3;i++){const a=i*Math.PI*2/3,blade=new THREE.Mesh(bladeGeo,steel);blade.rotation.z=a;blade.castShadow=true;g.add(blade);
@@ -3885,7 +3886,9 @@ function genjiShuriken(){
   const hub=new THREE.Mesh(new THREE.ExtrudeGeometry(hubShape,{depth:.055,bevelEnabled:true,bevelSegments:2,bevelSize:.012,bevelThickness:.008}),edge);g.add(hub);
   const core=new THREE.Mesh(new THREE.CircleGeometry(.061,24),glow);core.position.z=.064;g.add(core);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.078,.009,6,24),glow);ring.position.z=.067;g.add(ring);
-  g.position.copy(origin);scene.add(g);bolts.push({g,dir,l:2.2,hit:new Set(),kind:'genji',visualOnly:false,headshotEligible:ultTime<=0,damage:ultTime>0?45:26});});
+  const flightHalo=new THREE.Mesh(new THREE.TorusGeometry(.285,.022,8,32),new THREE.MeshBasicMaterial({color:0x8dffc1,transparent:true,opacity:.96,blending:THREE.AdditiveBlending,depthWrite:false}));flightHalo.position.z=.012;g.add(flightHalo);
+  const flightCore=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),new THREE.MeshBasicMaterial({color:0xffffff}));flightCore.position.z=.045;g.add(flightCore);
+  g.scale.setScalar(1.38);g.position.copy(origin);scene.add(g);bolts.push({g,dir,l:2.2,hit:new Set(),kind:'genji',visualOnly:false,headshotEligible:ultTime<=0,damage:ultTime>0?45:26});});
 }
 function genjiMelee(){const f=forward(),P=player.position,phase=genjiComboPhase,fin=phase===3;let n=0;targets.forEach(t=>{if(!t.userData.alive)return;const v=t.position.clone().sub(P).setY(0),d=v.length(),dot=d<.01?1:v.clone().normalize().dot(f);if(d<(fin?5.8:5.1)&&(d<1||dot>(fin?.12:.38))){n++;const side=new THREE.Vector3(f.z,0,-f.x).multiplyScalar((phase===2?-1:1)*1.55);hitBot(t,fin?72:52,P.clone().add(side),0,fin?.42:.2,fin?.75:.15);addUlt(7);spawnBurst(t.position.clone().setY(1.25),fin?0xbaffd5:0x58f29a,fin?30:18,fin?6:4.5)}});if(!n)spawnBurst(P.clone().addScaledVector(f,fin?4:3).setY(1.2),fin?0xbaffd5:0x58f29a,fin?18:9,fin?3.8:2);if(fin){ring(P.clone().addScaledVector(f,2.5).setY(1.1),0x9cffbd,.35,5.2,.28,true);shake=n?.62:.28;hitstop=n?.075:.02}else{shake=n?.3:.1;hitstop=n?.045:.015}}
 function hitMark(){if(!gameSettings.hitMarkers)return;const h=$("hm");if(!h)return;h.classList.remove("on","headshot","kill");clearTimeout(h._hitTimer);void h.offsetWidth;h.classList.add("on");h._hitTimer=setTimeout(()=>h.classList.remove("on"),260)}
@@ -4610,7 +4613,7 @@ async function loadGenjiFP4(viewRoot){
   // Hide the previous procedural Genji arms and their duplicate shuriken.
   if(bladeArmG)bladeArmG.visible=false;
   if(dagArmG)dagArmG.visible=false;
-  if(window.__genjiVM?.heldShuriken)window.__genjiVM.heldShuriken.forEach(o=>o.visible=false);
+  if(window.__genjiVM?.heldShuriken)window.__genjiVM.heldShuriken.forEach(o=>o.visible=true);
   console.info('GENJI FP4 READY',Object.keys(actions));
  }catch(err){console.error('GENJI FP4 LOAD ERROR',err);window.__genjiFP4={ready:false,error:String(err&&err.message||err)};}
 }
@@ -5004,7 +5007,7 @@ function animateOriginal(){
   for(const t of targets){if(!t.userData.alive)continue;const center=t.position.clone().add(new THREE.Vector3(0,1.15,0)),d=center.distanceTo(impact);if(d<=b.blastRadius){const base=d<.8?b.damage:Math.round(b.damage*.55),headshot=t===directTarget&&directHead,dmg=headshot?Math.round(base*1.8):base;hitBot(t,dmg,impact,0,.18,.05);if(headshot){spawnBurst(impact,0xffffff,28,4.5);ring(impact,0xffffff,.16,1.3,.18,true);headshotHitMark();toast('헤드샷! '+dmg+' 피해')}addUlt(5)}}
   shake=Math.max(shake,.16);flash('#73eaff');sfx(155,.14,'sawtooth',.1,2.1);b.l=0;
  }
-}else if(b.kind==='genji'){const prev=b.g.position.clone();b.g.position.addScaledVector(b.dir,32*dt);b.g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),b.dir);b.g.rotateZ(performance.now()*.012);if(!b.visualOnly){for(const t of targets){if(!t.userData.alive||b.hit.has(t))continue;const center=t.position.clone().add(new THREE.Vector3(0,1.15,0)),head=t.position.clone().add(new THREE.Vector3(0,1.86,0)),seg=b.g.position.clone().sub(prev),len2=seg.lengthSq()||.001,project=(p)=>{const along=THREE.MathUtils.clamp(p.clone().sub(prev).dot(seg)/len2,0,1);return prev.clone().addScaledVector(seg,along)},bodyClosest=project(center),headClosest=project(head),headshot=!!b.headshotEligible&&head.distanceTo(headClosest)<.29,bodyHit=center.distanceTo(bodyClosest)<.85;if(headshot||bodyHit){b.hit.add(t);const dealt=headshot?Math.round((b.damage||35)*1.8):(b.damage||35),impact=headshot?head:center;hitBot(t,dealt,b.g.position,1.1,.25,0);spawnBurst(impact,headshot?0xffffff:0x58f29a,headshot?34:20,headshot?6:4);ring(impact,headshot?0xffffff:0xbaffd5,.18,headshot?1.35:.85,.16,true);if(headshot)headshotHitMark();else hitMark();toast(headshot?'헤드샷! '+dealt+' 피해':'명중! '+dealt+' 피해');b.l=0;break;}}}}else if(b.kind==='frostShard'){
+}else if(b.kind==='genji'){const prev=b.g.position.clone();b.g.position.addScaledVector(b.dir,32*dt);b.g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),b.dir);b.g.rotateZ(performance.now()*.012);if(Math.random()<dt*34){const trail=b.g.position.clone().addScaledVector(b.dir,-.32);spawnBurst(trail,0x72ffad,2,1.15);}if(!b.visualOnly){for(const t of targets){if(!t.userData.alive||b.hit.has(t))continue;const center=t.position.clone().add(new THREE.Vector3(0,1.15,0)),head=t.position.clone().add(new THREE.Vector3(0,1.86,0)),seg=b.g.position.clone().sub(prev),len2=seg.lengthSq()||.001,project=(p)=>{const along=THREE.MathUtils.clamp(p.clone().sub(prev).dot(seg)/len2,0,1);return prev.clone().addScaledVector(seg,along)},bodyClosest=project(center),headClosest=project(head),headshot=!!b.headshotEligible&&head.distanceTo(headClosest)<.29,bodyHit=center.distanceTo(bodyClosest)<.85;if(headshot||bodyHit){b.hit.add(t);const dealt=headshot?Math.round((b.damage||35)*1.8):(b.damage||35),impact=headshot?head:center;hitBot(t,dealt,b.g.position,1.1,.25,0);spawnBurst(impact,headshot?0xffffff:0x58f29a,headshot?34:20,headshot?6:4);ring(impact,headshot?0xffffff:0xbaffd5,.18,headshot?1.35:.85,.16,true);if(headshot)headshotHitMark();else hitMark();toast(headshot?'헤드샷! '+dealt+' 피해':'명중! '+dealt+' 피해');b.l=0;break;}}}}else if(b.kind==='frostShard'){
  const prev=b.g.position.clone(),step=b.speed*dt;b.g.position.addScaledVector(b.dir,step);b.traveled=(b.traveled||0)+step;b.g.rotation.z+=dt*1.4;
  for(const t of targets){if(!t.userData.alive||b.hit.has(t))continue;const center=t.position.clone().add(new THREE.Vector3(0,1.15,0));if(distanceToSegment(center,prev,b.g.position)<.72){b.hit.add(t);hitBot(t,48,b.g.position,1.2,.2,.5);spawnBurst(center,0xb9f5ff,28,5);ring(center.clone().setY(.08),0xb9f5ff,.22,2.8,.32,true);addUlt(5);b.l=0;break;}}
  if(b.traveled>34)b.l=0;
