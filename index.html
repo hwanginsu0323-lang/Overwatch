@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-40</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-41</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1834,10 +1834,25 @@ function updateViewModel(dt){
      }else if(swordGuard){
       const pulse=.5+.5*Math.sin(t*17);x=.46;y=.19+pulse*.025;z=-.5;rx=.32;ry=.12;rz=-.58;
      }else if(attackAnim>0){
-      const p=THREE.MathUtils.clamp(1-attackAnim,0,1),dir=combo%2?-1:1;
-      if(p<.2){const q=p/.2,e=1-Math.pow(1-q,2);x=THREE.MathUtils.lerp(base.x,base.x-dir*.38,e);y=THREE.MathUtils.lerp(base.y,base.y+.18,e);z=THREE.MathUtils.lerp(base.z,base.z+.12,e);rx=THREE.MathUtils.lerp(base.rx,.28,e);ry=THREE.MathUtils.lerp(base.ry,base.ry+dir*.72,e);rz=THREE.MathUtils.lerp(base.rz,-dir*.72,e);}
-      else if(p<.72){const q=(p-.2)/.52,e=1-Math.pow(1-q,3);x=THREE.MathUtils.lerp(base.x-dir*.38,base.x+dir*.4,e);y=THREE.MathUtils.lerp(base.y+.18,base.y-.24,e);z=base.z-.13*Math.sin(q*Math.PI);rx=THREE.MathUtils.lerp(.28,-.32,e);ry=THREE.MathUtils.lerp(base.ry+dir*.72,base.ry-dir*.76,e);rz=THREE.MathUtils.lerp(-dir*.72,dir*.78,e);}
-      else{const q=(p-.72)/.28,e=q*q*(3-2*q);x=THREE.MathUtils.lerp(base.x+dir*.4,base.x,e);y=THREE.MathUtils.lerp(base.y-.24,base.y,e);z=THREE.MathUtils.lerp(base.z-.13,base.z,e);rx=THREE.MathUtils.lerp(-.32,base.rx,e);ry=THREE.MathUtils.lerp(base.ry-dir*.76,base.ry,e);rz=THREE.MathUtils.lerp(dir*.78,base.rz,e);}
+      const p=THREE.MathUtils.clamp(1-attackAnim,0,1),phase=genjiComboPhase||combo,side=phase===2?-1:1;
+      const wind=1-smooth01(0,.24,p),cut=smooth01(.18,.43,p)*(1-smooth01(.62,.82,p)),follow=smooth01(.58,.76,p)*(1-smooth01(.82,.98,p)),recover=smooth01(.84,1,p);
+      if(phase===3){
+       // Finisher: lift the katana above the helmet, pause, then drive a heavy vertical-diagonal cut down.
+       x=base.x-.12*wind+.08*follow;y=base.y+.34*wind-.42*cut+.08*follow;z=base.z+.16*wind-.3*cut;
+       rx=base.rx-.92*wind+1.52*cut-.28*follow;
+       ry=base.ry-.28*wind+.12*cut;
+       rz=base.rz+.22*wind-.18*cut;
+      }else{
+       // Wide shoulder-led horizontal sweep: pull back, cross the full screen, then follow through.
+       x=base.x-side*.52*wind+side*.58*cut-side*.16*follow;
+       y=base.y+.22*wind-.2*cut+.06*follow;
+       z=base.z+.18*wind-.32*cut+.12*follow;
+       rx=base.rx-.32*wind+.62*cut-.16*follow;
+       ry=base.ry+side*.58*wind-side*.72*cut+side*.18*follow;
+       rz=base.rz-side*.92*wind+side*1.72*cut-side*.38*follow;
+      }
+      x=THREE.MathUtils.lerp(x,base.x,recover);y=THREE.MathUtils.lerp(y,base.y,recover);z=THREE.MathUtils.lerp(z,base.z,recover);
+      rx=THREE.MathUtils.lerp(rx,base.rx,recover);ry=THREE.MathUtils.lerp(ry,base.ry,recover);rz=THREE.MathUtils.lerp(rz,base.rz,recover);
      }else if(genjiDashRoll>0){
       const q=THREE.MathUtils.clamp(genjiDashRoll/.32,0,1),surge=Math.sin(q*Math.PI);x=base.x-.12*surge;y=base.y-.12*surge;z=base.z+.14*surge;rx=base.rx-.32*surge;ry=base.ry+.28*surge;rz=base.rz-.42*surge;
      }else{
@@ -1867,12 +1882,18 @@ function updateViewModel(dt){
   const bodyActions=player&&player.userData?player.userData.genjiBodyActions:null;
   if(bodyActions){
    const bodyMixer=player.userData.genjiBodyMixer;
-   const desired=ultTime>0&&bodyActions.Attack?'Attack':(localMoveBlend>.08&&bodyActions.Walk?'Walk':'Idle');
+   const bodyAttack=ultTime>0&&attackAnim>0&&bodyActions.Attack;
+   const desired=bodyAttack?'Attack':(ultTime>0&&bodyActions.Idle?'Idle':(localMoveBlend>.08&&bodyActions.Walk?'Walk':'Idle'));
    const next=bodyActions[desired];
-   if(next&&player.userData.genjiBodyCurrent!==desired){
+   if(bodyAttack&&player.userData.genjiBodyAttackCombo!==genjiComboPhase){
     const prev=bodyActions[player.userData.genjiBodyCurrent];
-    next.reset();next.enabled=true;next.setLoop(THREE.LoopRepeat);next.play();
-    if(prev)next.crossFadeFrom(prev,.16,true);
+    next.reset();next.enabled=true;next.setLoop(THREE.LoopOnce);next.clampWhenFinished=true;next.play();
+    if(prev&&prev!==next)next.crossFadeFrom(prev,.08,true);
+    player.userData.genjiBodyCurrent='Attack';player.userData.genjiBodyAttackCombo=genjiComboPhase;
+   }else if(!bodyAttack&&next&&player.userData.genjiBodyCurrent!==desired){
+    const prev=bodyActions[player.userData.genjiBodyCurrent];
+    next.reset();next.enabled=true;next.setLoop(THREE.LoopRepeat);next.clampWhenFinished=false;next.play();
+    if(prev&&prev!==next)next.crossFadeFrom(prev,.14,true);
     player.userData.genjiBodyCurrent=desired;
    }
    if(bodyMixer)bodyMixer.update(dt);
@@ -1883,8 +1904,15 @@ function updateViewModel(dt){
    dragonBody.visible=bladeActive;
    if(genjiSheatheT>0){const p=1-genjiSheatheT/.58,e=p*p*(3-2*p);dragonBody.rotation.set(-.08+e*.38,Math.PI,-.58-e*.48);}
    if(bladeActive){
-    const swingPhase=t*8.5;
-    dragonBody.rotation.set(-.08+Math.sin(swingPhase)*.12,Math.PI+Math.sin(swingPhase*.5)*.16,-.58+Math.sin(swingPhase)*.72);
+    if(attackAnim>0){
+     const p=THREE.MathUtils.clamp(1-attackAnim,0,1),phase=genjiComboPhase||combo,side=phase===2?-1:1;
+     const wind=1-smooth01(0,.24,p),cut=smooth01(.18,.43,p)*(1-smooth01(.62,.82,p)),follow=smooth01(.58,.78,p)*(1-smooth01(.82,.98,p)),recover=smooth01(.84,1,p);
+     if(phase===3)dragonBody.rotation.set(-.08-.82*wind+1.28*cut-.22*follow,Math.PI-.12*wind,-.58+.12*wind-.08*cut);
+     else dragonBody.rotation.set(-.08-.28*wind+.48*cut-.12*follow,Math.PI+side*(.34*wind-.42*cut+.1*follow),-.58+side*(-.82*wind+1.48*cut-.32*follow));
+     dragonBody.rotation.x=THREE.MathUtils.lerp(dragonBody.rotation.x,-.08,recover);
+     dragonBody.rotation.y=THREE.MathUtils.lerp(dragonBody.rotation.y,Math.PI,recover);
+     dragonBody.rotation.z=THREE.MathUtils.lerp(dragonBody.rotation.z,-.58,recover);
+    }else dragonBody.rotation.set(-.08,Math.PI,-.58);
    }else dragonBody.rotation.set(-.08,Math.PI,-.58);
   }
   if(genjiVM.heldShuriken)genjiVM.heldShuriken.forEach((sh,i)=>{
