@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-29</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-30</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -2086,6 +2086,16 @@ if(bladeG)bladeG.rotation.set(.025*Math.sin(p*Math.PI),.018*Math.sin(p*Math.PI*2
 }}if(hamG){ap(hamG,Hm,'H',k,dt);hamG.visible=!chain}
  if(chosen==='eclipse'&&eclipseBladeG){const swing=Math.sin((1-p)*Math.PI);const recover=1-p;eclipseBladeG.position.set(.5-.34*swing,-.16+.12*swing,-.78-.18*swing);eclipseBladeG.rotation.set(-.08+.22*swing,.08*Math.sin(t*1.8),-.08+1.22*swing);}
  viewModel.position.set(sm('vx',vx,14,dt),sm('vy',vy,14,dt),sm('vz',vz,14,dt));viewModel.rotation.set(sm('vrx',rx,14,dt),sm('vry',ry,14,dt),sm('vrz',rz,14,dt));
+ // Genji Swift Strike first-person surge: dash pose pulls both arms/blade back, then drives them forward.
+ if(gj&&genjiDashRoll>0){
+  const dashSurge=Math.sin(THREE.MathUtils.clamp(genjiDashRoll/.32,0,1)*Math.PI);
+  viewModel.position.x-=dashSurge*.05;
+  viewModel.position.y-=dashSurge*.03;
+  viewModel.position.z-=dashSurge*.14;
+  viewModel.rotation.x+=dashSurge*.12;
+  viewModel.rotation.y+=dashSurge*.14;
+  viewModel.rotation.z-=dashSurge*.18;
+ }
  // 방어막 참조 누락 시에도 프레임 업데이트가 중단되지 않도록 안전 처리
  if(barrier){
   barrier.visible=shieldTime>0;
