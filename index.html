@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-12</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-13</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -4569,7 +4569,7 @@ async function loadGenjiFP4(viewRoot){
  try{
   if(!window.__chronoGLTFLoaderPromise)window.__chronoGLTFLoaderPromise=import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader());
   const loader=await window.__chronoGLTFLoaderPromise;
-  const gltf=await loader.loadAsync('./raika_fp4%20(1).glb?v=genji-fp4-1');
+  const gltf=await loader.loadAsync('./raika_fp4%20(1).glb?v=genji-fp4-2');
   if(!viewRoot||chosen!=='genji')return;
   const root=new THREE.Group();root.name='GENJI_FP4_FIRST_PERSON';root.add(gltf.scene);
   const bounds=new THREE.Box3().setFromObject(gltf.scene),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
@@ -4577,7 +4577,7 @@ async function loadGenjiFP4(viewRoot){
   gltf.scene.scale.setScalar(scale);
   gltf.scene.position.set(-center.x*scale,-center.y*scale,-center.z*scale);
   root.position.set(0,-.30,-.82);
-  root.rotation.y=Math.PI;
+  root.rotation.y=0; // Align the GLB's authored forward axis with the first-person camera.
   root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;}});
   viewRoot.add(root);
   const mixer=new THREE.AnimationMixer(gltf.scene),actions={};
