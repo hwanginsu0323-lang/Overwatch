@@ -1,0 +1,3527 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OVERGUARD ARENA - 1인칭 겐지 시뮬레이터</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #0c1424;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Pretendard', sans-serif;
+      touch-action: none;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #gameCanvas { z-index: 1; }
+    #fallbackCanvas { z-index: 2; }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(74, 222, 128, 0.32);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .skill-btn {
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .skill-btn:active {
+      transform: scale(0.92);
+      filter: brightness(1.15);
+    }
+    #slashFlash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0;
+      transition: opacity 0.09s ease-out;
+      background: radial-gradient(circle at 50% 50%, rgba(134, 239, 172, 0.2), transparent 65%);
+    }
+    #damageVignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      opacity: 0;
+      transition: opacity 0.12s ease-out;
+      background: radial-gradient(circle at 50% 50%, transparent 48%, rgba(244, 63, 94, 0.48) 85%, rgba(225, 29, 72, 0.78) 100%);
+      box-shadow: inset 0 0 65px rgba(244, 63, 94, 0.75);
+    }
+    #hitMarker {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 28px;
+      height: 28px;
+      margin-left: -14px;
+      margin-top: -14px;
+      pointer-events: none;
+      z-index: 15;
+      opacity: 0;
+      transform: scale(0.75);
+      transition: opacity 0.12s ease-out, transform 0.12s ease-out;
+    }
+    #hitMarker::before,
+    #hitMarker::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 100%;
+      height: 2.5px;
+      background: #86efac;
+      border-radius: 999px;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.85);
+    }
+    #hitMarker::before { transform: translate(-50%, -50%) rotate(45deg); }
+    #hitMarker::after { transform: translate(-50%, -50%) rotate(-45deg); }
+    #hitMarker.crit::before,
+    #hitMarker.crit::after {
+      height: 3px;
+      background: #f87171;
+      box-shadow: 0 0 10px rgba(248, 113, 113, 0.95);
+    }
+    .damage-popup {
+      position: fixed;
+      pointer-events: none;
+      z-index: 16;
+      font-weight: 900;
+      font-size: 15px;
+      color: #bef264;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+      transform: translate(-50%, -50%);
+      transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.48s ease-out;
+    }
+    .damage-popup.crit {
+      font-size: 19px;
+      color: #f87171;
+      text-shadow: 0 0 12px rgba(248, 113, 113, 0.7), 0 2px 8px rgba(0, 0, 0, 0.9);
+    }
+    .skill-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .skill-card:hover {
+      border-color: rgba(74, 222, 128, 0.55);
+      transform: translateY(-2px);
+    }
+    .icon-skill-btn {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.84);
+      border: 2px solid rgba(148, 163, 184, 0.55);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      transition: transform 0.09s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      cursor: pointer;
+    }
+    .icon-skill-btn:hover {
+      border-color: rgba(134, 239, 172, 0.9);
+      box-shadow: 0 0 14px rgba(74, 222, 128, 0.35);
+    }
+    .icon-skill-btn:active {
+      transform: scale(0.91);
+    }
+    .icon-skill-btn.ult-ready {
+      border-color: rgba(56, 189, 248, 0.95);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.65);
+    }
+    .icon-skill-btn.ult-active {
+      border-color: rgba(163, 230, 53, 0.95);
+      box-shadow: 0 0 22px rgba(163, 230, 53, 0.75);
+    }
+    .icon-skill-btn.on-cooldown {
+      opacity: 0.62;
+    }
+    .icon-skill-btn.ult-ready .skill-ring-arc {
+      stroke: #38bdf8;
+      filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.85));
+    }
+    .icon-skill-btn.ult-active .skill-ring-arc {
+      stroke: #a3e635;
+      filter: drop-shadow(0 0 8px rgba(163, 230, 53, 0.9));
+    }
+    .key-tag {
+      margin-top: 2px;
+      padding: 0 5px;
+      border-radius: 5px;
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1.3;
+      background: rgba(2, 6, 23, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.38);
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <!-- 메인 3D 캔버스 및 2D 폴백 캔버스 -->
+  <canvas id="gameCanvas"></canvas>
+  <canvas id="fallbackCanvas"></canvas>
+  <div id="slashFlash"></div>
+  <div id="damageVignette"></div>
+  <div id="hitMarker"></div>
+  <div id="centerNotice" class="fixed top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none px-4 py-1.5 rounded-full bg-slate-900/90 border border-emerald-400/50 text-emerald-300 text-xs sm:text-sm font-bold opacity-0 transition-opacity duration-150 whitespace-nowrap"></div>
+
+  <!-- 출격 메뉴 및 스킬 설명 오버레이 -->
+  <div id="menuOverlay" class="fixed inset-0 z-30 hidden flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-3 sm:p-5 overflow-y-auto">
+    <div class="glass-panel max-w-4xl w-full rounded-2xl p-4 sm:p-6 text-slate-100 my-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/80 pb-3 mb-4">
+        <div class="flex items-center gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-xl sm:text-3xl font-black tracking-tight text-white">겐지</h1>
+              <span class="px-2 py-0.5 rounded bg-rose-500/20 border border-rose-400/40 text-rose-300 text-[11px] font-bold">공격</span>
+            </div>
+            <div class="text-xs text-amber-300 font-bold mt-0.5">난이도 ★★★</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnStartTraining" class="py-2 px-3.5 rounded-xl font-bold text-xs sm:text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/25 transition whitespace-nowrap">
+            훈련장 입장
+          </button>
+          <button id="btnStartArena" class="py-2 px-3.5 rounded-xl font-bold text-xs sm:text-sm bg-sky-500 hover:bg-sky-400 text-slate-950 shadow-lg shadow-sky-500/25 transition whitespace-nowrap">
+            3v3 아레나
+          </button>
+        </div>
+      </div>
+
+      <!-- 5개 스킬 카드 그리드 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3 mb-4">
+        <div class="skill-card rounded-xl p-3 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="w-11 h-11 rounded-full bg-slate-800/90 border border-slate-500/60 flex items-center justify-center text-white">
+              <svg class="w-9 h-9" viewBox="0 0 48 48" fill="none">
+                <circle cx="24" cy="24" r="19" stroke="currentColor" stroke-width="2" stroke-opacity="0.45" />
+                <g transform="translate(13, 16) scale(0.75)" fill="currentColor">
+                  <path d="M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z" />
+                  <circle cx="12" cy="12" r="2.6" fill="#0f172a" />
+                </g>
+                <g transform="translate(23, 12) scale(0.72)" fill="currentColor">
+                  <path d="M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z" />
+                  <circle cx="12" cy="12" r="2.6" fill="#0f172a" />
+                </g>
+                <g transform="translate(21, 24) scale(0.75)" fill="currentColor">
+                  <path d="M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z" />
+                  <circle cx="12" cy="12" r="2.6" fill="#0f172a" />
+                </g>
+              </svg>
+            </span>
+            <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px] font-extrabold text-slate-200">좌/우클릭</span>
+          </div>
+          <div class="text-sm font-extrabold text-white mb-1.5">수리검</div>
+          <p class="text-[11px] text-slate-300 leading-relaxed border-l-2 border-slate-500/70 pl-2 mb-1.5">
+            투사체 3개를 연달아 던집니다.
+          </p>
+          <p class="text-[11px] text-slate-300 leading-relaxed border-l-2 border-slate-500/70 pl-2">
+            투사체 3개를 부채꼴로 던집니다.
+          </p>
+        </div>
+
+        <div class="skill-card rounded-xl p-3 flex flex-col border-sky-400/50">
+          <div class="flex items-center justify-between mb-2">
+            <span class="w-11 h-11 rounded-full bg-sky-950/80 border-2 border-sky-400 flex items-center justify-center text-white shadow-[0_0_14px_rgba(56,189,248,0.55)]">
+              <svg class="w-9 h-9" viewBox="0 0 48 48" fill="none">
+                <circle cx="24" cy="24" r="19.5" stroke="#7dd3fc" stroke-width="1.6" stroke-opacity="0.65" />
+                <path d="M15 35 C9 29, 9 18, 16 12 C20 8.5, 25 8, 28 9.5 L25.5 12 C21 11.5, 16.5 14, 14.5 18.5 C12.5 23, 13.5 28.5, 17.5 32 L16.2 33.4 L19.2 33.2 L18.5 30.2 L17.4 31.4 C14.4 28.6, 13.6 24, 15.2 20.2 C16.6 17, 19.6 15.2, 22.8 15.2 L22.8 17.5 C19.8 18, 17.8 20.4, 17.8 23.4 C17.8 26.2, 19.6 28.6, 22.2 29.6 L22.2 27.6 C20.6 26.8, 19.6 25.2, 19.6 23.4 C19.6 21.4, 20.8 19.8, 22.6 19.4 L22.6 22.4 L21.4 22.4 L22.6 24.2 L23.8 22.4 L22.6 22.4 Z" fill="currentColor" />
+                <path d="M27.5 11 C33.5 13.2, 37.5 19.2, 36.8 26 C36.3 30.5, 33.5 34.2, 29.5 36.2 L28.4 34.4 C31.8 32.8, 34.2 29.6, 34.6 25.6 C35.1 20.4, 32.2 15.6, 27.5 13.6 Z" fill="currentColor" />
+                <polygon points="27.5,7.5 27.5,24.5 25.8,22.8 24.2,24.5 24.2,7.5" fill="currentColor" />
+                <polygon points="27.5,7.5 24.2,7.5 24.2,11.2" fill="currentColor" />
+                <rect x="21.4" y="24.5" width="8.2" height="2.2" rx="0.7" fill="currentColor" />
+                <rect x="22.8" y="26.7" width="5.4" height="10.2" rx="0.9" fill="currentColor" />
+                <polygon points="25.5,27.9 26.5,29 25.5,30.1 24.5,29" fill="#0f172a" />
+                <polygon points="25.5,30.8 26.5,31.9 25.5,33 24.5,31.9" fill="#0f172a" />
+                <polygon points="25.5,33.7 26.5,34.8 25.5,35.9 24.5,34.8" fill="#0f172a" />
+              </svg>
+            </span>
+            <span class="px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/50 text-[10px] font-extrabold text-sky-200">Q · 궁극기</span>
+          </div>
+          <div class="text-sm font-extrabold text-sky-300 mb-1.5">용검</div>
+          <p class="text-[11px] text-slate-200 leading-relaxed border-l-2 border-sky-400 pl-2">
+            막강한 근접 무기를 뽑습니다.
+          </p>
+        </div>
+
+        <div class="skill-card rounded-xl p-3 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="w-11 h-11 rounded-full bg-slate-800/90 border border-slate-500/60 flex items-center justify-center text-white">
+              <svg class="w-9 h-9" viewBox="0 0 48 48" fill="none">
+                <circle cx="24" cy="24" r="19" stroke="currentColor" stroke-width="2" stroke-opacity="0.45" />
+                <path d="M28 8 L33 12 L33 25.5 L30.5 23.5 L28 25.5 Z" fill="currentColor" />
+                <rect x="26.2" y="25.5" width="8.6" height="2.4" rx="0.6" fill="currentColor" />
+                <rect x="27.6" y="27.9" width="5.8" height="9.2" rx="0.8" fill="currentColor" />
+                <polygon points="30.5,29.1 31.5,30.2 30.5,31.3 29.5,30.2" fill="#0f172a" />
+                <polygon points="30.5,31.9 31.5,33 30.5,34.1 29.5,33" fill="#0f172a" />
+                <polygon points="30.5,34.7 31.5,35.8 30.5,36.9 29.5,35.8" fill="#0f172a" />
+                <path d="M11 33 L21.5 23.5 L15.5 13.5 L19 12.2 L24.5 21.5 L27.5 14 L30.8 15.2 L26.5 25.5 L13.5 35.8 Z" fill="currentColor" />
+                <polygon points="14.2,11.2 19.8,10.5 17.6,15.6" fill="currentColor" />
+                <polygon points="27.2,12 32.8,13.5 28.8,17.5" fill="currentColor" />
+              </svg>
+            </span>
+            <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px] font-extrabold text-slate-200">E</span>
+          </div>
+          <div class="text-sm font-extrabold text-white mb-1.5">튕겨내기</div>
+          <p class="text-[11px] text-slate-300 leading-relaxed border-l-2 border-slate-500/70 pl-2">
+            짧은 단검으로 전방에서 날아오는 투사체를 튕겨냅니다.
+          </p>
+        </div>
+
+        <div class="skill-card rounded-xl p-3 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="w-11 h-11 rounded-full bg-slate-800/90 border border-slate-500/60 flex items-center justify-center text-white">
+              <svg class="w-9 h-9" viewBox="0 0 48 48" fill="none">
+                <circle cx="24" cy="24" r="19" stroke="currentColor" stroke-width="2" stroke-opacity="0.45" />
+                <path d="M36 9 C27 11, 18 14, 13 20 L18 19 L11 24.5 L16 24.5 L10 30 L17 29.5 C21 35, 29 38, 37 39 C30 35, 25 32, 23 28 L38 28 L38 20 L23 20 C26 16, 31 12, 36 9 Z" fill="currentColor" />
+                <path d="M18 24 L9 24 M14 19.5 L8.5 24 L14 28.5" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                <rect x="23" y="21.5" width="14" height="5" rx="1" fill="currentColor" />
+                <polygon points="26.5,24 27.7,22.8 28.9,24 27.7,25.2" fill="#0f172a" />
+                <polygon points="30.5,24 31.7,22.8 32.9,24 31.7,25.2" fill="#0f172a" />
+                <polygon points="34.5,24 35.7,22.8 36.9,24 35.7,25.2" fill="#0f172a" />
+              </svg>
+            </span>
+            <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px] font-extrabold text-slate-200">SHIFT</span>
+          </div>
+          <div class="text-sm font-extrabold text-white mb-1.5">질풍참</div>
+          <p class="text-[11px] text-slate-300 leading-relaxed border-l-2 border-slate-500/70 pl-2">
+            빠르게 뛰어나가 적들을 벱니다. 적을 처치하면 재사용 대기시간이 초기화됩니다.
+          </p>
+        </div>
+
+        <div class="skill-card rounded-xl p-3 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="w-11 h-11 rounded-full bg-slate-800/90 border border-slate-500/60 flex items-center justify-center text-white">
+              <svg class="w-9 h-9" viewBox="0 0 48 48" fill="none">
+                <circle cx="24" cy="24" r="19" stroke="currentColor" stroke-width="1.9" stroke-dasharray="2.5 2.5" stroke-opacity="0.7" />
+                <path d="M17 22 C17 16.5, 21.5 13, 26.5 14 C31 14.8, 33.5 18.5, 33 22.5 L35 25.5 L32 27 L32 32 C32 33.5, 30.5 34, 28 34 L21 34 L21 28 C18.2 27, 17 24.8, 17 22 Z" fill="currentColor" fill-opacity="0.88" />
+                <circle cx="25.5" cy="21" r="4.2" fill="#0f172a" />
+                <polyline points="23.5,22.2 25.5,19.6 27.5,22.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px] font-extrabold text-slate-200">SPACE · 지속</span>
+          </div>
+          <div class="text-sm font-extrabold text-sky-300 mb-1.5">사이보그의 날렵함</div>
+          <p class="text-[11px] text-slate-300 leading-relaxed border-l-2 border-sky-400/70 pl-2">
+            벽을 오르고 2번 뛰어오를 수 있습니다.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 bg-slate-900/75 rounded-xl px-3.5 py-2.5">
+        <div><span class="text-emerald-300 font-semibold">조작 팁:</span> WASD 이동 · 마우스 시점 · V 근접 평타 · T 궁극기 100% · H 메뉴 닫기/열기</div>
+        <button id="btnCloseMenu" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs transition whitespace-nowrap">
+          확인
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 인게임 HUD -->
+  <div id="hudOverlay" class="fixed inset-0 z-10 pointer-events-none">
+    <!-- 상단 바 -->
+    <div class="flex items-start justify-between p-2 sm:p-3 gap-2">
+      <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+        <button id="btnMenu" class="glass-panel px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-slate-200 hover:text-white whitespace-nowrap">
+          스킬 설명 [H]
+        </button>
+        <button id="btnFillUlt" class="glass-panel px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-emerald-300 hover:bg-emerald-500/20 whitespace-nowrap">
+          용검 100% [T]
+        </button>
+        <button id="btnToggleEnemyFire" class="glass-panel px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-rose-300 hover:bg-rose-500/20 whitespace-nowrap">
+          상대 총격: ON
+        </button>
+        <button id="btnSwitchMode" class="glass-panel px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-sky-300 hover:bg-sky-500/20 whitespace-nowrap">
+          모드 전환
+        </button>
+      </div>
+
+      <div class="glass-panel px-3 py-1.5 rounded-xl text-right whitespace-nowrap shrink-0">
+        <div id="modeBadge" class="text-[11px] sm:text-xs font-extrabold text-emerald-300 whitespace-nowrap">훈련장 모드</div>
+        <div id="scoreText" class="text-[10px] sm:text-xs text-slate-300 whitespace-nowrap tabular-nums">처치 0 · 데스 0</div>
+      </div>
+    </div>
+
+    <!-- 중앙 조준점 -->
+    <div class="fixed inset-0 flex items-center justify-center pointer-events-none">
+      <div id="crosshair" class="relative w-7 h-7 flex items-center justify-center">
+        <div class="w-4 h-4 rounded-full border-2 border-emerald-400/90 flex items-center justify-center">
+          <div class="w-1 h-1 rounded-full bg-emerald-300"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 모바일 가상 조이스틱 -->
+    <div id="joystickZone" class="fixed bottom-20 sm:bottom-24 left-4 sm:left-6 w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-slate-900/60 border border-emerald-400/40 flex items-center justify-center pointer-events-auto">
+      <div id="joystickKnob" class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-emerald-400/90 border-2 border-emerald-200 shadow-lg transition-transform duration-75"></div>
+    </div>
+
+    <!-- 모바일 스킬 & 공격 버튼 -->
+    <div class="fixed bottom-20 sm:bottom-24 right-3 sm:right-6 flex flex-col items-end gap-2 pointer-events-auto">
+      <div class="flex items-center gap-2">
+        <!-- 용검 [Q] 아이콘 버튼 (사진 속 용 실루엣 + 칼끝 + 3다이아 손잡이) -->
+        <button id="btnMobileQ" title="용검 [Q]" class="icon-skill-btn ult-ready w-12 h-12 sm:w-14 sm:h-14">
+          <svg class="w-8 h-8 sm:w-9 sm:h-9 text-white" viewBox="0 0 48 48" fill="none">
+            <circle class="skill-ring-arc" cx="24" cy="24" r="19.5" stroke="#94a3b8" stroke-width="2" />
+            <path d="M15 35 C9 29, 9 18, 16 12 C20 8.5, 25 8, 28 9.5 L25.5 12 C21 11.5, 16.5 14, 14.5 18.5 C12.5 23, 13.5 28.5, 17.5 32 L16.2 33.4 L19.2 33.2 L18.5 30.2 L17.4 31.4 C14.4 28.6, 13.6 24, 15.2 20.2 C16.6 17, 19.6 15.2, 22.8 15.2 L22.8 17.5 C19.8 18, 17.8 20.4, 17.8 23.4 C17.8 26.2, 19.6 28.6, 22.2 29.6 L22.2 27.6 C20.6 26.8, 19.6 25.2, 19.6 23.4 C19.6 21.4, 20.8 19.8, 22.6 19.4 L22.6 22.4 L21.4 22.4 L22.6 24.2 L23.8 22.4 L22.6 22.4 Z" fill="currentColor" />
+            <path d="M27.5 11 C33.5 13.2, 37.5 19.2, 36.8 26 C36.3 30.5, 33.5 34.2, 29.5 36.2 L28.4 34.4 C31.8 32.8, 34.2 29.6, 34.6 25.6 C35.1 20.4, 32.2 15.6, 27.5 13.6 Z" fill="currentColor" />
+            <polygon points="27.5,7.5 27.5,24.5 25.8,22.8 24.2,24.5 24.2,7.5" fill="currentColor" />
+            <polygon points="27.5,7.5 24.2,7.5 24.2,11.2" fill="currentColor" />
+            <rect x="21.4" y="24.5" width="8.2" height="2.2" rx="0.7" fill="currentColor" />
+            <rect x="22.8" y="26.7" width="5.4" height="10.2" rx="0.9" fill="currentColor" />
+            <polygon points="25.5,27.9 26.5,29 25.5,30.1 24.5,29" fill="#0f172a" />
+            <polygon points="25.5,30.8 26.5,31.9 25.5,33 24.5,31.9" fill="#0f172a" />
+            <polygon points="25.5,33.7 26.5,34.8 25.5,35.9 24.5,34.8" fill="#0f172a" />
+          </svg>
+          <span class="key-tag">Q</span>
+        </button>
+
+        <!-- 튕겨내기 [E] 아이콘 버튼 (사진 속 칼날 + 세로 다이아몬드 손잡이 + 튕겨나가는 화살 실루엣) -->
+        <button id="btnMobileE" title="튕겨내기 [E]" class="icon-skill-btn w-12 h-12 sm:w-14 sm:h-14">
+          <svg class="w-8 h-8 sm:w-9 sm:h-9 text-white" viewBox="0 0 48 48" fill="none">
+            <circle class="skill-ring-arc" cx="24" cy="24" r="19.5" stroke="#94a3b8" stroke-width="2" />
+            <path d="M28 8.5 L32.8 12.2 L32.8 25.5 L30.4 23.6 L28 25.5 Z" fill="currentColor" />
+            <rect x="26.2" y="25.5" width="8.4" height="2.3" rx="0.6" fill="currentColor" />
+            <rect x="27.6" y="27.8" width="5.6" height="9" rx="0.8" fill="currentColor" />
+            <polygon points="30.4,29 31.4,30.1 30.4,31.2 29.4,30.1" fill="#0f172a" />
+            <polygon points="30.4,31.8 31.4,32.9 30.4,34 29.4,32.9" fill="#0f172a" />
+            <polygon points="30.4,34.5 31.4,35.6 30.4,36.7 29.4,35.6" fill="#0f172a" />
+            <path d="M11.5 32.8 L21.6 23.5 L15.8 13.8 L19.2 12.5 L24.5 21.5 L27.4 14.2 L30.6 15.4 L26.4 25.5 L13.8 35.5 Z" fill="currentColor" />
+            <polygon points="14.5,11.5 20,10.8 17.8,15.8" fill="currentColor" />
+            <polygon points="27.2,12.2 32.6,13.7 28.7,17.6" fill="currentColor" />
+          </svg>
+          <span class="key-tag">E</span>
+        </button>
+        <!-- 질풍참 [SHIFT] 아이콘 버튼 (사진 속 바람 깃털 곡선 + 돌진 화살표 + 3다이아 검 손잡이) -->
+        <button id="btnMobileShift" title="질풍참 [SHIFT]" class="icon-skill-btn w-12 h-12 sm:w-14 sm:h-14">
+          <svg class="w-8 h-8 sm:w-9 sm:h-9 text-white" viewBox="0 0 48 48" fill="none">
+            <circle class="skill-ring-arc" cx="24" cy="24" r="19.5" stroke="#94a3b8" stroke-width="2" />
+            <path d="M35.5 9.5 C26.8 11.5, 18.2 14.2, 13.5 20 L18.2 19 L11.5 24.5 L16.2 24.5 L10.5 29.8 L17.2 29.3 C21.2 34.8, 28.8 37.5, 36.5 38.5 C29.8 34.5, 25.2 31.8, 23.2 27.8 L37.5 27.8 L37.5 20.2 L23.2 20.2 C26.2 16.2, 30.8 12.4, 35.5 9.5 Z" fill="currentColor" />
+            <path d="M18 24 L9.5 24 M14 20 L9 24 L14 28" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            <rect x="23" y="21.6" width="14" height="4.8" rx="1" fill="currentColor" />
+            <polygon points="26.5,24 27.6,22.9 28.7,24 27.6,25.1" fill="#0f172a" />
+            <polygon points="30.5,24 31.6,22.9 32.7,24 31.6,25.1" fill="#0f172a" />
+            <polygon points="34.5,24 35.6,22.9 36.7,24 35.6,25.1" fill="#0f172a" />
+          </svg>
+          <span class="key-tag">SHIFT</span>
+        </button>
+
+        <!-- 사이보그의 날렵함 [SPACE] 아이콘 버튼 (사진 속 점선 원 + 머리 실루엣) -->
+        <button id="btnMobileJump" title="사이보그의 날렵함 [SPACE]" class="icon-skill-btn w-12 h-12 sm:w-14 sm:h-14">
+          <svg class="w-8 h-8 sm:w-9 sm:h-9 text-white" viewBox="0 0 48 48" fill="none">
+            <circle class="skill-ring-arc" cx="24" cy="24" r="19.5" stroke="#94a3b8" stroke-width="1.9" stroke-dasharray="2.5 2.5" />
+            <path d="M17.5 22 C17.5 17, 21.5 13.8, 26.2 14.6 C30.5 15.3, 32.8 18.8, 32.3 22.5 L34.2 25.3 L31.4 26.7 L31.4 31.5 C31.4 32.8, 30 33.3, 27.6 33.3 L21.2 33.3 L21.2 27.7 C18.6 26.8, 17.5 24.6, 17.5 22 Z" fill="currentColor" />
+            <circle cx="25.2" cy="21" r="3.9" fill="#0f172a" />
+            <polyline points="23.4,22.1 25.2,19.7 27,22.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="key-tag">SPACE</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- 근접 평타 [V] 아이콘 버튼 -->
+        <button id="btnMobileMelee" title="근접 평타 [V]" class="icon-skill-btn px-3.5 py-2 rounded-2xl flex-row gap-1.5">
+          <svg class="w-6 h-6 text-white" viewBox="0 0 36 36" fill="none">
+            <circle cx="18" cy="18" r="15" stroke="currentColor" stroke-width="1.7" stroke-opacity="0.5" />
+            <path d="M10 25 L24.5 10.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+            <polyline points="18.5,10.5 24.5,10.5 24.5,16.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="text-xs font-black text-white whitespace-nowrap">평타</span>
+          <span class="key-tag">V</span>
+        </button>
+
+        <!-- 수리검 부채꼴 [우클릭] 아이콘 버튼 (사진 속 3표창 부채꼴 실루엣) -->
+        <button id="btnMobileAltFire" title="수리검 부채꼴 [우클릭]" class="icon-skill-btn px-3.5 py-2 rounded-2xl flex-row gap-1.5">
+          <svg class="w-7 h-7 text-white" viewBox="0 0 44 44" fill="none">
+            <g transform="translate(4, 14) scale(0.62)" fill="currentColor">
+              <path d="M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z" />
+              <circle cx="12" cy="12" r="2.6" fill="#0f172a" />
+            </g>
+            <g transform="translate(15, 5) scale(0.62)" fill="currentColor">
+              <path d="M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z" />
+              <circle cx="12" cy="12" r="2.6" fill="#0f172a" />
+            </g>
+            <g transform="translate(26, 14) scale(0.62)" fill="currentColor">
+              <path d="M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z" />
+              <circle cx="12" cy="12" r="2.6" fill="#0f172a" />
+            </g>
+          </svg>
+          <span class="text-xs font-black text-white whitespace-nowrap">부채꼴</span>
+          <span class="key-tag">R-CLICK</span>
+        </button>
+
+        <!-- 수리검 연사 [좌클릭] 아이콘 버튼 (사진 속 3연발 수리검 실루엣) -->
+        <button id="btnMobileFire" title="수리검 연사 [좌클릭]" class="icon-skill-btn px-4 py-2 rounded-2xl flex-row gap-1.5">
+          <svg class="w-8 h-8 text-white" viewBox="0 0 48 48" fill="none">
+            <g transform="translate(4, 15) scale(0.72)" fill="currentColor">
+              <path d="M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z" />
+              <circle cx="12" cy="12" r="2.6" fill="#0f172a" />
+            </g>
+            <g transform="translate(16, 11) scale(0.72)" fill="currentColor">
+              <path d="M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z" />
+              <circle cx="12" cy="12" r="2.6" fill="#0f172a" />
+            </g>
+            <g transform="translate(26, 20) scale(0.72)" fill="currentColor">
+              <path d="M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z" />
+              <circle cx="12" cy="12" r="2.6" fill="#0f172a" />
+            </g>
+          </svg>
+          <span class="text-xs sm:text-sm font-black text-white whitespace-nowrap">연사</span>
+          <span class="key-tag">L-CLICK</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 하단 상태 HUD -->
+    <div class="fixed bottom-2 sm:bottom-3 inset-x-2 sm:inset-x-4 flex items-end justify-between gap-2">
+      <div class="glass-panel px-2.5 sm:px-3 py-2 rounded-xl w-32 sm:w-48 shrink-0">
+        <div class="flex justify-between items-baseline text-[11px] sm:text-xs font-bold text-slate-200 mb-1 whitespace-nowrap gap-1">
+          <span class="shrink-0">겐지</span>
+          <span id="hpText" class="tabular-nums whitespace-nowrap">200 / 200</span>
+        </div>
+        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+          <div id="hpBar" class="h-full bg-emerald-400 transition-all duration-100" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <div class="glass-panel px-2.5 sm:px-3 py-1.5 rounded-xl text-center min-w-[96px] sm:min-w-[140px] shrink-0">
+        <div class="text-[10px] sm:text-xs font-bold text-slate-300 whitespace-nowrap">용검 [Q]</div>
+        <div id="ultText" class="text-base sm:text-xl font-black text-emerald-300 tabular-nums whitespace-nowrap">100%</div>
+        <div id="ultSubText" class="text-[10px] text-emerald-200/80 whitespace-nowrap">용검 준비 완료</div>
+      </div>
+
+      <div class="glass-panel px-2.5 sm:px-3 py-2 rounded-xl text-right w-32 sm:w-48 shrink-0">
+        <div id="skillStatusText" class="text-[10px] sm:text-xs font-bold text-emerald-300 mb-0.5 whitespace-nowrap">E 준비 · SHIFT 준비</div>
+        <div id="ammoText" class="text-xs sm:text-sm font-extrabold text-slate-100 whitespace-nowrap tabular-nums">표창 30 / 30</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. 전역 상태 및 수학/3D 폴백 헬퍼
+    // =========================================================
+    let gameMode = 'training';
+    let gameActive = true;
+    let kills = 0;
+    let deaths = 0;
+    let lastTime = performance.now();
+    let walkBobTime = 0;
+    let primaryCooldown = 0;
+    let burstQueue = 0;
+    let burstIntervalTimer = 0;
+    let throwAnimTimer = 0;
+    let isMeleeing = false;
+    let meleeTimer = 0;
+    const meleeDuration = 0.24;
+    let meleeComboSwing = false;
+    let autoFirePrimary = false;
+    let autoFireAlt = false;
+    let playerHurtTimer = 0;
+    let cameraShakeTimer = 0;
+
+    let bladeSwingTimer = 0;
+    const bladeSwingDuration = 0.34;
+    let bladeDrawTimer = 0;
+    const bladeDrawDuration = 0.62;
+    let bladeSheatheTimer = 0;
+    const bladeSheatheDuration = 0.42;
+    let dragonSurgeTimer = 0;
+    const dragonSurgeDuration = 0.72;
+    let bladeComboIndex = 0;
+    let bladeHitApplied = false;
+    let nextSlashTopRightToBottomLeft = true;
+    let activeBladeTrail = null;
+    const bladeTrails = [];
+    const hitEffects = [];
+    const swiftStrikeEffects = [];
+    const deflectReboundEffects = [];
+    const muzzleFlashes = [];
+    const meleeSlashEffects = [];
+    let deflectBurstTimer = 0;
+    let deflectHandSide = 1;
+    let deflectGuardStep = 0;
+    let bladeDeflectCooldown = 0;
+    const deflectGuardAngles = [
+      { x: -0.24, y: 0.06, rotZ: 0.56, rotY: 0.34, bladeX: 0.06, bladeY: -0.14, bladeRotZ: -0.28 },
+      { x: 0.19, y: 0.08, rotZ: -0.46, rotY: -0.28, bladeX: -0.04, bladeY: -0.12, bladeRotZ: 0.24 },
+      { x: -0.28, y: -0.05, rotZ: 0.72, rotY: 0.42, bladeX: 0.08, bladeY: -0.18, bladeRotZ: -0.36 },
+      { x: 0.22, y: -0.04, rotZ: -0.62, rotY: -0.36, bladeX: -0.02, bladeY: -0.17, bladeRotZ: 0.32 }
+    ];
+    let enemyFireEnabled = true;
+    let keyListenerBound = false;
+    const keys = {};
+    const joyInput = { active: false, id: null, x: 0, y: 0 };
+    const joystickZone = document.getElementById('joystickZone');
+    const joystickKnob = document.getElementById('joystickKnob');
+
+    function spawnSwiftStrikeEffect(startPos, endPos, dir) {
+      const midPos = startPos.clone().add(endPos).multiplyScalar(0.5);
+      midPos.y -= 0.15;
+      const forward = dir.clone().normalize();
+      const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0));
+      if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+      right.normalize();
+
+      const streakGroup = new THREE.Group();
+      const streaks = [];
+      for (let i = -3; i <= 3; i++) {
+        const len = 3.2 + (3 - Math.abs(i)) * 0.65;
+        const mat = new THREE.MeshBasicMaterial({
+          color: i === 0 ? 0xd9f99d : 0x86efac,
+          transparent: true,
+          opacity: 0.78,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, 0.032, 0.032), mat);
+        const offset = right.clone().multiplyScalar(i * 0.46);
+        offset.y = -0.18 + Math.abs(i) * 0.05;
+        mesh.position.copy(offset);
+        streakGroup.add(mesh);
+        streaks.push({ mesh, mat, baseOffset: offset });
+      }
+
+      streakGroup.position.copy(startPos).addScaledVector(forward, 2.4);
+      streakGroup.lookAt(streakGroup.position.clone().add(forward));
+      scene.add(streakGroup);
+
+      swiftStrikeEffects.push({
+        start: startPos.clone(),
+        end: endPos.clone(),
+        mid: midPos,
+        dir: forward,
+        streakGroup,
+        streaks,
+        life: 0.16,
+        maxLife: 0.16
+      });
+    }
+
+    function updateSwiftStrikeEffects(dt) {
+      for (let i = swiftStrikeEffects.length - 1; i >= 0; i--) {
+        const fx = swiftStrikeEffects[i];
+        fx.life -= dt;
+        const ratio = Math.max(0, fx.life / fx.maxLife);
+        const progress = 1 - ratio;
+        if (fx.streakGroup && fx.streaks) {
+          fx.streakGroup.position.copy(fx.start).addScaledVector(fx.dir, 1.8 + progress * 6.2);
+          fx.streakGroup.lookAt(fx.streakGroup.position.clone().add(fx.dir));
+          fx.streaks.forEach((st, idx) => {
+            const wave = Math.sin(progress * Math.PI * 2 + idx);
+            st.mesh.position.set(
+              st.baseOffset.x * (0.9 + progress * 0.25),
+              st.baseOffset.y + wave * 0.04,
+              progress * 1.4
+            );
+            st.mat.opacity = ratio * 0.82;
+          });
+        }
+        if (fx.life <= 0) {
+          if (fx.streakGroup) scene.remove(fx.streakGroup);
+          fx.streaks?.forEach?.((st) => {
+            st.mesh?.geometry?.dispose?.();
+            st.mat?.dispose?.();
+          });
+          swiftStrikeEffects.splice(i, 1);
+        }
+      }
+    }
+
+    function spawnDeflectReboundEffect(pos, dir) {
+      deflectBurstTimer = 0.48;
+      deflectHandSide *= -1;
+      deflectGuardStep = (deflectGuardStep + 1) % deflectGuardAngles.length;
+      deflectReboundEffects.push({
+        pos: pos.clone(),
+        dir: dir.clone().normalize(),
+        handSide: deflectHandSide,
+        guardStep: deflectGuardStep,
+        life: 0.48,
+        maxLife: 0.48
+      });
+    }
+
+    function updateDeflectReboundEffects(dt) {
+      if (deflectBurstTimer > 0) {
+        deflectBurstTimer = Math.max(0, deflectBurstTimer - dt);
+      }
+      for (let i = deflectReboundEffects.length - 1; i >= 0; i--) {
+        deflectReboundEffects[i].life -= dt;
+        if (deflectReboundEffects[i].life <= 0) {
+          deflectReboundEffects.splice(i, 1);
+        }
+      }
+    }
+
+    function spawnMuzzleFlash(pos) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xfb7185,
+        transparent: true,
+        opacity: 0.95
+      });
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), mat);
+      mesh.position.copy(pos);
+      scene.add(mesh);
+      muzzleFlashes.push({
+        mesh,
+        mat,
+        life: 0.1,
+        maxLife: 0.1
+      });
+    }
+
+    function updateMuzzleFlashes(dt) {
+      for (let i = muzzleFlashes.length - 1; i >= 0; i--) {
+        const mf = muzzleFlashes[i];
+        mf.life -= dt;
+        const ratio = Math.max(0, mf.life / mf.maxLife);
+        mf.mesh.scale.setScalar(0.7 + (1 - ratio) * 1.4);
+        mf.mat.opacity = ratio * 0.95;
+        if (mf.life <= 0) {
+          scene.remove(mf.mesh);
+          mf.mesh.geometry?.dispose?.();
+          mf.mat?.dispose?.();
+          muzzleFlashes.splice(i, 1);
+        }
+      }
+    }
+
+    if (typeof window.THREE === 'undefined') {
+      class Vec3Fallback {
+        constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
+        set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; }
+        copy(v) { this.x = v.x; this.y = v.y; this.z = v.z; return this; }
+        clone() { return new Vec3Fallback(this.x, this.y, this.z); }
+        add(v) { this.x += v.x; this.y += v.y; this.z += v.z; return this; }
+        sub(v) { this.x -= v.x; this.y -= v.y; this.z -= v.z; return this; }
+        addScaledVector(v, s) { this.x += v.x * s; this.y += v.y * s; this.z += v.z * s; return this; }
+        multiplyScalar(s) { this.x *= s; this.y *= s; this.z *= s; return this; }
+        negate() { this.x = -this.x; this.y = -this.y; this.z = -this.z; return this; }
+        length() { return Math.hypot(this.x, this.y, this.z); }
+        lengthSq() { return this.x * this.x + this.y * this.y + this.z * this.z; }
+        normalize() { const l = this.length() || 1; this.x /= l; this.y /= l; this.z /= l; return this; }
+        dot(v) { return this.x * v.x + this.y * v.y + this.z * v.z; }
+        distanceTo(v) { return Math.hypot(this.x - v.x, this.y - v.y, this.z - v.z); }
+        applyQuaternion() { return this; }
+      }
+      class DummyObj {
+        constructor() {
+          this.position = new Vec3Fallback();
+          this.rotation = { x: 0, y: 0, z: 0, order: 'YXZ' };
+          this.scale = new Vec3Fallback(1, 1, 1);
+          this.quaternion = {};
+          this.visible = true;
+          this.children = [];
+          this.material = { opacity: 1 };
+        }
+        add(...objs) { this.children.push(...objs); }
+        remove() {}
+      }
+      window.THREE = {
+        Vector3: Vec3Fallback,
+        Group: DummyObj,
+        Scene: class extends DummyObj { constructor() { super(); this.background = null; this.fog = null; } },
+        PerspectiveCamera: class extends DummyObj { constructor() { super(); this.aspect = 1; } updateProjectionMatrix() {} },
+        Color: class { constructor() {} },
+        FogExp2: class { constructor() {} },
+        HemisphereLight: DummyObj,
+        DirectionalLight: DummyObj,
+        PointLight: class extends DummyObj { constructor() { super(); this.intensity = 0; } },
+        PlaneGeometry: class {},
+        BoxGeometry: class {},
+        CylinderGeometry: class {},
+        ConeGeometry: class {},
+        OctahedronGeometry: class {},
+        SphereGeometry: class {},
+        RingGeometry: class {},
+        Shape: class { moveTo() {} lineTo() {} quadraticCurveTo() {} closePath() {} },
+        ExtrudeGeometry: class {},
+        BufferGeometry: class { setAttribute() {} setIndex() {} computeVertexNormals() {} },
+        Float32BufferAttribute: class { constructor(arr, itemSize) { this.array = arr; this.itemSize = itemSize; } },
+        MeshBasicMaterial: class { constructor(opts = {}) { Object.assign(this, opts); this.opacity = opts.opacity ?? 1; } },
+        MeshStandardMaterial: class { constructor(opts = {}) { Object.assign(this, opts); this.opacity = opts.opacity ?? 1; } },
+        Mesh: class extends DummyObj { constructor(geo, mat) { super(); this.geometry = geo; this.material = mat; } },
+        WebGLRenderer: class { constructor() { throw new Error('WebGL unavailable'); } },
+        MathUtils: {
+          lerp: (a, b, t) => a + (b - a) * t
+        }
+      };
+    }
+
+    // =========================================================
+    // 2. 캔버스, 렌더러, 맵 및 플레이어 상태 초기화
+    // =========================================================
+    const canvas = document.getElementById('gameCanvas');
+    const fallbackCanvas = document.getElementById('fallbackCanvas');
+    const ctx2D = fallbackCanvas ? fallbackCanvas.getContext('2d') : null;
+
+    let renderer = null;
+    let use2DFallback = false;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1528);
+    scene.fog = new THREE.FogExp2(0x0b1528, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(
+      76,
+      Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight),
+      0.08,
+      160
+    );
+    camera.rotation.order = 'YXZ';
+    scene.add(camera);
+
+    function syncCanvasSizes() {
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+
+      if (fallbackCanvas) {
+        fallbackCanvas.width = w;
+        fallbackCanvas.height = h;
+      }
+      if (renderer && !use2DFallback) {
+        try {
+          renderer.setSize(w, h, false);
+        } catch (e) {
+          use2DFallback = true;
+        }
+      }
+      if (fallbackCanvas) {
+        fallbackCanvas.style.display = (use2DFallback || !renderer) ? 'block' : 'none';
+      }
+    }
+
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), false);
+      use2DFallback = false;
+    } catch (err) {
+      console.warn('WebGL 초기화 실패, 2D 폴백 렌더러로 전환합니다:', err);
+      renderer = null;
+      use2DFallback = true;
+    }
+
+    const hemiLight = new THREE.HemisphereLight(0xbae6fd, 0x1e293b, 1.05);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    dirLight.position.set(18, 28, 16);
+    scene.add(dirLight);
+
+    const bladeGlowLight = new THREE.PointLight(0x34d399, 0, 10);
+    camera.add(bladeGlowLight);
+    bladeGlowLight.position.set(0.4, 0.1, -0.7);
+
+    // 바닥 및 아레나 건축물(벽, 엄폐물, 중앙 링)
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x16243b, roughness: 0.72, metalness: 0.25 });
+    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), floorMat);
+    floorMesh.rotation.x = -Math.PI / 2;
+    scene.add(floorMesh);
+
+    const centerRingMat = new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide });
+    const centerRing = new THREE.Mesh(new THREE.RingGeometry(4.1, 4.45, 36), centerRingMat);
+    centerRing.rotation.x = -Math.PI / 2;
+    centerRing.position.set(0, 0.03, -10);
+    scene.add(centerRing);
+
+    // [x, y, z, width, height, depth]
+    const wallSpecs = [
+      [0, 4, -36, 72, 8, 2],
+      [0, 4, 36, 72, 8, 2],
+      [-36, 4, 0, 2, 8, 72],
+      [36, 4, 0, 2, 8, 72],
+      [-11, 1.5, -6, 3.2, 3, 2.2],
+      [11, 1.5, -6, 3.2, 3, 2.2],
+      [0, 2.0, -24, 5.5, 4, 2.0],
+      [-17, 1.6, 5, 2.8, 3.2, 2.8],
+      [17, 1.6, 5, 2.8, 3.2, 2.8]
+    ];
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x243652, roughness: 0.55, metalness: 0.35 });
+    const trimMat = new THREE.MeshBasicMaterial({ color: 0x34d399 });
+
+    wallSpecs.forEach(([x, y, z, wBox, hBox, dBox]) => {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(wBox, hBox, dBox), wallMat);
+      box.position.set(x, y, z);
+      scene.add(box);
+
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(wBox + 0.06, 0.12, dBox + 0.06), trimMat);
+      strip.position.set(x, y + hBox * 0.42, z);
+      scene.add(strip);
+    });
+
+    const player = {
+      pos: new THREE.Vector3(0, 1.7, 11),
+      vel: new THREE.Vector3(0, 0, 0),
+      yaw: 0,
+      pitch: 0,
+      hp: 200,
+      maxHp: 200,
+      ammo: 30,
+      maxAmmo: 30,
+      reloading: false,
+      reloadTimer: 0,
+      grounded: true,
+      jumpsLeft: 2,
+      dashCooldown: 0,
+      dashTimer: 0,
+      dashDir: new THREE.Vector3(0, 0, -1),
+      deflectTimer: 0,
+      deflectCooldown: 0,
+      ultCharge: 100,
+      bladeActive: false,
+      bladeTimer: 0,
+      bladeDuration: 6.0
+    };
+
+    // =========================================================
+    // 3. 1인칭 뷰모델(수리검 손 뷰모델, 튕겨내기 단검, 용검, 용머리)
+    // =========================================================
+    const viewmodelGroup = new THREE.Group();
+    camera.add(viewmodelGroup);
+
+    const shurikenGroup = new THREE.Group();
+    viewmodelGroup.add(shurikenGroup);
+
+    const armorDarkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.7 });
+    const armorSilverMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 });
+    const shurikenSteelMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.28, metalness: 0.85 });
+    const shurikenAccentMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.8 });
+    const shurikenGoldMat = new THREE.MeshStandardMaterial({
+      color: 0x65a30d,
+      emissive: 0x3f6212,
+      emissiveIntensity: 0.9,
+      roughness: 0.24,
+      metalness: 0.65,
+      side: THREE.DoubleSide
+    });
+    const shurikenBladeSilverMat = new THREE.MeshStandardMaterial({
+      color: 0x3f4752,
+      emissive: 0x162418,
+      emissiveIntensity: 0.35,
+      roughness: 0.25,
+      metalness: 0.82,
+      side: THREE.DoubleSide
+    });
+    const shurikenLimeEdgeMat = new THREE.MeshStandardMaterial({
+      color: 0x9eff1a,
+      emissive: 0x58e800,
+      emissiveIntensity: 1.95,
+      roughness: 0.16,
+      metalness: 0.15,
+      side: THREE.DoubleSide
+    });
+    const shurikenCoreGlowMat = new THREE.MeshStandardMaterial({
+      color: 0x9eff1a,
+      emissive: 0x4ade80,
+      emissiveIntensity: 1.85,
+      roughness: 0.16,
+      metalness: 0.15,
+      side: THREE.DoubleSide
+    });
+    const bladeInnerDarkMat = new THREE.MeshStandardMaterial({
+      color: 0x223624,
+      emissive: 0x0c2410,
+      emissiveIntensity: 0.22,
+      roughness: 0.3,
+      metalness: 0.65,
+      side: THREE.DoubleSide
+    });
+    const edgeLimeGlowMat = new THREE.MeshStandardMaterial({
+      color: 0x9eff1a,
+      emissive: 0x58e800,
+      emissiveIntensity: 1.65,
+      roughness: 0.14,
+      metalness: 0.12,
+      side: THREE.DoubleSide
+    });
+    const gripOliveMat = new THREE.MeshStandardMaterial({
+      color: 0x5f8f22,
+      emissive: 0x1a2b07,
+      emissiveIntensity: 0.2,
+      roughness: 0.34,
+      metalness: 0.35
+    });
+    const gripFrameDarkMat = new THREE.MeshStandardMaterial({
+      color: 0x151c24,
+      roughness: 0.38,
+      metalness: 0.85
+    });
+    const guardGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xe3b82b,
+      emissive: 0x543c04,
+      emissiveIntensity: 0.34,
+      roughness: 0.2,
+      metalness: 0.9
+    });
+    const guardSilverMat = new THREE.MeshStandardMaterial({
+      color: 0xd8e0e8,
+      emissive: 0x1e293b,
+      emissiveIntensity: 0.18,
+      roughness: 0.24,
+      metalness: 0.88
+    });
+
+    // 1인칭 근접 공격용 단검(Wakizashi) 뷰모델
+    const meleeBladeGroup = new THREE.Group();
+    const meleeDaggerHandle = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.046, 0.17), gripFrameDarkMat);
+    meleeDaggerHandle.position.set(0, 0, 0.07);
+    meleeBladeGroup.add(meleeDaggerHandle);
+
+    const meleeDaggerWrap = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.036, 0.12), gripOliveMat);
+    meleeDaggerWrap.position.set(0, 0.006, 0.065);
+    meleeBladeGroup.add(meleeDaggerWrap);
+
+    const meleeDaggerGuard = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.022, 0.045), guardGoldMat);
+    meleeDaggerGuard.position.set(0, 0.004, -0.022);
+    meleeBladeGroup.add(meleeDaggerGuard);
+
+    const meleeDaggerBlade = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.048, 0.36), guardSilverMat);
+    meleeDaggerBlade.position.set(0, 0.006, -0.21);
+    meleeDaggerBlade.rotation.x = 0.04;
+    meleeBladeGroup.add(meleeDaggerBlade);
+
+    const meleeDaggerEdge = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.014, 0.35), edgeLimeGlowMat);
+    meleeDaggerEdge.position.set(0, -0.016, -0.21);
+    meleeBladeGroup.add(meleeDaggerEdge);
+
+    const meleeGloveMesh = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.095, 0.14), armorDarkMat);
+    meleeGloveMesh.position.set(0.02, -0.025, 0.08);
+    meleeBladeGroup.add(meleeGloveMesh);
+
+    meleeBladeGroup.position.set(0.32, -0.22, -0.38);
+    meleeBladeGroup.rotation.set(0.18, -0.28, -0.35);
+    meleeBladeGroup.visible = false;
+    viewmodelGroup.add(meleeBladeGroup);
+
+    const sweptBladeShape = new THREE.Shape();
+    sweptBladeShape.moveTo(0.012, -0.008);
+    sweptBladeShape.quadraticCurveTo(0.044, -0.022, 0.082, 0.003);
+    sweptBladeShape.quadraticCurveTo(0.048, 0.014, 0.012, 0.009);
+    sweptBladeShape.closePath();
+
+    const sweptBladeGeo = new THREE.ExtrudeGeometry(sweptBladeShape, {
+      depth: 0.007,
+      bevelEnabled: true,
+      bevelSegments: 2,
+      steps: 1,
+      bevelSize: 0.002,
+      bevelThickness: 0.002
+    });
+    sweptBladeGeo.rotateX(Math.PI / 2);
+
+    const limeEdgeShape = new THREE.Shape();
+    limeEdgeShape.moveTo(0.016, 0.001);
+    limeEdgeShape.quadraticCurveTo(0.05, 0.002, 0.084, 0.004);
+    limeEdgeShape.quadraticCurveTo(0.048, 0.016, 0.016, 0.011);
+    limeEdgeShape.closePath();
+
+    const limeEdgeGeo = new THREE.ExtrudeGeometry(limeEdgeShape, {
+      depth: 0.005,
+      bevelEnabled: true,
+      bevelSegments: 1,
+      steps: 1,
+      bevelSize: 0.0015,
+      bevelThickness: 0.0015
+    });
+    limeEdgeGeo.rotateX(Math.PI / 2);
+
+    function createShurikenDiscMesh(scale = 1) {
+      const disc = new THREE.Group();
+      disc.scale.setScalar(scale);
+
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.013, 24), shurikenSteelMat);
+      disc.add(hub);
+
+      const outerGreenRing = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.016, 24), shurikenGoldMat);
+      disc.add(outerGreenRing);
+
+      const darkCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.0175, 22), shurikenAccentMat);
+      disc.add(darkCollar);
+
+      const limeRing = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.019, 22), shurikenCoreGlowMat);
+      disc.add(limeRing);
+
+      const centerSocket = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.02, 16), shurikenAccentMat);
+      disc.add(centerSocket);
+
+      for (let b = 0; b < 4; b++) {
+        const bladeGroup = new THREE.Group();
+        bladeGroup.rotation.y = (b * Math.PI) / 2 + 0.22;
+
+        const bladeMesh = new THREE.Mesh(sweptBladeGeo, shurikenBladeSilverMat);
+        bladeMesh.position.y = 0.0042;
+        bladeGroup.add(bladeMesh);
+
+        const goldStrutMesh = new THREE.Mesh(limeEdgeGeo, shurikenGoldMat);
+        goldStrutMesh.scale.set(0.92, 1.35, 1.15);
+        goldStrutMesh.position.set(-0.002, 0.006, -0.002);
+        bladeGroup.add(goldStrutMesh);
+
+        const limeEdgeMesh = new THREE.Mesh(limeEdgeGeo, shurikenLimeEdgeMat);
+        limeEdgeMesh.scale.set(1.03, 1.15, 1.18);
+        limeEdgeMesh.position.y = 0.0052;
+        bladeGroup.add(limeEdgeMesh);
+
+        for (let tIdx = 1; tIdx <= 4; tIdx++) {
+          const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.0045, 0.008, 0.0045), shurikenLimeEdgeMat);
+          tooth.position.set(0.022 + tIdx * 0.0095, 0.0055, -0.009 - tIdx * 0.0012);
+          bladeGroup.add(tooth);
+        }
+
+        disc.add(bladeGroup);
+      }
+      return disc;
+    }
+
+    const viewmodelStars = [];
+    const starOffsets = [
+      [-0.026, 0.034, -0.016, -0.32],
+      [0.0, 0.003, 0.0, -0.16],
+      [0.026, -0.026, 0.016, 0.02]
+    ];
+    starOffsets.forEach(([sx, sy, sz, rz]) => {
+      const disc = createShurikenDiscMesh(1.22);
+      disc.position.set(sx, sy, sz);
+      disc.rotation.set(0.76, 0.28, rz);
+      shurikenGroup.add(disc);
+      viewmodelStars.push(disc);
+    });
+
+    // 튕겨내기(E)용 짧은 단검 뷰모델
+    const deflectDaggerGroup = new THREE.Group();
+    const daggerGrip = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.046, 0.042), gripFrameDarkMat);
+    daggerGrip.position.set(0.11, 0, 0);
+    deflectDaggerGroup.add(daggerGrip);
+
+    const daggerOliveAccent = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.036, 0.052), gripOliveMat);
+    daggerOliveAccent.position.set(0.105, 0.004, 0);
+    deflectDaggerGroup.add(daggerOliveAccent);
+
+    const daggerGuard = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.11, 0.068), guardGoldMat);
+    daggerGuard.position.set(-0.004, 0.004, 0);
+    deflectDaggerGroup.add(daggerGuard);
+
+    const daggerBlade = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.038, 0.016), guardSilverMat);
+    daggerBlade.position.set(-0.205, 0.006, 0);
+    daggerBlade.rotation.z = 0.04;
+    deflectDaggerGroup.add(daggerBlade);
+
+    const daggerEdge = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.012, 0.02), edgeLimeGlowMat);
+    daggerEdge.position.set(-0.205, -0.012, 0);
+    deflectDaggerGroup.add(daggerEdge);
+
+    const deflectLeadHand = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.085, 0.095), armorDarkMat);
+    deflectLeadHand.position.set(0.055, -0.045, 0.03);
+    deflectLeadHand.rotation.set(0.2, 0.15, 0.35);
+    deflectDaggerGroup.add(deflectLeadHand);
+
+    const deflectRearHand = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.1), armorDarkMat);
+    deflectRearHand.position.set(0.205, -0.035, 0.025);
+    deflectRearHand.rotation.set(0.15, -0.2, -0.25);
+    deflectDaggerGroup.add(deflectRearHand);
+
+    const deflectRearKnucklePlate = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.026, 0.055), guardGoldMat);
+    deflectRearKnucklePlate.position.set(0.215, 0.022, 0.015);
+    deflectDaggerGroup.add(deflectRearKnucklePlate);
+
+    // 튕겨내기 발동 시 왼쪽 전완/손이 위로 치솟으며 초록 에너지 오라를 띄는 모션 파츠
+    const deflectGreenArmGroup = new THREE.Group();
+    const deflectGreenAuraMat = new THREE.MeshBasicMaterial({
+      color: 0x84cc16,
+      transparent: true,
+      opacity: 0.56,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const deflectGreenGlowMat = new THREE.MeshBasicMaterial({
+      color: 0xbef264,
+      transparent: true,
+      opacity: 0.72,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const deflectGreenArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.48, 0.125), deflectGreenAuraMat);
+    deflectGreenArmMesh.position.set(0, -0.22, 0.04);
+    deflectGreenArmMesh.rotation.set(0.22, 0.08, -0.26);
+    deflectGreenArmGroup.add(deflectGreenArmMesh);
+
+    const deflectGreenPalmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.12, 0.11), deflectGreenGlowMat);
+    deflectGreenPalmMesh.position.set(-0.015, 0.03, 0.02);
+    deflectGreenArmGroup.add(deflectGreenPalmMesh);
+
+    for (let f = 0; f < 4; f++) {
+      const finger = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.11, 0.026), deflectGreenGlowMat);
+      finger.position.set(-0.055 + f * 0.028, 0.125, 0.015 - Math.abs(f - 1.5) * 0.008);
+      finger.rotation.z = -0.14 + f * 0.06;
+      deflectGreenArmGroup.add(finger);
+    }
+
+    deflectGreenArmGroup.position.set(-0.19, -0.02, -0.45);
+    deflectGreenArmGroup.rotation.set(0.24, 0.26, 0.44);
+    deflectGreenArmGroup.visible = false;
+    viewmodelGroup.add(deflectGreenArmGroup);
+
+    // 튕겨내기 발동 시 상단에서 칼자루/손잡이를 쥐고 받치는 초록 에너지 팔/단검 모션
+    const deflectTopBladePivot = new THREE.Group();
+    const deflectTopHilt = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.045, 0.045), gripFrameDarkMat);
+    deflectTopHilt.position.set(0.06, 0, 0);
+    deflectTopBladePivot.add(deflectTopHilt);
+
+    const deflectTopBlade = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.032, 0.014), deflectGreenGlowMat);
+    deflectTopBlade.position.set(-0.24, -0.02, 0);
+    deflectTopBlade.rotation.z = -0.16;
+    deflectTopBladePivot.add(deflectTopBlade);
+
+    deflectTopBladePivot.position.set(-0.08, 0.22, -0.44);
+    deflectTopBladePivot.rotation.set(0.12, 0.16, 0.14);
+    deflectTopBladePivot.visible = false;
+    viewmodelGroup.add(deflectTopBladePivot);
+
+    const deflectRightGreenArmGroup = new THREE.Group();
+    const deflectRightGreenArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.48, 0.125), deflectGreenAuraMat);
+    deflectRightGreenArmMesh.position.set(0, -0.22, 0.04);
+    deflectRightGreenArmMesh.rotation.set(0.22, -0.08, 0.26);
+    deflectRightGreenArmGroup.add(deflectRightGreenArmMesh);
+
+    const deflectRightGreenPalmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.12, 0.11), deflectGreenGlowMat);
+    deflectRightGreenPalmMesh.position.set(0.015, 0.03, 0.02);
+    deflectRightGreenArmGroup.add(deflectRightGreenPalmMesh);
+
+    for (let f = 0; f < 4; f++) {
+      const finger = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.11, 0.026), deflectGreenGlowMat);
+      finger.position.set(-0.028 + f * 0.028, 0.125, 0.015 - Math.abs(f - 1.5) * 0.008);
+      finger.rotation.z = 0.14 - f * 0.06;
+      deflectRightGreenArmGroup.add(finger);
+    }
+
+    deflectRightGreenArmGroup.position.set(0.21, -0.02, -0.45);
+    deflectRightGreenArmGroup.rotation.set(0.24, -0.26, -0.44);
+    deflectRightGreenArmGroup.visible = false;
+    viewmodelGroup.add(deflectRightGreenArmGroup);
+
+    deflectDaggerGroup.position.set(0.02, -0.17, -0.46);
+    deflectDaggerGroup.rotation.set(0.06, 0.08, -0.12);
+    deflectDaggerGroup.visible = false;
+    viewmodelGroup.add(deflectDaggerGroup);
+
+    // 용검 발동 시 치솟는 연두·라임빛 용머리 & 몸통 머티리얼
+    const dragonHeadMat = new THREE.MeshStandardMaterial({
+      color: 0xd9f99d,
+      emissive: 0x84cc16,
+      emissiveIntensity: 1.55,
+      roughness: 0.24,
+      metalness: 0.14,
+      transparent: true,
+      opacity: 0.98,
+      side: THREE.DoubleSide
+    });
+    const dragonScaleRidgeMat = new THREE.MeshStandardMaterial({
+      color: 0xecfccb,
+      emissive: 0xa3e635,
+      emissiveIntensity: 1.75,
+      roughness: 0.22,
+      metalness: 0.16,
+      transparent: true,
+      opacity: 0.98,
+      side: THREE.DoubleSide
+    });
+    const dragonHornMat = new THREE.MeshStandardMaterial({
+      color: 0xf7fee7,
+      emissive: 0xbef264,
+      emissiveIntensity: 1.95,
+      roughness: 0.16,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.98,
+      side: THREE.DoubleSide
+    });
+    const dragonMawGlowMat = new THREE.MeshBasicMaterial({
+      color: 0xeaff96,
+      transparent: true,
+      opacity: 0.95
+    });
+
+    // 조각된 용머리 끝부분(주둥아리·콧등 능선·코끝·벌어진 턱·위아래 송곳니·뿔·수염·몸통)
+    const dragonHeadSurgeGroup = new THREE.Group();
+    dragonHeadSurgeGroup.scale.setScalar(0.96);
+
+    const dragonNeckCore = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 0.56, 12), dragonHeadMat);
+    dragonNeckCore.rotation.x = Math.PI * 0.44;
+    dragonNeckCore.position.set(0, -0.14, 0.14);
+    dragonHeadSurgeGroup.add(dragonNeckCore);
+
+    const dragonSkull = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.22, 0.54), dragonHeadMat);
+    dragonSkull.position.set(0, 0.12, -0.14);
+    dragonHeadSurgeGroup.add(dragonSkull);
+
+    const dragonSnoutTaper = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.44, 6), dragonHornMat);
+    dragonSnoutTaper.rotation.x = -Math.PI * 0.52;
+    dragonSnoutTaper.position.set(0, 0.11, -0.52);
+    dragonHeadSurgeGroup.add(dragonSnoutTaper);
+
+    const dragonSnoutBridge = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.46), dragonHornMat);
+    dragonSnoutBridge.position.set(0, 0.19, -0.44);
+    dragonSnoutBridge.rotation.x = 0.08;
+    dragonHeadSurgeGroup.add(dragonSnoutBridge);
+
+    const dragonNoseTip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), dragonHornMat);
+    dragonNoseTip.scale.set(1.1, 0.85, 1.25);
+    dragonNoseTip.position.set(0, 0.12, -0.71);
+    dragonHeadSurgeGroup.add(dragonNoseTip);
+
+    const dragonMawCore = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), dragonMawGlowMat);
+    dragonMawCore.scale.set(0.95, 0.8, 1.35);
+    dragonMawCore.position.set(0, -0.02, -0.28);
+    dragonHeadSurgeGroup.add(dragonMawCore);
+
+    const dragonJaw = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.11, 0.54), dragonScaleRidgeMat);
+    dragonJaw.rotation.x = 0.34;
+    dragonJaw.position.set(0, -0.18, -0.32);
+    dragonHeadSurgeGroup.add(dragonJaw);
+
+    for (const side of [-1, 1]) {
+      const nostril = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, 0.07), dragonScaleRidgeMat);
+      nostril.position.set(side * 0.095, 0.14, -0.64);
+      dragonHeadSurgeGroup.add(nostril);
+
+      const upperFang = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.13, 6), dragonHornMat);
+      upperFang.rotation.x = Math.PI;
+      upperFang.position.set(side * 0.11, 0.01, -0.56);
+      dragonHeadSurgeGroup.add(upperFang);
+
+      const lowerFang = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.11, 6), dragonHornMat);
+      lowerFang.position.set(side * 0.095, -0.11, -0.51);
+      dragonHeadSurgeGroup.add(lowerFang);
+
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.065, 0.24), dragonHornMat);
+      brow.position.set(side * 0.14, 0.21, -0.26);
+      brow.rotation.set(0.12, side * 0.2, -side * 0.26);
+      dragonHeadSurgeGroup.add(brow);
+
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), dragonMawGlowMat);
+      eye.position.set(side * 0.15, 0.14, -0.28);
+      dragonHeadSurgeGroup.add(eye);
+
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.78, 8), dragonHornMat);
+      horn.position.set(side * 0.21, 0.38, 0.04);
+      horn.rotation.set(-0.78, 0, -side * 0.42);
+      dragonHeadSurgeGroup.add(horn);
+
+      const whisker = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.005, 1.25, 7), dragonHornMat);
+      whisker.position.set(side * 0.52, 0.01, -0.28);
+      whisker.rotation.set(0.22, side * 0.65, side * 1.18);
+      dragonHeadSurgeGroup.add(whisker);
+
+      const cheekFin = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.54, 6), dragonHeadMat);
+      cheekFin.position.set(side * 0.32, 0.08, 0.1);
+      cheekFin.rotation.set(0.2, 0, -side * 1.15);
+      dragonHeadSurgeGroup.add(cheekFin);
+    }
+
+    const dragonBodySegments = [];
+    for (let s = 0; s < 6; s++) {
+      const segGroup = new THREE.Group();
+      const segRadius = Math.max(0.14, 0.34 - s * 0.036);
+      const segBody = new THREE.Mesh(new THREE.CylinderGeometry(segRadius * 0.92, segRadius, 0.36, 12), dragonHeadMat);
+      segBody.rotation.x = Math.PI * 0.42;
+      segGroup.add(segBody);
+
+      const ridgeFin = new THREE.Mesh(new THREE.ConeGeometry(segRadius * 0.34, segRadius * 1.25, 5), dragonHornMat);
+      ridgeFin.position.set(0, segRadius * 0.95, 0);
+      ridgeFin.rotation.x = -0.35;
+      segGroup.add(ridgeFin);
+
+      segGroup.position.set(0.06 * s, -0.22 - s * 0.28, 0.16 + s * 0.24);
+      dragonHeadSurgeGroup.add(segGroup);
+      dragonBodySegments.push(segGroup);
+    }
+
+    dragonHeadSurgeGroup.position.set(0.56, -0.54, -0.92);
+    dragonHeadSurgeGroup.rotation.set(0.32, -0.42, -0.1);
+    dragonHeadSurgeGroup.visible = false;
+    camera.add(dragonHeadSurgeGroup);
+
+    const bladeHandArm = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.145, 0.54), armorDarkMat);
+    bladeHandArm.position.set(0.08, -0.175, 0.32);
+    bladeHandArm.rotation.set(0.28, -0.22, -0.16);
+
+    const bladeArmorPlate = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.052, 0.32), armorSilverMat);
+    bladeArmorPlate.position.set(0.06, -0.102, 0.25);
+    bladeArmorPlate.rotation.set(0.28, -0.22, -0.16);
+
+    const bladeHandGlove = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.115, 0.2), armorDarkMat);
+    bladeHandGlove.position.set(0.015, -0.02, 0.08);
+
+    const hiltCore = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.072, 0.39), gripFrameDarkMat);
+    hiltCore.position.set(0, 0, 0.125);
+
+    const hiltGreenWrap = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.056, 0.29), gripOliveMat);
+    hiltGreenWrap.position.set(0, 0.012, 0.095);
+
+    const bladeSpineOliveMat = new THREE.MeshStandardMaterial({
+      color: 0x76b81d,
+      emissive: 0x2f5408,
+      emissiveIntensity: 0.5,
+      roughness: 0.22,
+      metalness: 0.45,
+      side: THREE.DoubleSide
+    });
+
+    const pommelSilver = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.086, 0.058), guardSilverMat);
+    pommelSilver.position.set(0, -0.005, 0.33);
+    pommelSilver.rotation.x = 0.30;
+
+    const mechGoldBlock = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.076, 0.105), guardGoldMat);
+    mechGoldBlock.position.set(0, -0.006, -0.065);
+
+    const mechGoldPin = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.084, 18), guardGoldMat);
+    mechGoldPin.rotation.z = Math.PI / 2;
+    mechGoldPin.position.set(0, 0.018, -0.076);
+
+    const habakiSilverTop = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.135, 0.065), guardSilverMat);
+    habakiSilverTop.position.set(0, 0.052, -0.106);
+    habakiSilverTop.rotation.x = -0.34;
+
+    const guardLowerSilverFin = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.155, 0.052), guardSilverMat);
+    guardLowerSilverFin.position.set(0, -0.088, -0.116);
+    guardLowerSilverFin.rotation.x = 0.38;
+
+    const dragonBladeGroup = new THREE.Group();
+    dragonBladeGroup.add(
+      bladeHandArm, bladeArmorPlate, bladeHandGlove,
+      hiltCore, hiltGreenWrap, pommelSilver,
+      mechGoldBlock, mechGoldPin, habakiSilverTop, guardLowerSilverFin
+    );
+
+    const bladeSegments = 80;
+    const bladeLen = 1.45;
+    const zStart = -0.155;
+    const bladeCurve = (t) => -0.105 * Math.pow(t, 1.45);
+    const bladeLift = (t) => 0.11 * Math.sin(t * Math.PI * 0.62) - 0.19 * Math.pow(t, 1.9);
+    const bladeWidth = (t) => Math.max(0.008, 0.142 * (1.0 - 0.91 * Math.pow(Math.max(0, (t - 0.22) / 0.78), 1.15)));
+
+    function buildBladeBand(mat, yStart, yEnd) {
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+      for (let i = 0; i <= bladeSegments; i++) {
+        const t = i / bladeSegments;
+        const z = zStart - t * bladeLen;
+        const cx = bladeCurve(t);
+        const cy = bladeLift(t);
+        const w = bladeWidth(t);
+        positions.push(cx, cy + (yStart - 0.5) * w, z);
+        positions.push(cx, cy + (yEnd - 0.5) * w, z);
+        uvs.push(t, 0, t, 1);
+        if (i < bladeSegments) {
+          const b = i * 2;
+          indices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return new THREE.Mesh(geo, mat);
+    }
+
+    dragonBladeGroup.add(buildBladeBand(bladeInnerDarkMat, 0.18, 0.72));
+    dragonBladeGroup.add(buildBladeBand(bladeSpineOliveMat, 0.68, 1.03));
+    dragonBladeGroup.add(buildBladeBand(edgeLimeGlowMat, 0.0, 0.38));
+
+    const segStep = bladeLen / bladeSegments;
+    for (let i = 2; i < bladeSegments - 2; i += 2) {
+      const t = (i + 0.5) / bladeSegments;
+      const z = zStart - t * bladeLen;
+      const cx = bladeCurve(t);
+      const lift = bladeLift(t);
+      const width = bladeWidth(t);
+      const baseY = lift - width * 0.46;
+      const tipY = baseY - 0.036;
+      const toothGeo = new THREE.BufferGeometry();
+      toothGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+        cx, baseY, z + segStep * 0.75,
+        cx, tipY, z - segStep * 0.25,
+        cx, baseY, z - segStep * 0.95
+      ], 3));
+      toothGeo.computeVertexNormals();
+      dragonBladeGroup.add(new THREE.Mesh(toothGeo, edgeLimeGlowMat));
+    }
+
+    dragonBladeGroup.scale.setScalar(0.46);
+    dragonBladeGroup.rotation.order = 'YXZ';
+    dragonBladeGroup.position.set(0.58, 0.045, -0.56);
+    dragonBladeGroup.rotation.set(0.035, 0.44, 0.02);
+    dragonBladeGroup.visible = false;
+    viewmodelGroup.add(dragonBladeGroup);
+
+    // =========================================================
+    // 4. 적 타겟, 투사체, 검기/질풍참/튕겨내기/타격 이펙트
+    // =========================================================
+    const enemies = [];
+    const projectiles = [];
+
+    function createEnemyMesh(x, z, isBoss = false) {
+      const group = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: isBoss ? 0xf97316 : 0xf43f5e,
+        emissive: 0x000000,
+        emissiveIntensity: 0,
+        roughness: 0.4,
+        metalness: 0.25
+      });
+      const headMat = new THREE.MeshStandardMaterial({
+        color: 0xfef08a,
+        emissive: 0x000000,
+        emissiveIntensity: 0,
+        roughness: 0.3,
+        metalness: 0.2
+      });
+
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 1.45, 16), bodyMat);
+      body.position.y = 0.725;
+      group.add(body);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 16), headMat);
+      head.position.y = 1.68;
+      group.add(head);
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.75, 0.92, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfb7185, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.02;
+      group.add(ring);
+
+      group.position.set(x, 0, z);
+      scene.add(group);
+      return { group, bodyMat, headMat };
+    }
+
+    function setupEnemies() {
+      enemies.forEach((e) => scene.remove(e.mesh));
+      enemies.length = 0;
+      const spawns = gameMode === 'training'
+        ? [
+            [-6.5, -13.5, 200, false],
+            [0.0, -16.5, 250, true],
+            [6.5, -13.5, 200, false],
+            [-12.0, -8.5, 200, false],
+            [12.0, -8.5, 200, false]
+          ]
+        : [
+            [-7.5, -15.0, 200, false],
+            [0.0, -18.5, 250, true],
+            [7.5, -15.0, 200, false]
+          ];
+
+      spawns.forEach(([x, z, hp, isBoss], idx) => {
+        const { group: enemyGroup, bodyMat, headMat } = createEnemyMesh(x, z, isBoss);
+        const barrel = new THREE.Mesh(
+          new THREE.BoxGeometry(0.16, 0.16, 0.72),
+          new THREE.MeshBasicMaterial({ color: isBoss ? 0xfacc15 : 0xff6b8b })
+        );
+        barrel.position.set(0, 1.18, 0.58);
+        enemyGroup.add(barrel);
+
+        enemies.push({
+          mesh: enemyGroup,
+          bodyMat,
+          headMat,
+          hitFlashTimer: 0,
+          barrel,
+          basePos: new THREE.Vector3(x, 0, z),
+          hp,
+          maxHp: hp,
+          alive: true,
+          respawnTimer: 0,
+          shootTimer: 1.0 + idx * 0.35,
+          moveSpeed: isBoss ? 1.15 : 1.55,
+          phase: idx * 1.2
+        });
+      });
+    }
+
+    function showNotice(text) {
+      const el = document.getElementById('centerNotice');
+      if (!el) return;
+      el.textContent = text;
+      el.style.opacity = '1';
+      clearTimeout(showNotice._timer);
+      showNotice._timer = setTimeout(() => {
+        el.style.opacity = '0';
+      }, 1100);
+    }
+
+    function triggerHitMarker(isCrit = false) {
+      const marker = document.getElementById('hitMarker');
+      if (!marker) return;
+      marker.classList.toggle('crit', !!isCrit);
+      marker.style.opacity = '1';
+      marker.style.transform = isCrit ? 'scale(1.32)' : 'scale(1.1)';
+      clearTimeout(triggerHitMarker._timer);
+      triggerHitMarker._timer = setTimeout(() => {
+        marker.style.opacity = '0';
+        marker.style.transform = 'scale(0.75)';
+      }, 145);
+    }
+
+    function triggerPlayerHurtEffect() {
+      playerHurtTimer = 0.26;
+      cameraShakeTimer = 0.16;
+      const vig = document.getElementById('damageVignette');
+      if (vig) {
+        vig.style.opacity = '1';
+        clearTimeout(triggerPlayerHurtEffect._timer);
+        triggerPlayerHurtEffect._timer = setTimeout(() => {
+          vig.style.opacity = '0';
+        }, 160);
+      }
+    }
+
+    function spawnDamagePopup(worldPos, amount, isCrit = false) {
+      if (!worldPos) return;
+      let screenX = window.innerWidth * 0.5 + (Math.random() - 0.5) * 32;
+      let screenY = window.innerHeight * 0.46;
+      if (typeof worldPos.clone === 'function' && typeof worldPos.project === 'function') {
+        const projected = worldPos.clone().add(new THREE.Vector3(0, 0.45, 0)).project(camera);
+        if (projected.z <= 1) {
+          screenX = (projected.x * 0.5 + 0.5) * window.innerWidth + (Math.random() - 0.5) * 24;
+          screenY = (-projected.y * 0.5 + 0.5) * window.innerHeight;
+        }
+      }
+      const el = document.createElement('div');
+      el.className = `damage-popup${isCrit ? ' crit' : ''}`;
+      el.textContent = `${isCrit ? '⚡' : ''}-${Math.round(amount)}`;
+      el.style.left = `${screenX}px`;
+      el.style.top = `${screenY}px`;
+      document.body.appendChild(el);
+      requestAnimationFrame(() => {
+        el.style.transform = 'translate(-50%, -185%) scale(1.08)';
+        el.style.opacity = '0';
+      });
+      setTimeout(() => {
+        el.remove();
+      }, 500);
+    }
+
+    function spawnHitEffect(pos, isCrit = false) {
+      const origin = pos ? pos.clone() : new THREE.Vector3(0, 1.2, -12);
+      const ringGeo = new THREE.RingGeometry(0.16, isCrit ? 0.42 : 0.32, 20);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: isCrit ? 0xfef08a : 0x4ade80,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.95
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.copy(origin);
+      ring.lookAt(camera.position);
+      scene.add(ring);
+
+      const sparks = [];
+      for (let i = 0; i < (isCrit ? 10 : 6); i++) {
+        const angle = (i / (isCrit ? 10 : 6)) * Math.PI * 2 + Math.random() * 0.3;
+        const speed = 4.5 + Math.random() * 5.5;
+        const vel = new THREE.Vector3(
+          Math.cos(angle) * speed,
+          (Math.random() - 0.25) * 6.5,
+          Math.sin(angle) * speed
+        );
+        const spark = new THREE.Mesh(
+          new THREE.BoxGeometry(0.06, 0.06, 0.24),
+          new THREE.MeshBasicMaterial({ color: isCrit ? 0xfef08a : 0x86efac })
+        );
+        spark.position.copy(origin);
+        scene.add(spark);
+        sparks.push({ mesh: spark, vel });
+      }
+
+      hitEffects.push({
+        pos: origin,
+        ring,
+        ringMat,
+        sparks,
+        isCrit,
+        life: 0.24,
+        maxLife: 0.24
+      });
+    }
+
+    function updateHitEffects(dt) {
+      for (let i = hitEffects.length - 1; i >= 0; i--) {
+        const fx = hitEffects[i];
+        fx.life -= dt;
+        const ratio = Math.max(0, fx.life / fx.maxLife);
+        if (fx.ring && fx.ringMat) {
+          fx.ring.scale.setScalar(1 + (1 - ratio) * 2.2);
+          fx.ringMat.opacity = ratio * 0.95;
+        }
+        if (fx.sparks) {
+          fx.sparks.forEach((sp) => {
+            sp.mesh.position.addScaledVector(sp.vel, dt);
+            sp.vel.multiplyScalar(0.9);
+            sp.mesh.material.opacity = ratio;
+          });
+        }
+        if (fx.life <= 0) {
+          if (fx.ring) {
+            scene.remove(fx.ring);
+            fx.ring.geometry?.dispose?.();
+          }
+          fx.ringMat?.dispose?.();
+          if (fx.sparks) {
+            fx.sparks.forEach((sp) => {
+              scene.remove(sp.mesh);
+              sp.mesh.geometry?.dispose?.();
+              sp.mesh.material?.dispose?.();
+            });
+          }
+          hitEffects.splice(i, 1);
+        }
+      }
+    }
+
+    function spawnMeleeSlashEffect(origin, dir, isAltArc) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: isAltArc ? 0x9eff1a : 0x4ade80,
+        transparent: true,
+        opacity: 0.92,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const slashGroup = new THREE.Group();
+      const arc = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.48, 22, 1, -0.85, 1.7), mat);
+      arc.scale.set(1.25, 0.65, 1);
+      slashGroup.add(arc);
+
+      const coreStreak = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.06, 0.04), new THREE.MeshBasicMaterial({
+        color: 0xecfccb,
+        transparent: true,
+        opacity: 0.95,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      }));
+      coreStreak.rotation.z = isAltArc ? -0.42 : 0.42;
+      slashGroup.add(coreStreak);
+
+      slashGroup.position.copy(origin).addScaledVector(dir, 1.75);
+      slashGroup.lookAt(slashGroup.position.clone().add(dir));
+      slashGroup.rotation.z += isAltArc ? -0.38 : 0.38;
+      scene.add(slashGroup);
+      meleeSlashEffects.push({
+        mesh: slashGroup,
+        mat,
+        coreMat: coreStreak.material,
+        life: 0.18,
+        maxLife: 0.18
+      });
+    }
+
+    function updateMeleeSlashEffects(dt) {
+      for (let i = meleeSlashEffects.length - 1; i >= 0; i--) {
+        const fx = meleeSlashEffects[i];
+        fx.life -= dt;
+        const ratio = Math.max(0, fx.life / fx.maxLife);
+        fx.mesh.scale.setScalar(0.82 + (1 - ratio) * 0.65);
+        fx.mat.opacity = ratio * 0.92;
+        if (fx.coreMat) fx.coreMat.opacity = ratio * 0.95;
+        if (fx.life <= 0) {
+          scene.remove(fx.mesh);
+          fx.mesh.children?.forEach?.((c) => c.geometry?.dispose?.());
+          fx.mat?.dispose?.();
+          fx.coreMat?.dispose?.();
+          meleeSlashEffects.splice(i, 1);
+        }
+      }
+    }
+
+    function damageEnemy(enemy, amount, isCrit = false, hitPos = null, grantUlt = true) {
+      if (!enemy || !enemy.alive) return;
+      enemy.hp -= amount;
+      enemy.hitFlashTimer = 0.14;
+      const effectOrigin = hitPos || enemy.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0));
+      triggerHitMarker(isCrit);
+      spawnDamagePopup(effectOrigin, amount, isCrit);
+      spawnHitEffect(effectOrigin, isCrit);
+      if (grantUlt && !player.bladeActive) {
+        player.ultCharge = Math.min(100, player.ultCharge + Math.max(4, amount * 0.14));
+      }
+      if (enemy.hp <= 0) {
+        enemy.hp = 0;
+        enemy.alive = false;
+        enemy.respawnTimer = 2.4;
+        enemy.mesh.visible = false;
+        kills++;
+        if (player.dashCooldown > 0) {
+          player.dashCooldown = 0;
+          showNotice('처치! 질풍참 초기화');
+        } else {
+          showNotice(isCrit ? '치명타 처치!' : '적 처치!');
+        }
+      }
+    }
+
+    function createFlyingShurikenMesh() {
+      const disc = createShurikenDiscMesh(2.2);
+      disc.rotation.x = Math.PI / 2;
+      return disc;
+    }
+
+    function getAimDirection(yawOffset = 0, pitchOffset = 0) {
+      const dir = new THREE.Vector3(0, 0, -1);
+      dir.applyEuler(new THREE.Euler(player.pitch + pitchOffset, player.yaw + yawOffset, 0, 'YXZ'));
+      return dir.normalize();
+    }
+
+    function spawnSingleShuriken(isAlt = false, yawOffset = 0, speedMult = 1) {
+      if (player.reloading || player.deflectTimer > 0) return false;
+      if (player.ammo <= 0) {
+        player.reloading = true;
+        player.reloadTimer = 1.05;
+        showNotice('표창 재장전 중...');
+        return false;
+      }
+      player.ammo = Math.max(0, player.ammo - 1);
+      if (player.ammo === 0 && !player.reloading) {
+        player.reloading = true;
+        player.reloadTimer = 1.05;
+      }
+
+      const dir = getAimDirection(yawOffset, 0);
+      const mesh = createFlyingShurikenMesh();
+      const startPos = camera.position.clone().addScaledVector(dir, 0.95);
+      startPos.y -= 0.08;
+      mesh.position.copy(startPos);
+      scene.add(mesh);
+
+      projectiles.push({
+        mesh,
+        vel: dir.multiplyScalar((isAlt ? 52 : 58) * speedMult),
+        fromPlayer: true,
+        isShuriken: true,
+        life: 1.6,
+        hitIds: new Set()
+      });
+      throwAnimTimer = 0.18;
+      return true;
+    }
+
+    function triggerPrimaryFire() {
+      if (!gameActive) return;
+      if (player.bladeActive) {
+        triggerBladeSlash();
+        return;
+      }
+      if (player.deflectTimer > 0) return;
+      if (primaryCooldown > 0 || player.reloading) return;
+      primaryCooldown = 0.52;
+      const spawned = spawnSingleShuriken(false, 0, 1);
+      if (spawned) {
+        burstQueue = 2;
+        burstIntervalTimer = 0.11;
+      }
+    }
+
+    function triggerAltFire() {
+      if (!gameActive) return;
+      if (player.bladeActive) {
+        triggerBladeSlash();
+        return;
+      }
+      if (player.deflectTimer > 0) return;
+      if (primaryCooldown > 0 || player.reloading) return;
+      if (player.ammo < 3) {
+        triggerPrimaryFire();
+        return;
+      }
+      primaryCooldown = 0.34;
+      [-0.085, 0, 0.085].forEach((offset) => {
+        spawnSingleShuriken(true, offset, 0.96);
+      });
+    }
+
+    function triggerMelee() {
+      if (!gameActive || isMeleeing) return;
+      isMeleeing = true;
+      meleeTimer = meleeDuration;
+      meleeComboSwing = !meleeComboSwing;
+      const forward = getAimDirection(0, 0);
+      spawnMeleeSlashEffect(camera.position, forward, meleeComboSwing);
+
+      let hitAny = false;
+      enemies.forEach((e) => {
+        if (!e.alive) return;
+        const toEnemy = e.mesh.position.clone().add(new THREE.Vector3(0, 1.0, 0)).sub(camera.position);
+        const dist = toEnemy.length();
+        if (dist <= 3.9 && toEnemy.normalize().dot(forward) > 0.4) {
+          hitAny = true;
+          damageEnemy(e, 35, false, e.mesh.position.clone().add(new THREE.Vector3(0, 1.0, 0)), true);
+        }
+      });
+      if (!hitAny) {
+        showNotice('근접 공격!');
+      }
+    }
+
+    function applyBladeHitbox() {
+      const forward = getAimDirection(0, 0);
+      enemies.forEach((e) => {
+        if (!e.alive) return;
+        const center = e.mesh.position.clone().add(new THREE.Vector3(0, 1.0, 0));
+        const toEnemy = center.clone().sub(camera.position);
+        const dist = toEnemy.length();
+        if (dist <= 5.2 && toEnemy.normalize().dot(forward) > 0.28) {
+          damageEnemy(e, 110, false, center, false);
+        }
+      });
+    }
+
+    function recordBladeTrailPoint() {
+      if (!activeBladeTrail || !dragonBladeGroup || !dragonBladeGroup.visible) return;
+      try {
+        dragonBladeGroup.updateMatrixWorld(true);
+        const hiltLocal = new THREE.Vector3(0, 0, -0.08);
+        const tipLocal = new THREE.Vector3(-0.08, -0.06, -1.45);
+        const baseWorld = hiltLocal.applyMatrix4(dragonBladeGroup.matrixWorld);
+        const tipWorld = tipLocal.applyMatrix4(dragonBladeGroup.matrixWorld);
+
+        const pt = {
+          base: baseWorld,
+          tip: tipWorld,
+          tipX: window.innerWidth * 0.5,
+          tipY: window.innerHeight * 0.5,
+          baseX: window.innerWidth * 0.5,
+          baseY: window.innerHeight * 0.55
+        };
+
+        if (typeof pt.tip.project === 'function') {
+          const pTip = pt.tip.clone().project(camera);
+          const pBase = pt.base.clone().project(camera);
+          pt.tipX = (pTip.x * 0.5 + 0.5) * window.innerWidth;
+          pt.tipY = (-pTip.y * 0.5 + 0.5) * window.innerHeight;
+          pt.baseX = (pBase.x * 0.5 + 0.5) * window.innerWidth;
+          pt.baseY = (-pBase.y * 0.5 + 0.5) * window.innerHeight;
+        }
+
+        activeBladeTrail.points.push(pt);
+        if (activeBladeTrail.points.length > 26) {
+          activeBladeTrail.points.shift();
+        }
+      } catch (e) {}
+    }
+
+    function triggerDash() {
+      if (!gameActive || player.dashCooldown > 0 || player.dashTimer > 0) return;
+      player.dashCooldown = 2.2;
+      player.dashTimer = 0.24;
+      player.vel.y = 0;
+
+      const dashDir = getAimDirection(0, 0);
+      if (dashDir.lengthSq() < 0.001) {
+        dashDir.set(0, 0, -1);
+      }
+      dashDir.normalize();
+
+      const startPos = camera.position.clone();
+      const endPos = startPos.clone().addScaledVector(dashDir, 12.0);
+      player.dashDir.copy(dashDir);
+      spawnSwiftStrikeEffect(startPos, endPos, dashDir);
+
+      enemies.forEach((e) => {
+        if (!e.alive) return;
+        const center = e.mesh.position.clone().add(new THREE.Vector3(0, 1.05, 0));
+        const toEn = center.clone().sub(startPos);
+        const along = toEn.dot(dashDir);
+        if (along >= -0.5 && along <= 13.5) {
+          const perp = toEn.clone().addScaledVector(dashDir, -along).length();
+          if (perp <= 2.3) {
+            damageEnemy(e, 50, false, center, true);
+          }
+        }
+      });
+
+      showNotice('질풍참!');
+    }
+
+    function triggerDeflect() {
+      if (!gameActive || player.deflectTimer > 0) return;
+      if (player.bladeActive) {
+        if (bladeDeflectCooldown > 0) return;
+        bladeDeflectCooldown = 1.6;
+        player.deflectTimer = 1.35;
+        burstQueue = 0;
+        burstIntervalTimer = 0;
+        deflectBurstTimer = 0.48;
+        showNotice('용검 튕겨내기!');
+        return;
+      }
+      if (player.deflectCooldown > 0) return;
+      player.deflectCooldown = 3.2;
+      player.deflectTimer = 1.45;
+      burstQueue = 0;
+      burstIntervalTimer = 0;
+      deflectBurstTimer = 0.48;
+      shurikenGroup.visible = false;
+      deflectDaggerGroup.visible = true;
+      showNotice('튕겨내기 발동!');
+    }
+
+    function triggerBladeSlash() {
+      if (!player.bladeActive || bladeSwingTimer > 0) return;
+      bladeSwingTimer = bladeSwingDuration;
+      bladeHitApplied = false;
+      const isFirstSlash = nextSlashTopRightToBottomLeft;
+      nextSlashTopRightToBottomLeft = !nextSlashTopRightToBottomLeft;
+      bladeComboIndex++;
+
+      const trail = {
+        points: [],
+        life: 0.34,
+        maxLife: 0.34,
+        isTopRightToBottomLeft: isFirstSlash,
+        mesh: null,
+        mat: null,
+        secondaryMesh: null,
+        secondaryMat: null,
+        coreMesh: null,
+        coreMat: null
+      };
+
+      if (!use2DFallback && renderer) {
+        const geo = new THREE.BufferGeometry();
+        const mat = new THREE.MeshBasicMaterial({
+          color: 0x16a34a,
+          transparent: true,
+          opacity: 0.72,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.frustumCulled = false;
+        scene.add(mesh);
+
+        const secondaryGeo = new THREE.BufferGeometry();
+        const secondaryMat = new THREE.MeshBasicMaterial({
+          color: 0x4ade80,
+          transparent: true,
+          opacity: 0.84,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const secondaryMesh = new THREE.Mesh(secondaryGeo, secondaryMat);
+        secondaryMesh.frustumCulled = false;
+        scene.add(secondaryMesh);
+
+        const coreGeo = new THREE.BufferGeometry();
+        const coreMat = new THREE.MeshBasicMaterial({
+          color: 0x86efac,
+          transparent: true,
+          opacity: 0.96,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+        coreMesh.frustumCulled = false;
+        scene.add(coreMesh);
+
+        trail.mesh = mesh;
+        trail.mat = mat;
+        trail.secondaryMesh = secondaryMesh;
+        trail.secondaryMat = secondaryMat;
+        trail.coreMesh = coreMesh;
+        trail.coreMat = coreMat;
+      }
+
+      activeBladeTrail = trail;
+      bladeTrails.push(trail);
+
+      const flash = document.getElementById('slashFlash');
+      if (flash) {
+        flash.style.opacity = '1';
+        setTimeout(() => { flash.style.opacity = '0'; }, 85);
+      }
+    }
+
+    function updateBladeTrails3D(dt) {
+      for (let i = bladeTrails.length - 1; i >= 0; i--) {
+        const tr = bladeTrails[i];
+        if (tr !== activeBladeTrail) {
+          tr.life -= dt;
+        }
+        const ratio = Math.max(0, tr.life / tr.maxLife);
+
+        if (tr.mesh && tr.mat && tr.points.length >= 2) {
+          const verts = [];
+          const idxs = [];
+          const secVerts = [];
+          const secIdxs = [];
+          const coreVerts = [];
+          const coreIdxs = [];
+          const n = tr.points.length;
+
+          for (let k = 0; k < n; k++) {
+            const pt = tr.points[k];
+            const ageFactor = Math.pow((k + 1) / n, 0.75);
+            const halfWidth = 0.44 * ageFactor * Math.max(0.45, ratio);
+            const dir = pt.tip.clone().sub(pt.base);
+            if (dir.lengthSq() < 1e-6) dir.set(0, 1, 0);
+            dir.normalize();
+
+            const p1 = pt.tip.clone().addScaledVector(dir, halfWidth * 1.15);
+            const p2 = pt.tip.clone().addScaledVector(dir, -halfWidth * 0.95);
+            verts.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+
+            const s1 = pt.tip.clone().addScaledVector(dir, halfWidth * 0.65);
+            const s2 = pt.tip.clone().addScaledVector(dir, -halfWidth * 0.45);
+            secVerts.push(s1.x, s1.y, s1.z, s2.x, s2.y, s2.z);
+
+            const c1 = pt.tip.clone().addScaledVector(dir, halfWidth * 0.24);
+            const c2 = pt.tip.clone().addScaledVector(dir, -halfWidth * 0.14);
+            coreVerts.push(c1.x, c1.y, c1.z, c2.x, c2.y, c2.z);
+
+            if (k < n - 1) {
+              const b = k * 2;
+              idxs.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+              secIdxs.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+              coreIdxs.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+            }
+          }
+
+          tr.mesh.geometry.dispose();
+          const newGeo = new THREE.BufferGeometry();
+          newGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+          newGeo.setIndex(idxs);
+          newGeo.computeVertexNormals();
+          tr.mesh.geometry = newGeo;
+          tr.mat.opacity = Math.min(0.85, ratio * 1.1);
+
+          if (tr.secondaryMesh && tr.secondaryMat) {
+            tr.secondaryMesh.geometry.dispose();
+            const secGeo = new THREE.BufferGeometry();
+            secGeo.setAttribute('position', new THREE.Float32BufferAttribute(secVerts, 3));
+            secGeo.setIndex(secIdxs);
+            secGeo.computeVertexNormals();
+            tr.secondaryMesh.geometry = secGeo;
+            tr.secondaryMat.opacity = Math.min(0.92, ratio * 1.25);
+          }
+
+          if (tr.coreMesh && tr.coreMat) {
+            tr.coreMesh.geometry.dispose();
+            const cGeo = new THREE.BufferGeometry();
+            cGeo.setAttribute('position', new THREE.Float32BufferAttribute(coreVerts, 3));
+            cGeo.setIndex(coreIdxs);
+            cGeo.computeVertexNormals();
+            tr.coreMesh.geometry = cGeo;
+            tr.coreMat.opacity = Math.min(1, ratio * 1.4);
+          }
+        }
+
+        if (tr !== activeBladeTrail && tr.life <= 0) {
+          if (tr.mesh) {
+            scene.remove(tr.mesh);
+            tr.mesh.geometry?.dispose();
+            tr.mesh.material?.dispose();
+          }
+          if (tr.secondaryMesh) {
+            scene.remove(tr.secondaryMesh);
+            tr.secondaryMesh.geometry?.dispose();
+            tr.secondaryMesh.material?.dispose();
+          }
+          if (tr.coreMesh) {
+            scene.remove(tr.coreMesh);
+            tr.coreMesh.geometry?.dispose();
+            tr.coreMesh.material?.dispose();
+          }
+          bladeTrails.splice(i, 1);
+        }
+      }
+    }
+
+    function activateDragonBlade() {
+      if (player.bladeActive) return;
+      if (player.ultCharge < 100) {
+        showNotice(`용검 게이지 부족 (${Math.floor(player.ultCharge)}%) · T키로 충전 가능`);
+        return;
+      }
+      player.ultCharge = 0;
+      player.bladeActive = true;
+      player.bladeTimer = player.bladeDuration;
+      bladeDrawTimer = bladeDrawDuration;
+      bladeSheatheTimer = 0;
+      dragonSurgeTimer = dragonSurgeDuration;
+      bladeSwingTimer = 0;
+      shurikenGroup.visible = false;
+      deflectDaggerGroup.visible = false;
+      dragonBladeGroup.visible = true;
+      dragonHeadSurgeGroup.visible = true;
+      bladeGlowLight.intensity = 3.2;
+      showNotice('용이 나를 삼킨다!! [좌/우클릭으로 검격]');
+    }
+
+    function deactivateDragonBlade() {
+      player.bladeActive = false;
+      player.bladeTimer = 0;
+      bladeSwingTimer = 0;
+      bladeDrawTimer = 0;
+      bladeSheatheTimer = 0;
+      dragonSurgeTimer = 0;
+      dragonBladeGroup.visible = false;
+      dragonHeadSurgeGroup.visible = false;
+      shurikenGroup.visible = player.deflectTimer <= 0;
+      deflectDaggerGroup.visible = player.deflectTimer > 0;
+      deflectGreenArmGroup.visible = player.deflectTimer > 0 && deflectBurstTimer > 0;
+      bladeGlowLight.intensity = 0;
+    }
+
+    function beginBladeSheathe() {
+      if (!player.bladeActive && bladeSheatheTimer > 0) return;
+      player.bladeActive = false;
+      player.bladeTimer = 0;
+      bladeSwingTimer = 0;
+      bladeDrawTimer = 0;
+      dragonSurgeTimer = 0;
+      dragonHeadSurgeGroup.visible = false;
+      bladeGlowLight.intensity = 0;
+      if (activeBladeTrail) {
+        activeBladeTrail = null;
+      }
+      bladeSheatheTimer = bladeSheatheDuration;
+      dragonBladeGroup.visible = true;
+      shurikenGroup.visible = false;
+      deflectDaggerGroup.visible = false;
+      deflectGreenArmGroup.visible = false;
+      deflectRightGreenArmGroup.visible = false;
+      deflectTopBladePivot.visible = false;
+      showNotice('용검 납도');
+    }
+
+    function deactivateDragonBlade() {
+      player.bladeActive = false;
+      player.bladeTimer = 0;
+      bladeSwingTimer = 0;
+      bladeDrawTimer = 0;
+      dragonSurgeTimer = 0;
+      dragonBladeGroup.visible = false;
+      dragonHeadSurgeGroup.visible = false;
+      shurikenGroup.visible = player.deflectTimer <= 0;
+      deflectDaggerGroup.visible = player.deflectTimer > 0;
+      deflectGreenArmGroup.visible = player.deflectTimer > 0 && deflectBurstTimer > 0;
+      bladeGlowLight.intensity = 0;
+    }
+
+    function startGame(mode = 'training') {
+      gameMode = mode;
+      kills = 0;
+      deaths = 0;
+      player.pos.set(0, 1.7, 11);
+      player.vel.set(0, 0, 0);
+      player.yaw = 0;
+      player.pitch = 0;
+      player.hp = 200;
+      player.ammo = 30;
+      player.reloading = false;
+      player.ultCharge = 100;
+      deactivateDragonBlade();
+      projectiles.forEach((p) => scene.remove(p.mesh));
+      projectiles.length = 0;
+      setupEnemies();
+      closeMenu();
+      showNotice(mode === 'arena' ? '3v3 아레나 시작!' : '훈련장 입장!');
+    }
+
+    function openMenu() {
+      gameActive = false;
+      const overlay = document.getElementById('menuOverlay');
+      if (overlay) overlay.classList.remove('hidden');
+      if (document.pointerLockElement) {
+        try { document.exitPointerLock(); } catch (e) {}
+      }
+    }
+
+    function closeMenu() {
+      gameActive = true;
+      const overlay = document.getElementById('menuOverlay');
+      if (overlay) overlay.classList.add('hidden');
+      lastTime = performance.now();
+    }
+
+    function triggerJumpSkill() {
+      if (!gameActive) return;
+      if (player.grounded || player.jumpsLeft > 0) {
+        const isDoubleJump = !player.grounded && player.jumpsLeft === 1;
+        player.vel.y = player.grounded ? 8.4 : 7.8;
+        player.grounded = false;
+        player.jumpsLeft = Math.max(0, player.jumpsLeft - 1);
+        if (isDoubleJump) {
+          showNotice('2단 점프!');
+        }
+      }
+    }
+
+    function updateHUD() {
+      const modeBadge = document.getElementById('modeBadge');
+      if (modeBadge) modeBadge.textContent = gameMode === 'arena' ? '3v3 아레나' : '훈련장 모드';
+
+      const scoreText = document.getElementById('scoreText');
+      if (scoreText) scoreText.textContent = `처치 ${kills} · 데스 ${deaths}`;
+
+      const hpText = document.getElementById('hpText');
+      const hpBar = document.getElementById('hpBar');
+      if (hpText) hpText.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
+      if (hpBar) hpBar.style.width = `${Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100))}%`;
+
+      const ultText = document.getElementById('ultText');
+      const ultSubText = document.getElementById('ultSubText');
+      if (ultText) {
+        ultText.textContent = player.bladeActive
+          ? `${player.bladeTimer.toFixed(1)}s`
+          : `${Math.floor(player.ultCharge)}%`;
+      }
+      if (ultSubText) {
+        ultSubText.textContent = player.bladeActive
+          ? '용검 발동 중'
+          : (player.ultCharge >= 100 ? '용검 준비 완료 [Q]' : '공격으로 충전 · [T] 100%');
+      }
+
+      const qBtn = document.getElementById('btnMobileQ');
+      if (qBtn) {
+        qBtn.classList.toggle('ult-active', !!player.bladeActive);
+        qBtn.classList.toggle('ult-ready', !player.bladeActive && player.ultCharge >= 100);
+        qBtn.classList.toggle('on-cooldown', !player.bladeActive && player.ultCharge < 100);
+      }
+
+      const eBtn = document.getElementById('btnMobileE');
+      if (eBtn) {
+        const eCd = player.bladeActive ? bladeDeflectCooldown : player.deflectCooldown;
+        eBtn.classList.toggle('on-cooldown', player.deflectTimer <= 0 && eCd > 0);
+      }
+
+      const shiftBtn = document.getElementById('btnMobileShift');
+      if (shiftBtn) {
+        shiftBtn.classList.toggle('on-cooldown', player.dashCooldown > 0);
+      }
+
+      const jumpBtn = document.getElementById('btnMobileJump');
+      if (jumpBtn) {
+        jumpBtn.classList.toggle('on-cooldown', !player.grounded && player.jumpsLeft <= 0);
+      }
+
+      const skillStatusText = document.getElementById('skillStatusText');
+      if (skillStatusText) {
+        const eLabel = player.deflectTimer > 0
+          ? 'E 튕기는 중'
+          : (player.bladeActive
+            ? (bladeDeflectCooldown > 0 ? `E ${bladeDeflectCooldown.toFixed(1)}s` : 'E 용검 튕김 준비')
+            : (player.deflectCooldown > 0 ? `E ${player.deflectCooldown.toFixed(1)}s` : 'E 준비'));
+        const sLabel = player.dashCooldown > 0 ? `SHIFT ${player.dashCooldown.toFixed(1)}s` : 'SHIFT 준비';
+        skillStatusText.textContent = `${eLabel} · ${sLabel}`;
+      }
+
+      const ammoText = document.getElementById('ammoText');
+      if (ammoText) {
+        if (player.bladeActive) {
+          ammoText.textContent = player.deflectTimer > 0 ? '용검 튕겨내기 중' : '용검 근접 베기';
+        } else if (player.deflectTimer > 0) {
+          ammoText.textContent = '단검 튕겨내기 중';
+        } else if (player.reloading) {
+          ammoText.textContent = '재장전 중...';
+        } else {
+          ammoText.textContent = `표창 ${player.ammo} / ${player.maxAmmo}`;
+        }
+      }
+
+      const fireBtn = document.getElementById('btnToggleEnemyFire');
+      if (fireBtn) fireBtn.textContent = `상대 총격: ${enemyFireEnabled ? 'ON' : 'OFF'}`;
+    }
+
+    if (!keyListenerBound) {
+      keyListenerBound = true;
+      window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if (e.code === 'KeyH') {
+          const overlay = document.getElementById('menuOverlay');
+          if (overlay && !overlay.classList.contains('hidden')) closeMenu();
+          else openMenu();
+        } else if (e.code === 'KeyT') {
+          player.ultCharge = 100;
+          showNotice('용검 게이지 100% 충전!');
+        } else if (e.code === 'KeyQ') {
+          activateDragonBlade();
+        } else if (e.code === 'KeyE') {
+          triggerDeflect();
+        } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+          triggerDash();
+        } else if (e.code === 'KeyV') {
+          triggerMelee();
+        } else if (e.code === 'KeyR' && !player.reloading && player.ammo < player.maxAmmo) {
+          player.reloading = true;
+          player.reloadTimer = 1.05;
+          showNotice('표창 재장전 중...');
+        } else if (e.code === 'Space' && gameActive) {
+          e.preventDefault();
+          triggerJumpSkill();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+      });
+    }
+
+    let isDraggingLook = false;
+    let lastLookX = 0;
+    let lastLookY = 0;
+
+    window.addEventListener('contextmenu', (e) => {
+      if (gameActive) {
+        e.preventDefault();
+        triggerAltFire();
+      }
+    });
+
+    window.addEventListener('mousedown', (e) => {
+      if (!gameActive) return;
+      if (e.target && e.target.closest('button')) return;
+      if (e.button === 0) {
+        isDraggingLook = true;
+        autoFirePrimary = true;
+        lastLookX = e.clientX;
+        lastLookY = e.clientY;
+        triggerPrimaryFire();
+        try {
+          if (!document.pointerLockElement && canvas.requestPointerLock) {
+            canvas.requestPointerLock();
+          }
+        } catch (err) {}
+      } else if (e.button === 2) {
+        e.preventDefault();
+        autoFireAlt = true;
+        triggerAltFire();
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!gameActive) return;
+      const sens = 0.0028;
+      if (document.pointerLockElement === canvas) {
+        player.yaw -= e.movementX * sens;
+        player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch - e.movementY * sens));
+      } else if (isDraggingLook) {
+        const dx = e.clientX - lastLookX;
+        const dy = e.clientY - lastLookY;
+        lastLookX = e.clientX;
+        lastLookY = e.clientY;
+        player.yaw -= dx * sens * 1.25;
+        player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch - dy * sens * 1.25));
+      }
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (!e || e.button === 0) {
+        isDraggingLook = false;
+        autoFirePrimary = false;
+      }
+      if (!e || e.button === 2) {
+        autoFireAlt = false;
+      }
+    });
+
+    let lookTouchId = null;
+    let lastTouchX = 0;
+    let lastTouchY = 0;
+
+    function updateJoystick(touch) {
+      if (!joystickZone || !joystickKnob) return;
+      const rect = joystickZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width * 0.5;
+      const centerY = rect.top + rect.height * 0.5;
+      const maxRadius = Math.max(20, rect.width * 0.36);
+
+      let dx = touch.clientX - centerX;
+      let dy = touch.clientY - centerY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius && dist > 0) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+
+      joyInput.x = dx / maxRadius;
+      joyInput.y = dy / maxRadius;
+      joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    }
+
+    function endJoystick(e) {
+      if (!joyInput.active) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyInput.id) {
+          joyInput.active = false;
+          joyInput.id = null;
+          joyInput.x = 0;
+          joyInput.y = 0;
+          if (joystickKnob) joystickKnob.style.transform = 'translate(0px, 0px)';
+          break;
+        }
+      }
+    }
+
+    if (joystickZone) {
+      joystickZone.addEventListener('touchstart', (e) => {
+        const t = e.changedTouches[0];
+        if (!t) return;
+        joyInput.active = true;
+        joyInput.id = t.identifier;
+        updateJoystick(t);
+      }, { passive: true });
+
+      joystickZone.addEventListener('touchmove', (e) => {
+        for (const t of e.changedTouches) {
+          if (joyInput.active && t.identifier === joyInput.id) {
+            updateJoystick(t);
+            break;
+          }
+        }
+      }, { passive: true });
+
+      joystickZone.addEventListener('touchend', endJoystick, { passive: true });
+      joystickZone.addEventListener('touchcancel', endJoystick, { passive: true });
+    }
+
+    window.addEventListener('touchstart', (e) => {
+      if (!gameActive) return;
+      if (e.target && (e.target.closest('button') || e.target.closest('#joystickZone'))) return;
+      const t = e.changedTouches[0];
+      if (!t) return;
+      lookTouchId = t.identifier;
+      lastTouchX = t.clientX;
+      lastTouchY = t.clientY;
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!gameActive || lookTouchId === null) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookTouchId) {
+          const dx = t.clientX - lastTouchX;
+          const dy = t.clientY - lastTouchY;
+          lastTouchX = t.clientX;
+          lastTouchY = t.clientY;
+          player.yaw -= dx * 0.0055;
+          player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch - dy * 0.0055));
+          break;
+        }
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchend', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookTouchId) lookTouchId = null;
+      }
+    }, { passive: true });
+
+    document.getElementById('btnMenu')?.addEventListener('click', openMenu);
+    document.getElementById('btnCloseMenu')?.addEventListener('click', closeMenu);
+    document.getElementById('btnStartTraining')?.addEventListener('click', () => startGame('training'));
+    document.getElementById('btnStartArena')?.addEventListener('click', () => startGame('arena'));
+    document.getElementById('btnToggleEnemyFire')?.addEventListener('click', () => {
+      enemyFireEnabled = !enemyFireEnabled;
+      showNotice(enemyFireEnabled ? '상대 총격 ON' : '상대 총격 OFF');
+    });
+    document.getElementById('btnSwitchMode')?.addEventListener('click', () => {
+      startGame(gameMode === 'training' ? 'arena' : 'training');
+    });
+    document.getElementById('btnFillUlt')?.addEventListener('click', () => {
+      player.ultCharge = 100;
+      showNotice('용검 게이지 100% 충전!');
+    });
+    function bindInstantSkillButton(id, handler) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      let firedOnPress = false;
+      const onPress = (e) => {
+        if (!gameActive) return;
+        e.preventDefault();
+        firedOnPress = true;
+        handler();
+        setTimeout(() => { firedOnPress = false; }, 60);
+      };
+      btn.addEventListener('touchstart', onPress, { passive: false });
+      btn.addEventListener('mousedown', onPress);
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (!firedOnPress && gameActive) handler();
+      });
+    }
+
+    bindInstantSkillButton('btnMobileQ', activateDragonBlade);
+    bindInstantSkillButton('btnMobileE', triggerDeflect);
+    bindInstantSkillButton('btnMobileShift', triggerDash);
+    bindInstantSkillButton('btnMobileJump', triggerJumpSkill);
+    bindInstantSkillButton('btnMobileMelee', triggerMelee);
+
+    const mobileAltBtn = document.getElementById('btnMobileAltFire');
+    if (mobileAltBtn) {
+      let altHoldTriggered = false;
+      const startAltHold = () => {
+        if (!gameActive) return;
+        altHoldTriggered = true;
+        autoFireAlt = true;
+        triggerAltFire();
+      };
+      const stopAltHold = () => {
+        autoFireAlt = false;
+        setTimeout(() => { altHoldTriggered = false; }, 50);
+      };
+      mobileAltBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startAltHold(); }, { passive: false });
+      mobileAltBtn.addEventListener('touchend', stopAltHold, { passive: true });
+      mobileAltBtn.addEventListener('touchcancel', stopAltHold, { passive: true });
+      mobileAltBtn.addEventListener('mousedown', startAltHold);
+      mobileAltBtn.addEventListener('mouseup', stopAltHold);
+      mobileAltBtn.addEventListener('mouseleave', stopAltHold);
+      mobileAltBtn.addEventListener('click', () => {
+        if (!altHoldTriggered) triggerAltFire();
+      });
+    }
+
+    const mobileFireBtn = document.getElementById('btnMobileFire');
+    if (mobileFireBtn) {
+      let fireHoldTriggered = false;
+      const startFireHold = () => {
+        if (!gameActive) return;
+        fireHoldTriggered = true;
+        autoFirePrimary = true;
+        triggerPrimaryFire();
+      };
+      const stopFireHold = () => {
+        autoFirePrimary = false;
+        setTimeout(() => { fireHoldTriggered = false; }, 50);
+      };
+      mobileFireBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startFireHold(); }, { passive: false });
+      mobileFireBtn.addEventListener('touchend', stopFireHold, { passive: true });
+      mobileFireBtn.addEventListener('touchcancel', stopFireHold, { passive: true });
+      mobileFireBtn.addEventListener('mousedown', startFireHold);
+      mobileFireBtn.addEventListener('mouseup', stopFireHold);
+      mobileFireBtn.addEventListener('mouseleave', stopFireHold);
+      mobileFireBtn.addEventListener('click', () => {
+        if (!fireHoldTriggered) triggerPrimaryFire();
+      });
+    }
+
+    // =========================================================
+    // 6. 2D 폴백 렌더러 (WebGL 미지원 환경 대비)
+    // =========================================================
+    function projectTo2D(worldPt) {
+      const dx = worldPt.x - player.pos.x;
+      const dy = worldPt.y - player.pos.y;
+      const dz = worldPt.z - player.pos.z;
+
+      const cosY = Math.cos(-player.yaw);
+      const sinY = Math.sin(-player.yaw);
+      const rx = dx * cosY - dz * sinY;
+      const rz = dx * sinY + dz * cosY;
+
+      const cosP = Math.cos(-player.pitch);
+      const sinP = Math.sin(-player.pitch);
+      const ry = dy * cosP - rz * sinP;
+      const depth = -(dy * sinP + rz * cosP);
+
+      if (depth <= 0.3) return null;
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      const fovScale = (h * 0.5) / Math.tan((76 * Math.PI) / 360);
+      return {
+        x: w * 0.5 + (rx / depth) * fovScale,
+        y: h * 0.5 - (ry / depth) * fovScale,
+        depth,
+        scale: fovScale / depth
+      };
+    }
+
+    function renderFallback2D() {
+      if (!ctx2D) return;
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      if (fallbackCanvas.width !== w || fallbackCanvas.height !== h) {
+        fallbackCanvas.width = w;
+        fallbackCanvas.height = h;
+      }
+
+      const skyGrad = ctx2D.createLinearGradient(0, 0, 0, h * 0.55);
+      skyGrad.addColorStop(0, '#071020');
+      skyGrad.addColorStop(1, '#122645');
+      ctx2D.fillStyle = skyGrad;
+      ctx2D.fillRect(0, 0, w, h * 0.55);
+
+      const floorGrad = ctx2D.createLinearGradient(0, h * 0.5, 0, h);
+      floorGrad.addColorStop(0, '#122036');
+      floorGrad.addColorStop(1, '#080f1c');
+      ctx2D.fillStyle = floorGrad;
+      ctx2D.fillRect(0, h * 0.5, w, h * 0.5);
+
+      ctx2D.strokeStyle = 'rgba(52, 211, 153, 0.14)';
+      ctx2D.lineWidth = 1;
+      for (let g = -32; g <= 32; g += 4) {
+        const p1 = projectTo2D(new THREE.Vector3(g, 0, -34));
+        const p2 = projectTo2D(new THREE.Vector3(g, 0, 34));
+        if (p1 && p2) {
+          ctx2D.beginPath();
+          ctx2D.moveTo(p1.x, p1.y);
+          ctx2D.lineTo(p2.x, p2.y);
+          ctx2D.stroke();
+        }
+        const h1 = projectTo2D(new THREE.Vector3(-34, 0, g));
+        const h2 = projectTo2D(new THREE.Vector3(34, 0, g));
+        if (h1 && h2) {
+          ctx2D.beginPath();
+          ctx2D.moveTo(h1.x, h1.y);
+          ctx2D.lineTo(h2.x, h2.y);
+          ctx2D.stroke();
+        }
+      }
+
+      wallSpecs.forEach(([x, y, z, wBox, hBox, dBox]) => {
+        const b = projectTo2D(new THREE.Vector3(x, y - hBox * 0.5, z));
+        const t = projectTo2D(new THREE.Vector3(x, y + hBox * 0.5, z));
+        if (!b || !t) return;
+        const boxW = Math.max(8, Math.max(wBox, dBox) * 0.55 * t.scale);
+        const boxH = Math.max(8, b.y - t.y);
+        ctx2D.fillStyle = 'rgba(36, 54, 82, 0.78)';
+        ctx2D.fillRect(t.x - boxW * 0.5, t.y, boxW, boxH);
+        ctx2D.strokeStyle = 'rgba(52, 211, 153, 0.45)';
+        ctx2D.lineWidth = 1.5;
+        ctx2D.strokeRect(t.x - boxW * 0.5, t.y, boxW, boxH);
+      });
+
+      enemies.forEach((e) => {
+        if (!e.alive) return;
+        const foot = projectTo2D(new THREE.Vector3(e.mesh.position.x, 0, e.mesh.position.z));
+        const head = projectTo2D(new THREE.Vector3(e.mesh.position.x, 1.95, e.mesh.position.z));
+        if (!foot || !head) return;
+        const heightPx = Math.max(18, foot.y - head.y);
+        const widthPx = heightPx * 0.55;
+        ctx2D.fillStyle = e.hitFlashTimer > 0 ? '#ffffff' : '#f43f5e';
+        ctx2D.fillRect(head.x - widthPx * 0.45, head.y + heightPx * 0.24, widthPx * 0.9, heightPx * 0.76);
+        ctx2D.fillStyle = e.hitFlashTimer > 0 ? '#fca5a5' : '#fef08a';
+        ctx2D.beginPath();
+        ctx2D.arc(head.x, head.y + heightPx * 0.14, widthPx * 0.26, 0, Math.PI * 2);
+        ctx2D.fill();
+
+        const hpRatio = Math.max(0, e.hp / e.maxHp);
+        ctx2D.fillStyle = 'rgba(15, 23, 42, 0.8)';
+        ctx2D.fillRect(head.x - widthPx * 0.5, head.y - 10, widthPx, 5);
+        ctx2D.fillStyle = '#4ade80';
+        ctx2D.fillRect(head.x - widthPx * 0.5, head.y - 10, widthPx * hpRatio, 5);
+      });
+
+      projectiles.forEach((proj) => {
+        const pt = projectTo2D(proj.mesh.position);
+        if (!pt) return;
+        const r = Math.max(4, (proj.isShuriken ? 0.28 : 0.16) * pt.scale);
+        ctx2D.fillStyle = proj.fromPlayer ? '#9eff1a' : '#fb7185';
+        ctx2D.beginPath();
+        ctx2D.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+        ctx2D.fill();
+      });
+
+      swiftStrikeEffects.forEach((fx) => {
+        const ratio = Math.max(0, fx.life / fx.maxLife);
+        const progress = 1 - ratio;
+        ctx2D.save();
+        const centerX = w * 0.5;
+        const baseY = h * (0.64 - progress * 0.12);
+        ctx2D.lineCap = 'round';
+
+        for (let rIdx = -3; rIdx <= 3; rIdx++) {
+          const y = baseY + rIdx * (h * 0.042);
+          const halfSpan = w * (0.14 + progress * 0.22 - Math.abs(rIdx) * 0.015);
+          ctx2D.strokeStyle = rIdx === 0
+            ? `rgba(217, 249, 157, ${ratio * 0.9})`
+            : `rgba(134, 239, 172, ${ratio * 0.72})`;
+          ctx2D.lineWidth = rIdx === 0 ? Math.max(2.5, 4.5 * ratio) : Math.max(1.5, 3 * ratio);
+          ctx2D.beginPath();
+          ctx2D.moveTo(centerX - halfSpan, y);
+          ctx2D.lineTo(centerX + halfSpan, y - rIdx * 2);
+          ctx2D.stroke();
+        }
+        ctx2D.restore();
+      });
+
+      hitEffects.forEach((fx) => {
+        const pt = projectTo2D(fx.pos);
+        if (!pt) return;
+        const ratio = Math.max(0, fx.life / fx.maxLife);
+        ctx2D.strokeStyle = fx.isCrit ? `rgba(254, 240, 138, ${ratio})` : `rgba(158, 255, 26, ${ratio})`;
+        ctx2D.lineWidth = 2.5;
+        ctx2D.beginPath();
+        ctx2D.arc(pt.x, pt.y, (1 - ratio) * 28 + 8, 0, Math.PI * 2);
+        ctx2D.stroke();
+      });
+
+      const baseScale = Math.max(0.72, Math.min(1.25, Math.min(w, h) / 760));
+      ctx2D.save();
+
+      if (player.deflectTimer > 0 && !player.bladeActive) {
+        const bursting = deflectBurstTimer > 0;
+        const burstRatio = bursting ? Math.max(0, deflectBurstTimer / 0.48) : 0;
+
+        ctx2D.save();
+        if (bursting) {
+          const snapPulse = Math.sin((1 - burstRatio) * Math.PI);
+          ctx2D.save();
+          ctx2D.globalAlpha = 0.56 + burstRatio * 0.42;
+          ctx2D.fillStyle = '#84cc16';
+          ctx2D.beginPath();
+          ctx2D.moveTo(w * 0.01, h * 0.99);
+          ctx2D.lineTo(w * 0.27, h * (0.28 - snapPulse * 0.04));
+          ctx2D.lineTo(w * 0.42, h * (0.31 - snapPulse * 0.04));
+          ctx2D.lineTo(w * 0.23, h * 0.99);
+          ctx2D.closePath();
+          ctx2D.fill();
+          ctx2D.strokeStyle = '#d9f99d';
+          ctx2D.lineWidth = 3.2;
+          ctx2D.stroke();
+
+          ctx2D.strokeStyle = '#a3e635';
+          ctx2D.lineWidth = 10 * baseScale;
+          ctx2D.lineCap = 'round';
+          ctx2D.beginPath();
+          ctx2D.moveTo(w * 0.09, h * 0.04);
+          ctx2D.lineTo(w * 0.64, h * 0.14);
+          ctx2D.stroke();
+
+          ctx2D.strokeStyle = `rgba(254, 249, 195, ${0.45 + burstRatio * 0.5})`;
+          ctx2D.lineWidth = 2.5;
+          const cx = w * 0.5;
+          const cy = h * 0.46;
+          const armLen = 14 + (1 - burstRatio) * 18;
+          ctx2D.beginPath();
+          ctx2D.moveTo(cx - armLen, cy);
+          ctx2D.lineTo(cx + armLen, cy);
+          ctx2D.moveTo(cx, cy - armLen);
+          ctx2D.lineTo(cx, cy + armLen);
+          ctx2D.stroke();
+          ctx2D.restore();
+        }
+
+        ctx2D.fillStyle = '#cbd5e1';
+        ctx2D.strokeStyle = '#475569';
+        ctx2D.lineWidth = 1.4;
+        ctx2D.beginPath();
+        ctx2D.roundRect(-26, -24, 28, 9, 4.5);
+        ctx2D.roundRect(-24, -12, 26, 9, 4.5);
+        ctx2D.roundRect(-22, 10, 28, 9, 4.5);
+        ctx2D.fill();
+        ctx2D.stroke();
+
+        ctx2D.restore();
+      }
+      ctx2D.restore();
+
+      bladeTrails.forEach((tr) => {
+        if (tr.points.length < 2) return;
+        const ratio = Math.max(0, tr.life / tr.maxLife);
+        const pts = tr.points;
+
+        ctx2D.save();
+        ctx2D.beginPath();
+        for (let k = 0; k < pts.length; k++) {
+          const x = pts[k].tipX;
+          const y = pts[k].tipY;
+          if (k === 0) ctx2D.moveTo(x, y);
+          else ctx2D.lineTo(x, y);
+        }
+        for (let k = pts.length - 1; k >= 0; k--) {
+          const frac = Math.pow((k + 1) / pts.length, 0.72);
+          const nx = pts[k].tipX + (pts[k].baseX - pts[k].tipX) * (0.68 * frac);
+          const ny = pts[k].tipY + (pts[k].baseY - pts[k].tipY) * (0.68 * frac);
+          ctx2D.lineTo(nx, ny);
+        }
+        ctx2D.closePath();
+        ctx2D.fillStyle = `rgba(22, 163, 74, ${0.78 * ratio})`;
+        ctx2D.fill();
+
+        ctx2D.beginPath();
+        for (let k = 0; k < pts.length; k++) {
+          if (k === 0) ctx2D.moveTo(pts[k].tipX, pts[k].tipY);
+          else ctx2D.lineTo(pts[k].tipX, pts[k].tipY);
+        }
+        ctx2D.strokeStyle = `rgba(134, 239, 172, ${Math.min(1, 1.05 * ratio)})`;
+        ctx2D.lineWidth = Math.max(6, 15 * ratio);
+        ctx2D.lineCap = 'round';
+        ctx2D.lineJoin = 'round';
+        ctx2D.stroke();
+        ctx2D.restore();
+      });
+    }
+
+    // =========================================================
+    // 7. 메인 게임 루프
+    // =========================================================
+    function renderScene(now) {
+      requestAnimationFrame(renderScene);
+      try {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (gameActive) {
+          if (primaryCooldown > 0) primaryCooldown = Math.max(0, primaryCooldown - dt);
+          if (playerHurtTimer > 0) playerHurtTimer = Math.max(0, playerHurtTimer - dt);
+          if (cameraShakeTimer > 0) cameraShakeTimer = Math.max(0, cameraShakeTimer - dt);
+          if (player.deflectTimer > 0) {
+            burstQueue = 0;
+            burstIntervalTimer = 0;
+          }
+          if (autoFirePrimary && primaryCooldown <= 0 && !player.reloading && player.deflectTimer <= 0) {
+            triggerPrimaryFire();
+          } else if (autoFireAlt && primaryCooldown <= 0 && !player.reloading && player.deflectTimer <= 0) {
+            triggerAltFire();
+          }
+          if (!player.bladeActive && !player.reloading && player.deflectTimer <= 0 && burstQueue > 0) {
+            burstIntervalTimer -= dt;
+            if (burstIntervalTimer <= 0) {
+              const spawned = spawnSingleShuriken(false, 0, 1);
+              burstQueue = spawned ? Math.max(0, burstQueue - 1) : 0;
+              burstIntervalTimer = 0.11;
+            }
+          }
+          if (player.dashCooldown > 0) player.dashCooldown = Math.max(0, player.dashCooldown - dt);
+          if (player.deflectCooldown > 0) player.deflectCooldown = Math.max(0, player.deflectCooldown - dt);
+          if (bladeDeflectCooldown > 0) bladeDeflectCooldown = Math.max(0, bladeDeflectCooldown - dt);
+          if (player.deflectTimer > 0) player.deflectTimer = Math.max(0, player.deflectTimer - dt);
+          if (throwAnimTimer > 0) throwAnimTimer = Math.max(0, throwAnimTimer - dt);
+
+          if (!player.bladeActive) {
+            const isSheathing = bladeSheatheTimer > 0;
+            deflectDaggerGroup.visible = !isSheathing && player.deflectTimer > 0;
+            const activeGuard = !isSheathing && player.deflectTimer > 0 && deflectBurstTimer > 0;
+            deflectGreenArmGroup.visible = activeGuard && (deflectGuardStep % 2 === 0);
+            deflectTopBladePivot.visible = activeGuard;
+            deflectRightGreenArmGroup.visible = activeGuard && (deflectGuardStep % 2 === 1);
+            dragonBladeGroup.visible = isSheathing;
+            shurikenGroup.visible = !isSheathing && player.deflectTimer <= 0 && !isMeleeing;
+            meleeBladeGroup.visible = !isSheathing && isMeleeing;
+          } else {
+            deflectDaggerGroup.visible = false;
+            const activeBladeGuard = player.deflectTimer > 0 && deflectBurstTimer > 0;
+            deflectGreenArmGroup.visible = activeBladeGuard && (deflectGuardStep % 2 === 0);
+            deflectRightGreenArmGroup.visible = activeBladeGuard && (deflectGuardStep % 2 === 1);
+            deflectTopBladePivot.visible = activeBladeGuard;
+            shurikenGroup.visible = false;
+            meleeBladeGroup.visible = false;
+          }
+
+          if (player.reloading) {
+            player.reloadTimer -= dt;
+            if (player.reloadTimer <= 0) {
+              player.reloading = false;
+              player.ammo = player.maxAmmo;
+            }
+          }
+
+          if (player.bladeActive) {
+            player.bladeTimer -= dt;
+            if (player.bladeTimer <= 0) {
+              beginBladeSheathe();
+            }
+          }
+
+          if (player.bladeActive) {
+            player.bladeTimer -= dt;
+            if (player.bladeTimer <= 0) {
+              deactivateDragonBlade();
+            }
+          }
+
+          let moveForward = 0;
+          let moveRight = 0;
+          if (keys['KeyW'] || keys['ArrowUp']) moveForward += 1;
+          if (keys['KeyS'] || keys['ArrowDown']) moveForward -= 1;
+          if (keys['KeyD'] || keys['ArrowRight']) moveRight += 1;
+          if (keys['KeyA'] || keys['ArrowLeft']) moveRight -= 1;
+          if (joyInput.active) {
+            moveForward -= joyInput.y;
+            moveRight += joyInput.x;
+          }
+
+          const isSwiftStriking = player.dashTimer > 0;
+          const speed = player.bladeActive ? 9.8 : 8.2;
+          const forwardVec = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+          const rightVec = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+
+          if (isSwiftStriking) {
+            player.dashTimer -= dt;
+            player.pos.addScaledVector(player.dashDir, 50 * dt);
+            if (player.pos.y > 1.7) {
+              player.grounded = false;
+            }
+          }
+
+          const wishDir = new THREE.Vector3()
+            .addScaledVector(forwardVec, moveForward)
+            .addScaledVector(rightVec, moveRight);
+          if (wishDir.lengthSq() > 0.001) {
+            wishDir.normalize();
+            const moveMult = isSwiftStriking ? 0.0 : 1.0;
+            player.pos.addScaledVector(wishDir, speed * moveMult * dt);
+            walkBobTime += dt * (isSwiftStriking ? 15 : 11);
+          }
+
+          if (!isSwiftStriking) {
+            player.vel.y -= 19.5 * dt;
+          }
+          player.pos.y += player.vel.y * dt;
+          if (player.pos.y <= 1.7) {
+            player.pos.y = 1.7;
+            player.vel.y = 0;
+            player.grounded = true;
+            player.jumpsLeft = 2;
+          }
+
+          player.pos.x = Math.max(-34, Math.min(34, player.pos.x));
+          player.pos.z = Math.max(-34, Math.min(34, player.pos.z));
+
+          const shakeIntensity = cameraShakeTimer > 0 ? (cameraShakeTimer / 0.16) * 0.045 : 0;
+          camera.position.set(
+            player.pos.x + (Math.random() - 0.5) * shakeIntensity,
+            player.pos.y + (Math.random() - 0.5) * shakeIntensity,
+            player.pos.z + (Math.random() - 0.5) * shakeIntensity
+          );
+          camera.rotation.y = player.yaw;
+          camera.rotation.x = player.pitch + (cameraShakeTimer > 0 ? 0.018 : 0);
+
+          const bobX = Math.cos(walkBobTime) * 0.012;
+          const bobY = Math.abs(Math.sin(walkBobTime)) * 0.014;
+          const dashSurgeRatio = player.dashTimer > 0 ? Math.sin((player.dashTimer / 0.24) * Math.PI) : 0;
+          viewmodelGroup.position.set(
+            -dashSurgeRatio * 0.05,
+            -dashSurgeRatio * 0.03,
+            -dashSurgeRatio * 0.14
+          );
+          viewmodelGroup.rotation.set(
+            dashSurgeRatio * 0.12,
+            dashSurgeRatio * 0.14,
+            -dashSurgeRatio * 0.18
+          );
+
+          if (player.bladeActive) {
+            const idleX = 0.58 + bobX;
+            const idleY = 0.045 - bobY;
+            const idleZ = -0.56;
+            const idlePitch = 0.035 + Math.sin(now * 0.003) * 0.01;
+            const idleYaw = 0.44;
+            const idleRoll = 0.02;
+
+            if (dragonSurgeTimer > 0) {
+              dragonSurgeTimer = Math.max(0, dragonSurgeTimer - dt);
+              const sp = 1 - dragonSurgeTimer / dragonSurgeDuration;
+              const rise = Math.min(1, sp * 1.15);
+              const easeRise = 1 - Math.pow(1 - rise, 2.4);
+              const fade = sp < 0.78 ? 1 : Math.max(0, (1 - sp) / 0.22);
+              dragonHeadSurgeGroup.visible = fade > 0.02;
+              dragonHeadSurgeGroup.position.set(
+                THREE.MathUtils.lerp(0.64, 0.46, easeRise),
+                THREE.MathUtils.lerp(-0.54, 0.05, easeRise),
+                THREE.MathUtils.lerp(-0.88, -1.02, easeRise)
+              );
+              dragonHeadSurgeGroup.rotation.set(
+                THREE.MathUtils.lerp(0.34, -0.18, easeRise),
+                THREE.MathUtils.lerp(-0.46, -0.24, easeRise),
+                THREE.MathUtils.lerp(-0.14, 0.08, easeRise)
+              );
+              dragonBodySegments.forEach((seg, idx) => {
+                seg.position.x += Math.sin(now * 0.016 + idx * 0.85) * 0.003;
+              });
+              dragonHeadMat.opacity = 0.98 * fade;
+              dragonScaleRidgeMat.opacity = 0.98 * fade;
+              dragonHornMat.opacity = 0.98 * fade;
+            } else {
+              dragonHeadSurgeGroup.visible = false;
+            }
+
+            if (bladeDrawTimer > 0) {
+              bladeDrawTimer = Math.max(0, bladeDrawTimer - dt);
+              const dtProgress = 1 - bladeDrawTimer / bladeDrawDuration;
+              if (dtProgress < 0.42) {
+                const p = dtProgress / 0.42;
+                const easeOut = 1 - Math.pow(1 - p, 2.2);
+                dragonBladeGroup.position.set(
+                  THREE.MathUtils.lerp(0.86, 0.34, easeOut),
+                  THREE.MathUtils.lerp(-0.42, 0.24, easeOut),
+                  THREE.MathUtils.lerp(-0.34, -0.52, easeOut)
+                );
+                dragonBladeGroup.rotation.set(
+                  THREE.MathUtils.lerp(-0.38, 0.26, easeOut),
+                  THREE.MathUtils.lerp(0.72, 0.18, easeOut),
+                  THREE.MathUtils.lerp(-0.55, 0.34, easeOut)
+                );
+              } else {
+                const p = (dtProgress - 0.42) / 0.58;
+                const settle = 1 - Math.pow(1 - p, 3);
+                const snapBounce = Math.sin(p * Math.PI) * 0.08 * (1 - p);
+                dragonBladeGroup.position.set(
+                  THREE.MathUtils.lerp(0.34, idleX, settle) + snapBounce,
+                  THREE.MathUtils.lerp(0.24, idleY, settle) + snapBounce * 0.6,
+                  THREE.MathUtils.lerp(-0.52, idleZ, settle)
+                );
+                dragonBladeGroup.rotation.set(
+                  THREE.MathUtils.lerp(0.26, idlePitch, settle),
+                  THREE.MathUtils.lerp(0.18, idleYaw, settle),
+                  THREE.MathUtils.lerp(0.34, idleRoll, settle) - snapBounce * 1.4
+                );
+              }
+            } else if (bladeSwingTimer > 0) {
+              bladeSwingTimer = Math.max(0, bladeSwingTimer - dt);
+              const t = 1 - bladeSwingTimer / bladeSwingDuration;
+              const fromTopRight = activeBladeTrail ? !!activeBladeTrail.isTopRightToBottomLeft : (bladeComboIndex % 2 === 1);
+              const startX = fromTopRight ? 1.56 : -1.56;
+              const startY = 0.68;
+              const startYaw = fromTopRight ? 2.08 : -2.08;
+              const startRoll = fromTopRight ? -0.78 : 0.78;
+              const endX = fromTopRight ? -1.58 : 1.58;
+              const endY = -0.62;
+              const endYaw = fromTopRight ? -2.1 : 2.1;
+              const endRoll = fromTopRight ? 0.76 : -0.76;
+
+              if (t < 0.18) {
+                const p = t / 0.18;
+                const ease = 1 - Math.pow(1 - p, 2);
+                dragonBladeGroup.position.set(
+                  THREE.MathUtils.lerp(idleX, startX, ease),
+                  THREE.MathUtils.lerp(idleY, startY, ease),
+                  THREE.MathUtils.lerp(idleZ, -0.32, ease)
+                );
+                dragonBladeGroup.rotation.set(
+                  THREE.MathUtils.lerp(idlePitch, 0.28, ease),
+                  THREE.MathUtils.lerp(idleYaw, startYaw, ease),
+                  THREE.MathUtils.lerp(idleRoll, startRoll, ease)
+                );
+              } else if (t < 0.66) {
+                const p = (t - 0.18) / 0.48;
+                const snap = 1 - Math.pow(1 - p, 3);
+                if (!bladeHitApplied && p >= 0.35) {
+                  bladeHitApplied = true;
+                  applyBladeHitbox();
+                }
+                dragonBladeGroup.position.set(
+                  THREE.MathUtils.lerp(startX, endX, snap),
+                  THREE.MathUtils.lerp(startY, endY, snap),
+                  -0.46 - Math.sin(p * Math.PI) * 0.32
+                );
+                dragonBladeGroup.rotation.set(
+                  THREE.MathUtils.lerp(0.28, -0.32, snap),
+                  THREE.MathUtils.lerp(startYaw, endYaw, snap),
+                  THREE.MathUtils.lerp(startRoll, endRoll, snap)
+                );
+                recordBladeTrailPoint();
+              } else {
+                const p = (t - 0.66) / 0.34;
+                const ret = p * p * (3 - 2 * p);
+                dragonBladeGroup.position.set(
+                  THREE.MathUtils.lerp(endX, idleX, ret),
+                  THREE.MathUtils.lerp(endY, idleY, ret),
+                  THREE.MathUtils.lerp(-0.46, idleZ, ret)
+                );
+                dragonBladeGroup.rotation.set(
+                  THREE.MathUtils.lerp(-0.32, idlePitch, ret),
+                  THREE.MathUtils.lerp(endYaw, idleYaw, ret),
+                  THREE.MathUtils.lerp(endRoll, idleRoll, ret)
+                );
+                if (activeBladeTrail) {
+                  activeBladeTrail = null;
+                }
+              }
+            } else if (player.deflectTimer > 0) {
+              const bursting = deflectBurstTimer > 0;
+              const burstRatio = bursting ? Math.max(0, deflectBurstTimer / 0.48) : 0;
+              const snapPunch = bursting ? Math.sin((1 - burstRatio) * Math.PI) : 0;
+              const pose = deflectGuardAngles[deflectGuardStep % deflectGuardAngles.length];
+              const patrolX = Math.sin(now * 0.008) * 0.025;
+              const patrolY = Math.cos(now * 0.011) * 0.018;
+
+              if (bursting) {
+                const isRightGuard = (deflectGuardStep % 2 === 1);
+                dragonBladeGroup.position.set(
+                  (isRightGuard ? 0.34 : -0.22) + pose.bladeX * 0.9 + bobX,
+                  0.22 + snapPunch * 0.06 - bobY,
+                  -0.54 - snapPunch * 0.08
+                );
+                dragonBladeGroup.rotation.set(
+                  0.16 + snapPunch * 0.12,
+                  (isRightGuard ? 0.42 : -0.48) + pose.rotY * 0.9,
+                  (isRightGuard ? -0.48 : 0.56) + pose.bladeRotZ * 0.9
+                );
+
+                if (deflectGreenArmGroup.visible) {
+                  deflectGreenArmGroup.position.set(
+                    -0.22 - snapPunch * 0.03 + Math.sin(now * 0.036) * 0.012,
+                    0.04 + snapPunch * 0.04 + Math.cos(now * 0.032) * 0.012,
+                    -0.48 - snapPunch * 0.07
+                  );
+                  deflectGreenArmGroup.rotation.set(
+                    0.22 + snapPunch * 0.1,
+                    0.28,
+                    0.56 + snapPunch * 0.12
+                  );
+                }
+                if (deflectRightGreenArmGroup.visible) {
+                  deflectRightGreenArmGroup.position.set(
+                    0.24 + snapPunch * 0.03 + Math.cos(now * 0.034) * 0.012,
+                    0.04 + snapPunch * 0.04 + Math.sin(now * 0.038) * 0.012,
+                    -0.48 - snapPunch * 0.07
+                  );
+                  deflectRightGreenArmGroup.rotation.set(
+                    0.22 + snapPunch * 0.1,
+                    -0.28,
+                    -0.54 - snapPunch * 0.12
+                  );
+                }
+                if (deflectTopBladePivot.visible) {
+                  deflectTopBladePivot.position.set(
+                    isRightGuard ? -0.14 : 0.12,
+                    0.23 + snapPunch * 0.03,
+                    -0.46 - snapPunch * 0.06
+                  );
+                  deflectTopBladePivot.rotation.set(
+                    0.12,
+                    isRightGuard ? 0.24 : -0.24,
+                    isRightGuard ? 0.26 : -0.26
+                  );
+                }
+              } else {
+                dragonBladeGroup.position.set(
+                  0.16 + patrolX + bobX,
+                  -0.14 + patrolY - bobY,
+                  -0.54
+                );
+                dragonBladeGroup.rotation.set(
+                  -0.06 + patrolY * 0.6,
+                  1.36 + patrolX * 0.8,
+                  0.12 + patrolX * 0.6
+                );
+              }
+              if (activeBladeTrail) {
+                activeBladeTrail = null;
+              }
+            } else {
+              dragonBladeGroup.position.set(idleX, idleY, idleZ);
+              dragonBladeGroup.rotation.set(idlePitch, idleYaw, idleRoll);
+              if (activeBladeTrail) {
+                activeBladeTrail = null;
+              }
+            }
+          } else if (bladeSheatheTimer > 0) {
+            bladeSheatheTimer = Math.max(0, bladeSheatheTimer - dt);
+            const sp = 1 - bladeSheatheTimer / bladeSheatheDuration;
+            const easeIn = sp * sp;
+            dragonBladeGroup.visible = true;
+            dragonBladeGroup.position.set(
+              THREE.MathUtils.lerp(0.58, 0.88, easeIn) + bobX * (1 - sp),
+              THREE.MathUtils.lerp(0.045, -0.58, easeIn) - bobY * (1 - sp),
+              THREE.MathUtils.lerp(-0.56, -0.24, easeIn)
+            );
+            dragonBladeGroup.rotation.set(
+              THREE.MathUtils.lerp(0.035, 0.42, easeIn),
+              THREE.MathUtils.lerp(0.44, -0.52, easeIn),
+              THREE.MathUtils.lerp(0.02, -0.68, easeIn)
+            );
+            if (bladeSheatheTimer <= 0) {
+              dragonBladeGroup.visible = false;
+              shurikenGroup.visible = player.deflectTimer <= 0 && !isMeleeing;
+            }
+          } else {
+            shurikenGroup.position.set(0.21 + bobX, -0.205 - bobY, -0.44);
+            viewmodelStars.forEach((disc, idx) => {
+              const spinSpeed = throwAnimTimer > 0 ? 28 : 2.2;
+              disc.rotation.y += spinSpeed * dt * (idx % 2 === 0 ? 1 : -1);
+            });
+            if (throwAnimTimer > 0) {
+              const p = Math.sin((throwAnimTimer / 0.18) * Math.PI);
+              shurikenGroup.position.set(0.21 + bobX + p * 0.14, -0.205 - bobY + p * 0.09, -0.44 - p * 0.22);
+              shurikenGroup.rotation.set(0.06 - p * 0.22, -0.22 + p * 0.35, 0.1 - p * 0.45);
+            } else if (isMeleeing) {
+              meleeTimer = Math.max(0, meleeTimer - dt);
+              const rawProg = 1 - meleeTimer / meleeDuration;
+              const thrust = Math.sin(rawProg * Math.PI);
+              const slashSweep = (rawProg - 0.5) * 2;
+              const dirSign = meleeComboSwing ? -1 : 1;
+              meleeBladeGroup.position.set(
+                0.26 + bobX - slashSweep * 0.34 * dirSign,
+                -0.18 - bobY + thrust * 0.08 - slashSweep * 0.08,
+                -0.36 - thrust * 0.36
+              );
+              meleeBladeGroup.rotation.set(
+                0.16 - thrust * 0.22,
+                -0.25 + slashSweep * 0.85 * dirSign,
+                -0.32 - slashSweep * 1.15 * dirSign
+              );
+              if (meleeTimer <= 0) {
+                isMeleeing = false;
+                meleeBladeGroup.visible = false;
+              }
+            } else {
+              shurikenGroup.rotation.set(0.06, -0.22, 0.1);
+            }
+
+            if (player.deflectTimer > 0) {
+              const bursting = deflectBurstTimer > 0;
+              const burstRatio = bursting ? Math.max(0, deflectBurstTimer / 0.48) : 0;
+              const snapPunch = bursting ? Math.sin((1 - burstRatio) * Math.PI) : 0;
+              const pose = deflectGuardAngles[deflectGuardStep % deflectGuardAngles.length];
+              const patrolX = Math.sin(now * 0.008) * 0.045;
+              const patrolY = Math.cos(now * 0.011) * 0.03;
+
+              deflectDaggerGroup.position.set(
+                (bursting ? pose.bladeX : 0.02 + patrolX * 0.6) + bobX,
+                (bursting ? pose.bladeY : -0.17 + patrolY * 0.5) - bobY,
+                bursting ? -0.52 - snapPunch * 0.08 : -0.46
+              );
+              deflectDaggerGroup.rotation.set(
+                bursting ? 0.14 + snapPunch * 0.08 : 0.06 + patrolY * 0.8,
+                bursting ? pose.rotY * 0.65 : 0.08 + patrolX * 1.4,
+                bursting ? pose.bladeRotZ - snapPunch * 0.1 : -0.12 + patrolX * 1.2
+              );
+              if (deflectGreenArmGroup.visible) {
+                deflectGreenArmGroup.position.set(
+                  pose.x - snapPunch * 0.03 + Math.sin(now * 0.036) * 0.014,
+                  pose.y + snapPunch * 0.04 + Math.cos(now * 0.032) * 0.014,
+                  -0.48 - snapPunch * 0.07
+                );
+                deflectGreenArmGroup.rotation.set(
+                  0.24 + snapPunch * 0.1,
+                  pose.rotY,
+                  pose.rotZ + snapPunch * 0.12
+                );
+              }
+              if (deflectRightGreenArmGroup.visible) {
+                deflectRightGreenArmGroup.position.set(
+                  pose.x + snapPunch * 0.03 + Math.cos(now * 0.034) * 0.014,
+                  pose.y + snapPunch * 0.04 + Math.sin(now * 0.038) * 0.014,
+                  -0.48 - snapPunch * 0.07
+                );
+                deflectRightGreenArmGroup.rotation.set(
+                  0.24 + snapPunch * 0.1,
+                  pose.rotY,
+                  pose.rotZ - snapPunch * 0.12
+                );
+              }
+              if (deflectTopBladePivot.visible) {
+                deflectTopBladePivot.position.set(
+                  pose.x * 0.35 + snapPunch * 0.04,
+                  0.21 + pose.y * 0.35 + snapPunch * 0.02,
+                  -0.46 - snapPunch * 0.06
+                );
+                deflectTopBladePivot.rotation.set(
+                  0.14,
+                  0.18 + pose.rotY * 0.5 + snapPunch * 0.1,
+                  0.16 + pose.bladeRotZ * 0.5
+                );
+              }
+            }
+          }
+
+          for (let i = projectiles.length - 1; i >= 0; i--) {
+            const proj = projectiles[i];
+            proj.life -= dt;
+            proj.mesh.position.addScaledVector(proj.vel, dt);
+
+            if (proj.isShuriken) {
+              proj.mesh.rotation.z += 24 * dt;
+            }
+
+            let hit = false;
+            if (proj.fromPlayer) {
+              for (const e of enemies) {
+                if (!e.alive || proj.hitIds.has(e)) continue;
+                const center = e.mesh.position.clone().add(new THREE.Vector3(0, 1.05, 0));
+                if (proj.mesh.position.distanceTo(center) <= 1.15) {
+                  proj.hitIds.add(e);
+                  const isHead = proj.mesh.position.y >= e.mesh.position.y + 1.42;
+                  damageEnemy(e, isHead ? 56 : 28, isHead, proj.mesh.position.clone(), true);
+                  hit = true;
+                  break;
+                }
+              }
+            } else {
+              const toProj = proj.mesh.position.clone().sub(camera.position);
+              const distToPlayer = toProj.length();
+              const forward = getAimDirection(0, 0);
+
+              if (player.deflectTimer > 0 && distToPlayer <= 2.4 && toProj.clone().normalize().dot(forward) > 0.25) {
+                const reboundDir = forward.clone().normalize();
+                proj.fromPlayer = true;
+                proj.hitIds = new Set();
+                proj.life = 2.2;
+                proj.vel.copy(reboundDir.multiplyScalar(48));
+                proj.mesh.material.color?.setHex?.(0x9eff1a);
+                triggerHitMarker(false);
+                spawnDeflectReboundEffect(proj.mesh.position, reboundDir);
+                spawnHitEffect(proj.mesh.position, true);
+                showNotice('투사체 튕겨내기 성공!');
+              } else if (distToPlayer <= 0.72) {
+                player.hp = Math.max(0, player.hp - 5);
+                triggerPlayerHurtEffect();
+                hit = true;
+                if (player.hp <= 0) {
+                  deaths++;
+                  player.hp = player.maxHp;
+                  player.pos.set(0, 1.7, 11);
+                  player.vel.set(0, 0, 0);
+                  deactivateDragonBlade();
+                  showNotice('쓰러졌습니다! 리스폰됨');
+                }
+              }
+            }
+
+            if (
+              hit ||
+              proj.life <= 0 ||
+              Math.abs(proj.mesh.position.x) > 35 ||
+              Math.abs(proj.mesh.position.z) > 35 ||
+              proj.mesh.position.y < 0
+            ) {
+              scene.remove(proj.mesh);
+              proj.mesh.geometry?.dispose?.();
+              proj.mesh.material?.dispose?.();
+              projectiles.splice(i, 1);
+            }
+          }
+
+          updateBladeTrails3D(dt);
+          updateHitEffects(dt);
+          updateSwiftStrikeEffects(dt);
+          updateDeflectReboundEffects(dt);
+          updateMuzzleFlashes(dt);
+          updateMeleeSlashEffects(dt);
+
+          enemies.forEach((e, idx) => {
+            if (!e.alive) {
+              e.respawnTimer -= dt;
+              if (e.respawnTimer <= 0) {
+                e.alive = true;
+                e.hp = e.maxHp;
+                e.hitFlashTimer = 0;
+                e.mesh.visible = true;
+                e.mesh.position.copy(e.basePos);
+                e.shootTimer = 1.1 + idx * 0.25;
+              }
+              return;
+            }
+
+            if (e.hitFlashTimer > 0) {
+              e.hitFlashTimer = Math.max(0, e.hitFlashTimer - dt);
+              const flashRatio = e.hitFlashTimer / 0.14;
+              if (e.bodyMat?.emissive) {
+                e.bodyMat.emissive.setHex(0xffffff);
+                e.bodyMat.emissiveIntensity = flashRatio * 0.85;
+              }
+              if (e.headMat?.emissive) {
+                e.headMat.emissive.setHex(0xfef08a);
+                e.headMat.emissiveIntensity = flashRatio * 0.9;
+              }
+            } else {
+              if (e.bodyMat?.emissive) e.bodyMat.emissiveIntensity = 0;
+              if (e.headMat?.emissive) e.headMat.emissiveIntensity = 0;
+            }
+
+            e.phase += dt * e.moveSpeed;
+            const swayRange = gameMode === 'arena' ? 6.8 : 4.6;
+            const patrolZRange = gameMode === 'arena' ? 5.2 : 3.2;
+            const targetX = Math.max(-31, Math.min(31, e.basePos.x + Math.sin(e.phase) * swayRange));
+            const targetZ = Math.max(-29, Math.min(26, e.basePos.z + Math.cos(e.phase * 0.72) * patrolZRange));
+
+            const moveVec = new THREE.Vector3(targetX - e.mesh.position.x, 0, targetZ - e.mesh.position.z);
+            const moveDist = moveVec.length();
+            if (moveDist > 0.02) {
+              const step = Math.min(moveDist, (e.moveSpeed * 2.2) * dt);
+              moveVec.normalize();
+              e.mesh.position.x = Math.max(-31, Math.min(31, e.mesh.position.x + moveVec.x * step));
+              e.mesh.position.z = Math.max(-29, Math.min(26, e.mesh.position.z + moveVec.z * step));
+            }
+
+            const toPlayer = new THREE.Vector3(
+              player.pos.x - e.mesh.position.x,
+              0,
+              player.pos.z - e.mesh.position.z
+            );
+            if (toPlayer.lengthSq() > 0.001) {
+              e.mesh.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
+            }
+
+            e.shootTimer -= dt;
+            if (enemyFireEnabled && e.shootTimer <= 0.32 && e.shootTimer > 0 && e.barrel) {
+              e.barrel.scale.setScalar(1.35);
+            } else if (e.barrel) {
+              e.barrel.scale.setScalar(1);
+            }
+
+            if (enemyFireEnabled && e.shootTimer <= 0) {
+              e.shootTimer = (gameMode === 'arena' ? 2.15 : 2.65) + idx * 0.32;
+              const start = e.mesh.position.clone().add(new THREE.Vector3(0, 1.22, 0));
+              const aimTarget = camera.position.clone().add(new THREE.Vector3(
+                Math.sin(e.phase * 1.3) * 0.35,
+                -0.1,
+                Math.cos(e.phase * 1.1) * 0.25
+              ));
+              const dir = aimTarget.sub(start).normalize();
+              spawnMuzzleFlash(start);
+
+              const bullet = new THREE.Mesh(
+                new THREE.SphereGeometry(0.14, 10, 10),
+                new THREE.MeshBasicMaterial({ color: 0xfb7185 })
+              );
+              bullet.position.copy(start);
+              scene.add(bullet);
+              projectiles.push({
+                mesh: bullet,
+                vel: dir.multiplyScalar(gameMode === 'arena' ? 19 : 16),
+                fromPlayer: false,
+                isShuriken: false,
+                life: 3.0
+              });
+            }
+          });
+        }
+
+        updateHUD();
+
+        if (use2DFallback || !renderer) {
+          renderFallback2D();
+        } else {
+          syncCanvasSizes();
+          renderer.render(scene, camera);
+        }
+      } catch (err) {
+        console.error('렌더링 루프 오류:', err);
+        renderFallback2D();
+      }
+    }
+
+    window.addEventListener('resize', syncCanvasSizes);
+
+    // 시작 초기화
+    syncCanvasSizes();
+    startGame('training');
+    if (use2DFallback || !renderer) {
+      renderFallback2D();
+    }
+    requestAnimationFrame(renderScene);
+  </script>
+</body>
+</html>
