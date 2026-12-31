@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-02</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-03</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1303,6 +1303,7 @@ function makeViewModel(type){
   dagArmG=groupViewArm(V,new THREE.Vector3(-.49,-.53,-.88),leftArmParts);
   weapon=katana;
   window.__genjiVM={rightFingers,leftFingers,rightThumb,leftThumb,heldShuriken};
+  loadGenjiDragonbladeFP(V);
   barrier=new THREE.Group();
   const shieldMat=new THREE.MeshBasicMaterial({color:0x58f29a,wireframe:true,transparent:true,opacity:.24});
   barrier.add(new THREE.Mesh(new THREE.SphereGeometry(.78,18,14),shieldMat));
@@ -1499,6 +1500,8 @@ function updateViewModel(dt){
   const thumbGrip=.1+swing*.38+(bladeCast?.18:0)+(guard?.1:0)+(drawPose?.12:0);
   genjiVM.rightThumb.rotation.set(-thumbGrip,0,-.08-(bladeCast?.08:0));
   genjiVM.leftThumb.rotation.set(-.08+Math.sin(t*1.35)*.025+(bladeCast?.12:0),0,.08+move*.04);
+  const dragonFP=window.__genjiDragonbladeFP;
+  if(dragonFP){dragonFP.visible=ultTime>0; if(bladeArmG)bladeArmG.visible=ultTime<=0; if(dagArmG)dagArmG.visible=ultTime<=0;}
   if(genjiVM.heldShuriken)genjiVM.heldShuriken.forEach((sh,i)=>{
    sh.visible=!bladeCast&&!guard&&ultTime<=0;
    sh.rotation.z=(i-1)*-.12+Math.sin(t*1.5+i*.55)*.025;
@@ -4499,6 +4502,25 @@ async function loadChronoGLBInto(group,firstPerson=false){
   console.error('CHRONO GLB LOAD ERROR',err);
   if(group){group.visible=true;group.userData.chronoModelError=String(err&&err.message||err);}
  }
+}
+async function loadGenjiDragonbladeFP(viewRoot){
+ try{
+  if(!window.__chronoGLTFLoaderPromise)window.__chronoGLTFLoaderPromise=import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader());
+  const loader=await window.__chronoGLTFLoaderPromise;
+  const gltf=await loader.loadAsync('./genji_dragonblade_fp.glb?v=dragonblade-fp-1');
+  if(!viewRoot)return;
+  const root=new THREE.Group();root.name='GENJI_DRAGONBLADE_FIRST_PERSON';root.add(gltf.scene);
+  const bounds=new THREE.Box3().setFromObject(gltf.scene),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  const targetHeight=.92,scale=targetHeight/Math.max(size.y,.01);
+  gltf.scene.scale.setScalar(scale);
+  gltf.scene.position.set(-center.x*scale,-center.y*scale,-center.z*scale);
+  root.position.set(0,-.28,-.82);root.rotation.y=Math.PI;
+  root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;}});
+  root.visible=false;viewRoot.add(root);
+  window.__genjiDragonbladeFP=root;
+  const clips=gltf.animations||[];
+  if(clips.length){const mixer=new THREE.AnimationMixer(gltf.scene),idle=clips.find(c=>/idle|hold/i.test(c.name))||clips[0];mixer.clipAction(idle).play();window.__genjiDragonbladeFPMixer=mixer;}
+ }catch(err){console.warn('GENJI DRAGONBLADE FP GLB LOAD ERROR',err);}
 }
 async function loadGenjiGLBInto(group){
  try{
