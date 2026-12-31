@@ -294,7 +294,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-38</div>
+<div id="buildVersion" aria-label="게임 버전"><b>BUILD</b> v2026.12.31-39</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1541,31 +1541,50 @@ function genjiDeflectFx(impact=false){
 
 function ensureGenjiDeflectDagger(){
  if(genjiDeflectDagger||!viewModel)return genjiDeflectDagger;
- const g=new THREE.Group();g.name='GENJI_REFINED_DEFLECT_TANTO';
- const dark=new THREE.MeshStandardMaterial({color:0x182329,metalness:.84,roughness:.2});
- const steel=new THREE.MeshStandardMaterial({color:0xe0e9e7,metalness:.97,roughness:.14});
- const jade=new THREE.MeshStandardMaterial({color:0x789e35,emissive:0x29440c,emissiveIntensity:.38,metalness:.72,roughness:.2});
- const glow=new THREE.MeshStandardMaterial({color:0xd4f99a,emissive:0x79c92b,emissiveIntensity:.8,metalness:.5,roughness:.17});
- const add=(p,geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.frustumCulled=false;p.add(m);return m};
- // A slim forged tanto blade with a tapered point and narrow jade fuller.
- const blade=new THREE.Shape();blade.moveTo(-.04,.012);blade.quadraticCurveTo(-.22,.023,-.405,.015);blade.quadraticCurveTo(-.48,.012,-.525,0);blade.quadraticCurveTo(-.48,-.008,-.405,-.013);blade.quadraticCurveTo(-.22,-.021,-.04,-.012);blade.closePath();
- add(g,new THREE.ExtrudeGeometry(blade,{depth:.012,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.003,bevelThickness:.003}),steel,-.012,.012,-.052);
- const fuller=new THREE.Shape();fuller.moveTo(-.08,.002);fuller.quadraticCurveTo(-.28,.009,-.465,.002);fuller.quadraticCurveTo(-.28,-.003,-.08,-.002);fuller.closePath();add(g,new THREE.ShapeGeometry(fuller),jade,-.012,.012,-.038);
- const edge=new THREE.CatmullRomCurve3([new THREE.Vector3(-.05,.02,-.034),new THREE.Vector3(-.23,.024,-.034),new THREE.Vector3(-.41,.015,-.034),new THREE.Vector3(-.52,0,-.034)]);add(g,new THREE.TubeGeometry(edge,28,.0035,5,false),glow,0,0,0);
- const guard=new THREE.CatmullRomCurve3([new THREE.Vector3(-.11,-.022,.01),new THREE.Vector3(-.065,.006,.03),new THREE.Vector3(0,.016,.035),new THREE.Vector3(.065,.006,.03),new THREE.Vector3(.11,-.022,.01)]);add(g,new THREE.TubeGeometry(guard,24,.011,7,false),steel,0,0,0);
- add(g,new THREE.CylinderGeometry(.018,.02,.19,12),dark,-.012,.012,.13,Math.PI/2,0,0);add(g,new THREE.CylinderGeometry(.009,.01,.15,10),jade,-.012,.012,.13,Math.PI/2,0,0);
- for(let i=0;i<5;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.017,.003,5,14),i%2?jade:steel);ring.rotation.x=Math.PI/2;ring.position.set(-.012,.012,.06+i*.034);g.add(ring);}
- add(g,new THREE.SphereGeometry(.016,10,8),jade,-.012,.012,.235);
- const glove=new THREE.MeshStandardMaterial({color:0x263831,metalness:.62,roughness:.3});
- add(g,new THREE.CapsuleGeometry(.03,.15,5,8),glove,.08,-.035,.15,0,0,Math.PI/2);
- for(let i=0;i<4;i++)add(g,new THREE.CapsuleGeometry(.007,.07,3,6),dark,.045+i*.013,-.06,.10,0,0,-.22);
- add(g,new THREE.CapsuleGeometry(.008,.065,3,6),glove,.012,.016,.12,0,0,.62);
+ const g=new THREE.Group();g.name='GENJI_DEFLECT_KATANA';
+ const dark=new THREE.MeshStandardMaterial({color:0x172127,metalness:.82,roughness:.24});
+ const steel=new THREE.MeshStandardMaterial({color:0xdce7e8,metalness:.96,roughness:.16});
+ const edgeMat=new THREE.MeshStandardMaterial({color:0xf4ffff,emissive:0x789b79,emissiveIntensity:.22,metalness:.9,roughness:.12});
+ const jade=new THREE.MeshStandardMaterial({color:0x397d54,emissive:0x123d27,emissiveIntensity:.28,metalness:.72,roughness:.23});
+ const glow=new THREE.MeshBasicMaterial({color:0x9bffbd,transparent:true,opacity:.88,blending:THREE.AdditiveBlending,depthWrite:false});
+ const add=(p,geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.frustumCulled=false;p.add(m);return m;};
+ // Long, unmistakable katana silhouette: curved blade, tapered kissaki, spine and cutting edge.
+ const bladeShape=new THREE.Shape();
+ bladeShape.moveTo(-.015,-.052);
+ bladeShape.quadraticCurveTo(-.48,-.045,-.94,.012);
+ bladeShape.quadraticCurveTo(-1.13,.035,-1.27,.105);
+ bladeShape.quadraticCurveTo(-1.18,.135,-1.02,.139);
+ bladeShape.quadraticCurveTo(-.52,.102,-.015,.055);
+ bladeShape.closePath();
+ add(g,new THREE.ExtrudeGeometry(bladeShape,{depth:.032,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.006,bevelThickness:.006}),steel,0,0,-.018);
+ const spine=new THREE.CatmullRomCurve3([new THREE.Vector3(-.04,.052,.022),new THREE.Vector3(-.48,.098,.022),new THREE.Vector3(-.91,.126,.022),new THREE.Vector3(-1.18,.139,.022)]);
+ add(g,new THREE.TubeGeometry(spine,40,.009,7,false),dark,0,0,0);
+ const cuttingEdge=new THREE.CatmullRomCurve3([new THREE.Vector3(-.03,-.047,-.025),new THREE.Vector3(-.48,-.04,-.025),new THREE.Vector3(-.94,.017,-.025),new THREE.Vector3(-1.265,.105,-.025)]);
+ add(g,new THREE.TubeGeometry(cuttingEdge,48,.006,6,false),edgeMat,0,0,0);
+ const hamon=new THREE.CatmullRomCurve3([new THREE.Vector3(-.08,-.005,.006),new THREE.Vector3(-.42,.018,.006),new THREE.Vector3(-.78,.067,.006),new THREE.Vector3(-1.12,.105,.006)]);
+ add(g,new THREE.TubeGeometry(hamon,36,.0035,5,false),jade,0,0,0);
+ // Distinct cross-guard, collar and long wrapped grip.
+ const guardShape=new THREE.Shape();
+ guardShape.moveTo(-.17,-.035);guardShape.quadraticCurveTo(-.12,.055,0,.068);guardShape.quadraticCurveTo(.12,.055,.17,-.035);
+ guardShape.lineTo(.12,-.055);guardShape.quadraticCurveTo(0,-.012,-.12,-.055);guardShape.closePath();
+ add(g,new THREE.ExtrudeGeometry(guardShape,{depth:.075,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.009,bevelThickness:.008}),dark,0,0,-.035);
+ add(g,new THREE.CylinderGeometry(.034,.038,.24,12),steel,0,0,.16,Math.PI/2,0,0);
+ add(g,new THREE.CylinderGeometry(.025,.03,.37,10),dark,0,0,.39,Math.PI/2,0,0);
+ for(let i=0;i<7;i++){
+  const wrap=add(g,new THREE.TorusGeometry(.029,.0045,5,14),i%2?jade:steel,0,0,.235+i*.045,Math.PI/2,0,0);
+ }
+ add(g,new THREE.CylinderGeometry(.042,.042,.045,10),steel,0,0,.59,Math.PI/2,0,0);
+ add(g,new THREE.SphereGeometry(.032,10,8),jade,0,0,.625);
+ // Hand stays behind the hilt so the sword reads as a complete weapon, not a floating blade.
+ const glove=new THREE.MeshStandardMaterial({color:0x263831,metalness:.52,roughness:.34});
+ add(g,new THREE.CapsuleGeometry(.034,.16,5,8),glove,.045,-.045,.34,0,0,Math.PI/2);
+ for(let i=0;i<4;i++)add(g,new THREE.CapsuleGeometry(.008,.075,3,6),dark,.02+i*.014,-.075,.29,0,0,-.18);
+ add(g,new THREE.CapsuleGeometry(.009,.07,3,6),glove,-.005,.015,.32,0,0,.58);
  const support=new THREE.Group();support.name='DEFLECT_SUPPORT_ARM';g.add(support);
- add(support,new THREE.CapsuleGeometry(.031,.30,5,8),dark,-.25,-.20,.17,0,0,-.7);
- add(support,new THREE.BoxGeometry(.07,.022,.19),steel,-.25,-.17,.16,0,0,-.7);
- add(support,new THREE.CapsuleGeometry(.03,.08,4,7),glove,-.12,-.09,.07,0,0,-.55);
- for(let i=0;i<4;i++)add(support,new THREE.CapsuleGeometry(.006,.055,3,5),dark,-.12+i*.011,-.12,.025,0,0,-.65);
- g.userData={support};g.scale.setScalar(.92);g.position.set(.02,-.17,-.46);g.rotation.set(.06,.08,-.12);g.visible=false;viewModel.add(g);genjiDeflectDagger=g;return g;
+ add(support,new THREE.CapsuleGeometry(.032,.29,5,8),dark,-.22,-.2,.3,0,0,-.68);
+ add(support,new THREE.BoxGeometry(.075,.024,.18),steel,-.22,-.17,.29,0,0,-.68);
+ add(support,new THREE.CapsuleGeometry(.03,.085,4,7),glove,-.1,-.09,.19,0,0,-.55);
+ g.userData={support};g.scale.setScalar(.9);g.position.set(.035,-.18,-.48);g.rotation.set(.02,.02,-.06);g.visible=false;viewModel.add(g);genjiDeflectDagger=g;return g;
 }
 function ensureGenjiDragonSurge(){
  if(genjiDragonSurge||!camera)return genjiDragonSurge;
