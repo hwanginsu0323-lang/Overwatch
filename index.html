@@ -295,7 +295,7 @@ body.menu-open #mobile,body.menu-open #fullscreenBtn,body.menu-open #help,body.m
 </style>
 </head>
 <body class="menu-open">
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-13</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-14</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1363,15 +1363,40 @@ function makeViewModel(type){
    shoulder.scale.set(1.22,.72,1.05);shoulder.position.set(x*1.08,-.22,-.79);V.add(shoulder);
    const shoulderRim=new THREE.Mesh(new THREE.TorusGeometry(.145,.018,7,24),glowMat);
    shoulderRim.position.set(x*1.08,-.255,-.69);shoulderRim.scale.set(1.12,.78,1);V.add(shoulderRim);
-   // Full-screen diagonal blade trail: opposite directions on alternating cuts form a large X.
-   const phase=genjiComboPhase,dir=phase===2?-1:1,shape=new THREE.Shape();
-   shape.moveTo(-1.62*dir,.96*dir);
-   shape.quadraticCurveTo(-.08*dir,.10*dir,1.62*dir,-.96*dir);
-   shape.quadraticCurveTo(.05*dir,.02*dir,-1.62*dir,.96*dir);
-   const mat=new THREE.MeshBasicMaterial({color:0xd8ff8a,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
-   const slash=new THREE.Mesh(new THREE.ShapeGeometry(shape,36),mat);
-   slash.position.set(0,0,-1.32);camera.add(slash);
-   fx.push({mesh:slash,vel:new THREE.Vector3(),life:.14,max:.14,expand:false,update(f){mat.opacity=.28*Math.max(0,f.life/f.max);}});
+   // Broad layered emerald blade wake, like Genji's Dragonblade: dark edge, vivid green body and pale hot core.
+   const phase=genjiComboPhase,dir=phase===2?-1:1,trail=new THREE.Group();
+   const a=new THREE.Vector2(-1.66*dir,.99*dir),b=new THREE.Vector2(1.66*dir,-.99*dir);
+   const mid=new THREE.Vector2(-.06*dir,.08*dir),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
+   const layers=[
+    {w:.30,c:0x087b35,o:.22},
+    {w:.22,c:0x12d94b,o:.34},
+    {w:.135,c:0x68f044,o:.42},
+    {w:.070,c:0xc0ff72,o:.50},
+    {w:.026,c:0xf0ffd0,o:.62}
+   ];
+   const trailMats=[];
+   for(const layer of layers){
+    const w=layer.w,sh=new THREE.Shape();
+    sh.moveTo(a.x+nx*w*.5,a.y+ny*w*.5);
+    sh.quadraticCurveTo(mid.x+nx*w*.5,mid.y+ny*w*.5,b.x+nx*w*.5,b.y+ny*w*.5);
+    sh.lineTo(b.x-nx*w*.5,b.y-ny*w*.5);
+    sh.quadraticCurveTo(mid.x-nx*w*.5,mid.y-ny*w*.5,a.x-nx*w*.5,a.y-ny*w*.5);
+    sh.closePath();
+    const mat=new THREE.MeshBasicMaterial({color:layer.c,transparent:true,opacity:layer.o,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+    trailMats.push({mat,opacity:layer.o});
+    const mesh=new THREE.Mesh(new THREE.ShapeGeometry(sh,48),mat);mesh.position.z=-1.30+trail.children.length*.001;trail.add(mesh);
+   }
+   // Fine parallel energy filaments add color variation without a noisy flash.
+   for(let i=0;i<3;i++){
+    const offset=(i-1)*.105,sh=new THREE.Shape();
+    sh.moveTo(a.x+nx*offset,a.y+ny*offset);
+    sh.quadraticCurveTo(mid.x+nx*offset,mid.y+ny*offset,b.x+nx*offset,b.y+ny*offset);
+    const geo=new THREE.BufferGeometry().setFromPoints(sh.getPoints(48));
+    const lineMat=new THREE.LineBasicMaterial({color:[0x9bff55,0x36f58a,0xd5ff9b][i],transparent:true,opacity:.48,blending:THREE.AdditiveBlending});
+    trail.add(new THREE.Line(geo,lineMat));trailMats.push({mat:lineMat,opacity:.48});
+   }
+   trail.position.set(0,0,-1.30);camera.add(trail);
+   fx.push({mesh:trail,vel:new THREE.Vector3(),life:.28,max:.28,expand:false,update(f){const k=Math.max(0,f.life/f.max);for(const item of trailMats)item.mat.opacity=item.opacity*k;}});
    return
  }
  if(chosen!=='frost')return;const fin=combo===3;
