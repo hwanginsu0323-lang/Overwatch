@@ -1473,11 +1473,11 @@ function swingFx(){
  if(chosen==='genji'){
   // 용검 휘두름은 얇고 짧은 초록 검기 하나만 표시해 화면을 가리지 않게 한다.
   const phase=genjiComboPhase,dir=phase===2?-1:1;
-  const arc=new THREE.Mesh(new THREE.TorusGeometry(.68,.016,6,48,Math.PI*.88),new THREE.MeshBasicMaterial({color:0xd8ff63,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-  arc.position.set(phase===2?-.02:.12,-.02,-1.43);
-  arc.rotation.set(.12,dir*-.24,dir*-.72);
-  arc.scale.set(1.08,.72,1);
-  camera.add(arc);fx.push({mesh:arc,vel:new THREE.Vector3(),life:.11,max:.11,expand:false});return
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(.54,.010,5,40,Math.PI*.72),new THREE.MeshBasicMaterial({color:0xd8ff63,transparent:true,opacity:.19,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  arc.position.set(phase===2?-.04:.10,-.035,-1.48);
+  arc.rotation.set(.08,dir*-.18,dir*-.58);
+  arc.scale.set(1.02,.66,1);
+  camera.add(arc);fx.push({mesh:arc,vel:new THREE.Vector3(),life:.085,max:.085,expand:false});return
  }
  if(chosen!=='frost')return;const fin=combo===3;
  for(let i=0;i<(fin?2:1);i++){const m=new THREE.Mesh(new THREE.RingGeometry(.55,.68,28,1,0,Math.PI*.75),new THREE.MeshBasicMaterial({color:0x9fefff,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));
@@ -1818,23 +1818,28 @@ function updateViewModel(dt){
        ry=THREE.MathUtils.lerp(ry,base.ry,recover3);
        rz=THREE.MathUtils.lerp(rz,base.rz,recover3);
       }else{
-       // Deliberate Genji rhythm: raise and settle, brief ready beat, one decisive diagonal cut,
-       // hold the follow-through for a beat, then return to guard before the next opposite cut.
-       const prep=smooth01(0,.24,p);
-       const strike=smooth01(.34,.64,p);
-       const recover=smooth01(.86,1,p);
-       const startX=side*.52,endX=-side*1.28,startY=.46,endY=-.78;
-       const sx=startX*prep,sy=startY*prep;
-       const cutX=THREE.MathUtils.lerp(startX,endX,strike),cutY=THREE.MathUtils.lerp(startY,endY,strike);
-       x=base.x+THREE.MathUtils.lerp(sx,cutX,prep);
-       y=base.y+THREE.MathUtils.lerp(sy,cutY,prep);
-       z=base.z-.10*strike;
-       const cutRot=THREE.MathUtils.lerp(side*.32,-side*.78,strike);
-       rx=base.rx-.16*prep+.72*strike;
-       ry=base.ry+cutRot*.72;
-       rz=base.rz+side*.22*prep+side*1.02*strike;
-       x=THREE.MathUtils.lerp(x,base.x,recover);y=THREE.MathUtils.lerp(y,base.y,recover);z=THREE.MathUtils.lerp(z,base.z,recover);
-       rx=THREE.MathUtils.lerp(rx,base.rx,recover);ry=THREE.MathUtils.lerp(ry,base.ry,recover);rz=THREE.MathUtils.lerp(rz,base.rz,recover);
+       // Two-beat first-person cut: shoulder lead, wrist lag, blade follow-through and a soft recovery.
+       const prep=smooth01(0,.22,p);
+       const strike=smooth01(.24,.56,p);
+       const follow=smooth01(.52,.70,p)*(1-smooth01(.76,.94,p));
+       const recover=smooth01(.80,1,p);
+       const startX=side*.48,endX=-side*1.18,startY=.38,endY=-.70;
+       const cutX=THREE.MathUtils.lerp(startX,endX,strike);
+       const cutY=THREE.MathUtils.lerp(startY,endY,strike);
+       const shoulder= Math.sin(strike*Math.PI);
+       x=base.x+THREE.MathUtils.lerp(startX*prep,cutX,prep)-side*.10*follow;
+       y=base.y+THREE.MathUtils.lerp(startY*prep,cutY,prep)-.08*follow;
+       z=base.z-.14*strike-.045*follow;
+       // Rotation trails the hand position slightly, giving the blade believable weight.
+       rx=base.rx-.20*prep+.58*strike+.10*follow;
+       ry=base.ry+THREE.MathUtils.lerp(side*.24,-side*.62,strike)*.78-side*.10*follow;
+       rz=base.rz+side*.18*prep+side*.88*strike-side*.18*follow;
+       x=THREE.MathUtils.lerp(x,base.x,recover);
+       y=THREE.MathUtils.lerp(y,base.y,recover);
+       z=THREE.MathUtils.lerp(z,base.z,recover);
+       rx=THREE.MathUtils.lerp(rx,base.rx,recover);
+       ry=THREE.MathUtils.lerp(ry,base.ry,recover);
+       rz=THREE.MathUtils.lerp(rz,base.rz,recover);
       }
       if(phase===3){
        x=THREE.MathUtils.lerp(x,base.x,recover);y=THREE.MathUtils.lerp(y,base.y,recover);z=THREE.MathUtils.lerp(z,base.z,recover);
@@ -1852,7 +1857,7 @@ function updateViewModel(dt){
    // GLB에 포함된 용검 애니메이션이 실제 프레임마다 진행되도록 갱신
    const swordActions=window.__genjiDragonbladeFPActions;
    if(swordActions){
-    const slash=ultTime>0&&attackAnim>0?(combo%2?'FP_Slash2':'FP_Slash1'):null;
+    const slash=ultTime>0&&attackAnim>0?(genjiComboPhase===2?'FP_Slash2':'FP_Slash1'):null;
     const swordSkillPose=shieldTime>0||genjiDashRoll>0||(castK==='genjiFlurry'&&castT>0);
     const desired=slash&&swordActions[slash]?slash:(swordSkillPose&&swordActions.FP_Skill?'FP_Skill':(localMoveBlend>.08&&swordActions.FP_Walk?'FP_Walk':'FP_Idle'));
     const next=swordActions[desired];
