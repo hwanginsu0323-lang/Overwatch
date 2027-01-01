@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-03</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-04</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1470,40 +1470,34 @@ function genjiDragonbladeAfterimage(){
  }});
 }
 function swingFx(){
- if(chosen==='genji'){
-  // 화면 양쪽 끝까지 가로지르는 용검 X자 검기: 어두운 외곽부터 밝은 에메랄드 코어까지 다층 구성.
-  const phase=genjiComboPhase,dir=phase===2?-1:1,trail=new THREE.Group();
-  const a=new THREE.Vector2(-1.66*dir,.99*dir),b=new THREE.Vector2(1.66*dir,-.99*dir);
-  const mid=new THREE.Vector2(-.06*dir,.08*dir),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
+ if(chosen==='genji'&&ultTime>0){
+  // 용검 전용: 화면 중앙 한 점에서 정확히 교차하는 대형 X자 이중 베기.
+  const trail=new THREE.Group(),trailMats=[];
   const layers=[
-   {w:.30,c:0x087b35,o:.22},
-   {w:.22,c:0x12d94b,o:.34},
-   {w:.135,c:0x68f044,o:.42},
-   {w:.070,c:0xc0ff72,o:.50},
-   {w:.026,c:0xf0ffd0,o:.62}
+   {w:.34,c:0x087b35,o:.24},{w:.25,c:0x12d94b,o:.36},
+   {w:.155,c:0x68f044,o:.45},{w:.082,c:0xc0ff72,o:.54},
+   {w:.030,c:0xf0ffd0,o:.68}
   ];
-  const trailMats=[];
-  for(const layer of layers){
-   const w=layer.w,sh=new THREE.Shape();
-   sh.moveTo(a.x+nx*w*.5,a.y+ny*w*.5);
-   sh.quadraticCurveTo(mid.x+nx*w*.5,mid.y+ny*w*.5,b.x+nx*w*.5,b.y+ny*w*.5);
-   sh.lineTo(b.x-nx*w*.5,b.y-ny*w*.5);
-   sh.quadraticCurveTo(mid.x-nx*w*.5,mid.y-ny*w*.5,a.x-nx*w*.5,a.y-ny*w*.5);
-   sh.closePath();
-   const mat=new THREE.MeshBasicMaterial({color:layer.c,transparent:true,opacity:layer.o,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
-   trailMats.push({mat,opacity:layer.o});
-   const mesh=new THREE.Mesh(new THREE.ShapeGeometry(sh,48),mat);mesh.position.z=trail.children.length*.001;trail.add(mesh);
+  for(const dir of [1,-1]){
+   const a=new THREE.Vector2(-2.12,1.24*dir),b=new THREE.Vector2(2.12,-1.24*dir);
+   const mid=new THREE.Vector2(0,0),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
+   for(const layer of layers){
+    const w=layer.w,sh=new THREE.Shape();
+    sh.moveTo(a.x+nx*w*.5,a.y+ny*w*.5);
+    sh.quadraticCurveTo(mid.x+nx*w*.5,mid.y+ny*w*.5,b.x+nx*w*.5,b.y+ny*w*.5);
+    sh.lineTo(b.x-nx*w*.5,b.y-ny*w*.5);
+    sh.quadraticCurveTo(mid.x-nx*w*.5,mid.y-ny*w*.5,a.x-nx*w*.5,a.y-ny*w*.5);
+    sh.closePath();
+    const mat=new THREE.MeshBasicMaterial({color:layer.c,transparent:true,opacity:layer.o,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+    trailMats.push({mat,opacity:layer.o});
+    const mesh=new THREE.Mesh(new THREE.ShapeGeometry(sh,48),mat);mesh.position.z=trail.children.length*.001;trail.add(mesh);
+   }
+   const lineMat=new THREE.LineBasicMaterial({color:0xe1ffd0,transparent:true,opacity:.62,blending:THREE.AdditiveBlending});
+   const geo=new THREE.BufferGeometry().setFromPoints([a,mid,b]);
+   trail.add(new THREE.Line(geo,lineMat));trailMats.push({mat:lineMat,opacity:.62});
   }
-  for(let i=0;i<3;i++){
-   const offset=(i-1)*.105,sh=new THREE.Shape();
-   sh.moveTo(a.x+nx*offset,a.y+ny*offset);
-   sh.quadraticCurveTo(mid.x+nx*offset,mid.y+ny*offset,b.x+nx*offset,b.y+ny*offset);
-   const geo=new THREE.BufferGeometry().setFromPoints(sh.getPoints(48));
-   const lineMat=new THREE.LineBasicMaterial({color:[0x9bff55,0x36f58a,0xd5ff9b][i],transparent:true,opacity:.48,blending:THREE.AdditiveBlending});
-   trail.add(new THREE.Line(geo,lineMat));trailMats.push({mat:lineMat,opacity:.48});
-  }
-  trail.position.set(0,0,-1.30);camera.add(trail);
-  fx.push({mesh:trail,vel:new THREE.Vector3(),life:.28,max:.28,expand:false,update(f){const k=Math.max(0,f.life/f.max);for(const item of trailMats)item.mat.opacity=item.opacity*k;}});
+  trail.position.set(0,0,-1.26);camera.add(trail);
+  fx.push({mesh:trail,vel:new THREE.Vector3(),life:.34,max:.34,expand:false,update(f){const k=Math.max(0,f.life/f.max);for(const item of trailMats)item.mat.opacity=item.opacity*k;}});
   return
  }
  if(chosen!=='frost')return;const fin=combo===3;
@@ -1865,7 +1859,7 @@ function updateViewModel(dt){
        const strike=smooth01(.24,.56,p);
        const follow=smooth01(.52,.70,p)*(1-smooth01(.76,.94,p));
        const recover=smooth01(.80,1,p);
-       const startX=side*.30,endX=-side*.62,startY=.30,endY=-.58;
+       const startX=side*.52,endX=-side*.92,startY=.48,endY=-.82;
        const cutX=THREE.MathUtils.lerp(startX,endX,strike);
        const cutY=THREE.MathUtils.lerp(startY,endY,strike);
        const shoulder= Math.sin(strike*Math.PI);
@@ -1875,7 +1869,7 @@ function updateViewModel(dt){
        // Rotation trails the hand position slightly, giving the blade believable weight.
        rx=base.rx-.20*prep+.58*strike+.10*follow;
        ry=base.ry+THREE.MathUtils.lerp(side*.14,-side*.34,strike)*.78-side*.055*follow;
-       rz=base.rz+side*.18*prep+side*.88*strike-side*.18*follow;
+       rz=base.rz+side*.30*prep+side*1.22*strike-side*.28*follow;
        x=THREE.MathUtils.lerp(x,base.x,recover);
        y=THREE.MathUtils.lerp(y,base.y,recover);
        z=THREE.MathUtils.lerp(z,base.z,recover);
@@ -4142,7 +4136,7 @@ function attack(){const ravenFocused=chosen==='raven'&&(window.ravenFocusUntil||
  if(chosen==='novar'){sendNetEvent('attack');attackCd=.55;attackDur=.22;attackAnim=1;castT=.18;castK='novarShot';fireNovarOrb();return}
  if(chosen==='frog'){sendNetEvent('attack');attackCd=.48;attackDur=.34;attackAnim=1;frogTongueWhip();return}
  if(chosen==='volt'){sendNetEvent('attack');attackCd=.22;attackDur=.22;attackAnim=1;combo=combo%2+1;castT=.16;castK='zap';voltAttack();return}
- if(chosen==='genji'){combo=combo%2+1;sendNetEvent('attack',{comboPhase:combo});attackCd=ultTime>0?.68:.42;attackDur=ultTime>0?.74:.38;attackAnim=1;genjiComboPhase=combo;frostComboPhase=0;castT=ultTime>0?.34:.22;castK=ultTime>0?'slash':'throw';if(ultTime>0){lunge=4.5;hitstop=.055;genjiMelee();genjiDragonbladeAfterimage()}else genjiShuriken();sfx(ultTime>0?220:620,ultTime>0?.12:.09,ultTime>0?'sawtooth':'triangle',.055,ultTime>0?1.8:.55);swingFx();return}combo=now-lastAtk<1100?combo%3+1:1;lastAtk=now;sendNetEvent('attack',{comboPhase:combo});sfx(300,.12,'sawtooth',.06,.4);
+ if(chosen==='genji'){combo=combo%2+1;sendNetEvent('attack',{comboPhase:combo});attackCd=ultTime>0?.68:.42;attackDur=ultTime>0?.74:.38;attackAnim=1;genjiComboPhase=combo;frostComboPhase=0;castT=ultTime>0?.34:.22;castK=ultTime>0?'slash':'throw';if(ultTime>0){lunge=4.5;hitstop=.055;genjiMelee();genjiDragonbladeAfterimage()}else genjiShuriken();sfx(ultTime>0?220:620,ultTime>0?.12:.09,ultTime>0?'sawtooth':'triangle',.055,ultTime>0?1.8:.55);if(ultTime>0)swingFx();return}combo=now-lastAtk<1100?combo%3+1:1;lastAtk=now;sendNetEvent('attack',{comboPhase:combo});sfx(300,.12,'sawtooth',.06,.4);
  if(fr){frostComboPhase=combo;setFrostPose('attack',combo===3?.52:.34);const fin=frostComboPhase===3;const U=ultTime>0;attackCd=fin?(U?.35:.6):(U?.2:.34);attackDur=fin?(U?.32:.52):(U?.18:.3);attackAnim=1;lunge=fin?9:6;pend={t:fin?.2:.11,f:()=>frostHit(fin)}}
  else{const fin=combo===3,cc=combo;attackCd=fin?.8:.45;attackDur=fin?.78:.5;attackAnim=1;lunge=fin?3:5;pend={t:fin?.4:.2,f:()=>titanHit(cc)}}
  swingFx()}
