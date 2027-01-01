@@ -1629,7 +1629,7 @@ function ensureGenjiSourceDragonblade(){
  const pin=add(new THREE.CylinderGeometry(.024,.024,.084,18),guardGold,0,.018,-.076);pin.rotation.z=Math.PI/2;
  add(new THREE.BoxGeometry(.078,.135,.065),guardSilver,0,.052,-.106,-.34);
  add(new THREE.BoxGeometry(.072,.155,.052),guardSilver,0,-.088,-.116,.38);
- const bladeLen=1.62,segments=96,zStart=-.155;
+ const bladeLen=1.88,segments=112,zStart=-.155;
  const curve=t=>-.075*Math.pow(t,1.35),lift=t=>.105*Math.sin(t*Math.PI*.62)-.025*Math.pow(t,1.9),width=t=>{const taper=THREE.MathUtils.smoothstep(t,.78,1);return Math.max(.001,.142*(1-.91*Math.pow(Math.max(0,(t-.22)/.78),1.15))*(1-.985*taper));};
  const band=(mat,lo,hi)=>{
   const positions=[],uvs=[],indices=[];
@@ -1653,9 +1653,9 @@ function ensureGenjiSourceDragonblade(){
  add(new THREE.SphereGeometry(.027,10,8),gripJade,0,.018,.38);
  const step=bladeLen/segments;
 
- root.scale.setScalar(.50);root.rotation.order='YXZ';root.position.set(.86,.43,-.60);root.rotation.set(.02,1.50,.015);root.visible=false;
+ root.scale.setScalar(.52);root.rotation.order='YXZ';root.position.set(.84,.40,-.60);root.rotation.set(-.10,1.18,.02);root.visible=false;
  // Reference framing: raise the blade from the lower HUD area to mid-screen, enlarge it, and keep the hilt at the far right with the curved blade extending left.
- root.userData.base={x:.86,y:.43,z:-.60,rx:.02,ry:1.50,rz:.015};viewModel.add(root);genjiSourceBlade=root;return root;
+ root.userData.base={x:.84,y:.40,z:-.60,rx:-.10,ry:1.18,rz:.02};viewModel.add(root);genjiSourceBlade=root;return root;
 }
 
 const VM={},ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,eo=x=>1-Math.pow(1-x,3),ei=x=>x*x*x;
@@ -1785,8 +1785,8 @@ function updateViewModel(dt){
       const p=THREE.MathUtils.clamp(1-genjiUltDrawT/.62,0,1),e=p<.62?1-Math.pow(1-p/.62,2.3):1;
       const settle=p<.62?0:1-Math.pow(1-(p-.62)/.38,3),snap=Math.sin(Math.min(1,Math.max(0,(p-.62)/.38))*Math.PI)*.055*(1-settle);
       x=THREE.MathUtils.lerp(.98,.76,e)+snap;y=THREE.MathUtils.lerp(.08,.29,e)+snap*.35;z=THREE.MathUtils.lerp(-.34,-.58,e);
-      rx=THREE.MathUtils.lerp(-.12,.02,e);ry=THREE.MathUtils.lerp(.72,1.50,e);rz=THREE.MathUtils.lerp(-.18,.015,e);
-      if(p>=.62){x=THREE.MathUtils.lerp(.76,base.x,settle)+snap;y=THREE.MathUtils.lerp(.29,base.y,settle)+snap*.35;z=THREE.MathUtils.lerp(-.58,base.z,settle);rx=THREE.MathUtils.lerp(.02,base.rx,settle);ry=THREE.MathUtils.lerp(1.50,base.ry,settle);rz=THREE.MathUtils.lerp(.015,base.rz,settle)-snap*.18;}
+      rx=THREE.MathUtils.lerp(-.16,-.10,e);ry=THREE.MathUtils.lerp(.72,1.18,e);rz=THREE.MathUtils.lerp(-.18,.015,e);
+      if(p>=.62){x=THREE.MathUtils.lerp(.76,base.x,settle)+snap;y=THREE.MathUtils.lerp(.29,base.y,settle)+snap*.35;z=THREE.MathUtils.lerp(-.58,base.z,settle);rx=THREE.MathUtils.lerp(-.10,base.rx,settle);ry=THREE.MathUtils.lerp(1.18,base.ry,settle);rz=THREE.MathUtils.lerp(.015,base.rz,settle)-snap*.18;}
      }else if(swordGuard){
       const pulse=.5+.5*Math.sin(t*17);x=.46;y=.19+pulse*.025;z=-.5;rx=.32;ry=.12;rz=-.58;
      }else if(attackAnim>0){
