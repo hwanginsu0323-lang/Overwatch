@@ -150,11 +150,6 @@ body.menu-open #mobile,body.menu-open #fullscreenBtn,body.menu-open #help,body.m
 .hm.kill:after{display:none}
 @keyframes killConfirm{0%{opacity:0;transform:translate(-50%,-50%) scale(.45)}35%{opacity:1;transform:translate(-50%,-50%) scale(1.18)}65%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.92)}}
  
-/* 메뉴 터치 입력 우선순위 복구 */
-body.menu-open #menu{position:fixed !important;z-index:5000 !important;pointer-events:auto !important;isolation:isolate}
-body.menu-open #menu *{pointer-events:auto}
-body.menu-open canvas{pointer-events:none !important}
-body.menu-open #mobile,body.menu-open #hud,body.menu-open #fullscreenBtn,body.menu-open #help,body.menu-open #changeHeroBtn,body.menu-open #settingsBtn,body.menu-open #ravenScopeOverlay{display:none !important;visibility:hidden !important;pointer-events:none !important}
 /* 메인 메뉴 리뉴얼 */
 #menu.mainMenu{padding:0;align-items:stretch;background:linear-gradient(105deg,#050d19f5 0%,#09182bdc 55%,#07111d55 100%);overflow:auto}
 #menuNav{width:clamp(150px,19vw,230px);min-width:150px;height:100%;padding:28px 15px;background:linear-gradient(180deg,#071321f5,#0b1a2bf0);border-right:1px solid #8aa5c333;display:flex;flex-direction:column;gap:9px;flex-shrink:0}
@@ -300,7 +295,7 @@ body.menu-open #mobile,body.menu-open #hud,body.menu-open #fullscreenBtn,body.me
 </style>
 </head>
 <body class="menu-open">
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-24</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-25</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -5225,10 +5220,8 @@ function heroPreviewThumbs(){
  renderer.dispose();
 }
 function installHeroPortraits(){
- // 시작 화면에서는 별도 WebGL 렌더러를 만들지 않는다.
- // 모바일에서 훈련장 렌더러와 WebGL 컨텍스트를 경쟁해 검은 배경/입력 정지를 일으키지 않도록
- // 영웅 초상화의 3D 캡처는 시작 초기화 단계에서 생략한다.
- return;
+ if(!window.THREE||!window.WebGLRenderingContext)return;
+ try{heroPreviewThumbs();heroPreviewMakeScene();}catch(e){console.warn('Hero preview unavailable',e);}
 }
 installHeroPortraits();
 
@@ -5446,7 +5439,6 @@ function animate(){
 }
 $('changeHeroBtn').onclick=()=>{showMenu();showMenuPage('heroesPage')};$('settingsBtn').onclick=openSettings;$('menuSettingsBtn').onclick=openSettings;$('closeSettings').onclick=closeSettings;$('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings()});['mouseSens','mobileSens','scopeSens','fovSetting'].forEach(id=>$(id).addEventListener('input',updateSettingsPreview));['mouseSens','mobileSens','scopeSens'].forEach(id=>$(id+'Num').addEventListener('input',()=>syncSensitivityNumber(id)));$('saveSettings').onclick=()=>{gameSettings={mouseSensitivity:Number($('mouseSens').value),mobileSensitivity:Number($('mobileSens').value),scopeSensitivity:Number($('scopeSens').value),fov:Number($('fovSetting').value),cameraShake:$('shakeSetting').checked,hitMarkers:$('hitSetting').checked,crosshairColor:$('crosshairSetting').value};applyGameSettings();closeSettings();toast('설정이 저장됐어')};$('resetSettings').onclick=()=>{gameSettings={...SETTINGS_DEFAULTS};applyGameSettings();toast('기본 설정으로 복원했어')};function showMenuPage(page){
  document.querySelectorAll('#menu .menuPage').forEach(p=>p.classList.toggle('active',p.id===page));
- if(page==='heroesPage'){try{heroPreviewMakeScene()}catch(e){console.warn('Hero preview unavailable',e)}}
  document.querySelectorAll('#menuNav .navItem[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
  const panel=$('onlinePanel');if(panel&&page!=='playPage')panel.style.display='none';
 }
