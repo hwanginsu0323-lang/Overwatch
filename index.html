@@ -45,7 +45,7 @@ canvas{position:fixed;inset:0;z-index:0;display:block;width:100%;height:100%;tou
 #pickFrog{border:2px solid #a8e65b;background:linear-gradient(100deg,#29451d,#132238);color:#edffd8;font-weight:1000;box-shadow:inset 0 0 18px #a8e65b33,0 0 10px #a8e65b22}
 #pickFrog.active{border-color:#d9ff9b;background:linear-gradient(100deg,#4e762b,#263454);box-shadow:0 0 18px #a8e65b88}
 
-body.menu-open #fullscreenBtn{display:none!important}#fullscreenBtn{display:none;position:fixed;z-index:40;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:42px;height:42px;padding:0;border:1px solid #ffffff88;border-radius:10px;background:#101d30eF;color:#fff;font-size:23px;font-weight:900;letter-spacing:0;pointer-events:auto;touch-action:manipulation;box-shadow:0 3px 12px #0008}#fullscreenBtn:active{background:#315273}#help{z-index:3;position:fixed;right:18px;top:16px;color:#d6e0ec;font-size:12px;text-align:right;line-height:1.6;text-shadow:0 2px 5px #000}
+body.menu-open #mobile{display:none!important;visibility:hidden!important;pointer-events:none!important}body.menu-open #fullscreenBtn{display:none!important}#fullscreenBtn{display:none;position:fixed;z-index:40;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:42px;height:42px;padding:0;border:1px solid #ffffff88;border-radius:10px;background:#101d30eF;color:#fff;font-size:23px;font-weight:900;letter-spacing:0;pointer-events:auto;touch-action:manipulation;box-shadow:0 3px 12px #0008}#fullscreenBtn:active{background:#315273}#help{z-index:3;position:fixed;right:18px;top:16px;color:#d6e0ec;font-size:12px;text-align:right;line-height:1.6;text-shadow:0 2px 5px #000}
 #mobile{z-index:4;display:none;position:fixed;inset:auto 0 calc(var(--browser-bottom, 0px) + max(10px,env(safe-area-inset-bottom))) 0;height:150px;pointer-events:none;touch-action:none}
 #mobileHint{position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:6px 10px;border:1px solid #ffffff55;border-radius:20px;background:#07111dcc;color:#e7f1ff;font-size:10px;letter-spacing:.5px;white-space:nowrap;opacity:.82;pointer-events:none}
 #mobile .actions button{touch-action:none}
@@ -295,7 +295,7 @@ body.menu-open #fullscreenBtn{display:none!important}#fullscreenBtn{display:none
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-09</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-10</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
