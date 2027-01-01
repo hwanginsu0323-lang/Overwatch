@@ -5178,7 +5178,9 @@ async function loadGenjiGLBInto(group){
    swordRoot.position.set(cx+w*.255,y0+h*.59,front-h*.11);
    swordRoot.rotation.set(-.08,Math.PI,-.58);
    swordRoot.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;}});
-   swordRoot.visible=false;model.add(swordRoot);
+   swordRoot.visible=!!group.userData.genjiPhantom;
+   if(group.userData.genjiPhantom){swordRoot.traverse(o=>{if(!o.isMesh)return;const tint=m=>{const c=m.clone();c.transparent=true;c.opacity=.82;c.depthWrite=false;if(c.color)c.color.lerp(new THREE.Color(0x36e995),.16);return c;};o.material=Array.isArray(o.material)?o.material.map(tint):tint(o.material);o.renderOrder=3;});}
+   model.add(swordRoot);
    group.userData.genjiDragonblade3P=swordRoot;
   }catch(swordErr){console.warn('GENJI THIRD-PERSON DRAGONBLADE LOAD ERROR',swordErr);group.userData.genjiDragonblade3PError=String(swordErr&&swordErr.message||swordErr);}
  }catch(err){
