@@ -295,7 +295,7 @@ body.menu-open #mobile,body.menu-open #fullscreenBtn,body.menu-open #help,body.m
 </style>
 </head>
 <body class="menu-open">
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-16</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-17</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -5234,6 +5234,10 @@ function choose(type){
  document.querySelectorAll('#mobile [data-act]').forEach(b=>{b.textContent=mobileNames[b.dataset.act]||b.textContent;});$('pickFrost').classList.toggle('active',type==='frost');$('pickTitan').classList.toggle('active',type==='titan');$('pickGenji').classList.toggle('active',type==='genji');$('pickVolt').classList.toggle('active',type==='volt');$('pickFrog').classList.toggle('active',type==='frog');$('pickNovar').classList.toggle('active',type==='novar');$('pickDrake').classList.toggle('active',type==='drake');$('pickEclipse').classList.toggle('active',type==='eclipse');$('pickRaven').classList.toggle('active',type==='raven');$('pickChrono').classList.toggle('active',type==='chrono');
 }
 function startOriginal(){document.body.classList.remove('menu-open');
+ // Clear the important inline hiding applied while the menu is open/orientation changes.
+ ['mobile','hud','fullscreenBtn','settingsBtn','changeHeroBtn','help','teamHud','controlHud'].forEach(id=>{
+  const el=$(id);if(el){el.style.removeProperty('display');el.style.removeProperty('visibility');el.style.removeProperty('pointer-events');}
+ });
  window.__heroStage='start:초기화';
  $('menu').style.display='none';$('hud').style.display='block';$('changeHeroBtn').style.display='block';$('settingsBtn').style.display='block';$('mobile').style.display=matchMedia('(max-width:700px), (pointer:coarse)').matches?'block':'none';$('help').style.display=innerWidth>700?'block':'none';running=true;locomotionVelocity.set(0,0,0);localMoveBlend=0;localMovePhase=0;hp=maxHeroHp(chosen);ult=0;kills=0;equip=1;castT=0;shieldTime=0;genjiComboPhase=0;genjiDeflectPulse=0;genjiDrawT=0;dash=null;pend=null;iframe=0;if(viewModel)viewModel.visible=true;combo=0;frostComboPhase=0;slideT=0;waves.forEach(w=>scene.remove(w.g));waves=[];if(aura){scene.remove(aura);aura=null}if(chain){scene.remove(chain.head);scene.remove(chain.link);chain=null}if(zone){scene.remove(zone.dome);scene.remove(zone.core);zone.rocks.forEach(o=>scene.remove(o.r));zone=null}if(frostDragon){scene.remove(frostDragon.g);frostDragon=null}skillCd=[0,0,0];ultTime=0;frogRegenT=0;frogRegenFxTick=0;eclipseMark=0;eclipseUltBusy=false;eclipseRifts.forEach(r=>scene.remove(r.g));eclipseRifts=[];
  if(player){window.__heroStage='start:기존 영웅 정리';if(voltMagnet){scene.remove(voltMagnet.group);voltMagnet=null}clearVoltNodes();voltUltActive=0;bolts=bolts.filter(b=>{if(b.kind==='volt'||b.kind==='arc'){scene.remove(b.g);return false}return true});scene.remove(player);window.__heroStage='start:영웅 모델 생성';player=makeHero(chosen);player.position.set(0,0,13);player.visible=false;makeViewModel(chosen);window.__heroStage='start:훈련 로봇 초기화';targets.forEach(t=>{t.userData.hp=100;t.userData.bar.scale.x=1;t.userData.alive=!netMode;t.visible=!netMode})}
