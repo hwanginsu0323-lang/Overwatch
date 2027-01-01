@@ -295,7 +295,7 @@ body.menu-open #mobile,body.menu-open #fullscreenBtn,body.menu-open #help,body.m
 </style>
 </head>
 <body class="menu-open">
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-19</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-20</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -5223,7 +5223,7 @@ function installHeroPortraits(){
  if(!window.THREE||!window.WebGLRenderingContext)return;
  try{heroPreviewThumbs();heroPreviewMakeScene();}catch(e){console.warn('Hero preview unavailable',e);}
 }
-installHeroPortraits();
+// 영웅 미리보기 렌더러는 영웅 선택 화면을 열 때 지연 생성한다.
 
 function choose(type){
  chosen=type;
@@ -5439,6 +5439,7 @@ function animate(){
 }
 $('changeHeroBtn').onclick=()=>{showMenu();showMenuPage('heroesPage')};$('settingsBtn').onclick=openSettings;$('menuSettingsBtn').onclick=openSettings;$('closeSettings').onclick=closeSettings;$('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettings()});['mouseSens','mobileSens','scopeSens','fovSetting'].forEach(id=>$(id).addEventListener('input',updateSettingsPreview));['mouseSens','mobileSens','scopeSens'].forEach(id=>$(id+'Num').addEventListener('input',()=>syncSensitivityNumber(id)));$('saveSettings').onclick=()=>{gameSettings={mouseSensitivity:Number($('mouseSens').value),mobileSensitivity:Number($('mobileSens').value),scopeSensitivity:Number($('scopeSens').value),fov:Number($('fovSetting').value),cameraShake:$('shakeSetting').checked,hitMarkers:$('hitSetting').checked,crosshairColor:$('crosshairSetting').value};applyGameSettings();closeSettings();toast('설정이 저장됐어')};$('resetSettings').onclick=()=>{gameSettings={...SETTINGS_DEFAULTS};applyGameSettings();toast('기본 설정으로 복원했어')};function showMenuPage(page){
  document.querySelectorAll('#menu .menuPage').forEach(p=>p.classList.toggle('active',p.id===page));
+ if(page==='heroesPage')heroPreviewMakeScene();
  document.querySelectorAll('#menuNav .navItem[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
  const panel=$('onlinePanel');if(panel&&page!=='playPage')panel.style.display='none';
 }
