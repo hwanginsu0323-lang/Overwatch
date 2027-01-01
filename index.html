@@ -295,7 +295,7 @@ body.menu-open #mobile,body.menu-open #fullscreenBtn,body.menu-open #help,body.m
 </style>
 </head>
 <body class="menu-open">
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-22</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-23</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -5220,10 +5220,11 @@ function heroPreviewThumbs(){
  renderer.dispose();
 }
 function installHeroPortraits(){
- if(!window.THREE||!window.WebGLRenderingContext)return;
- try{heroPreviewThumbs();}catch(e){console.warn('Hero portraits unavailable',e);}
+ // 시작 화면에서는 별도 WebGL 렌더러를 만들지 않는다.
+ // 모바일에서 훈련장 렌더러와 WebGL 컨텍스트를 경쟁해 검은 배경/입력 정지를 일으키지 않도록
+ // 영웅 초상화의 3D 캡처는 시작 초기화 단계에서 생략한다.
+ return;
 }
-// 초상화는 초기화 시 복구하고, 별도 3D 쇼케이스 렌더러는 영웅 선택 화면에서 생성한다.
 installHeroPortraits();
 
 function choose(type){
