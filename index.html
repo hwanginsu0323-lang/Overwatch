@@ -295,7 +295,7 @@ body.menu-open #fullscreenBtn{display:none!important}#fullscreenBtn{display:none
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-08</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-NaN</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -5251,7 +5251,7 @@ function heroPreviewSelect(type){
  const signature=heroColors[type]||0x8ed8ff;
  if(heroPreviewScene.userData.heroRim)heroPreviewScene.userData.heroRim.color.setHex(signature);
  if(heroPreviewScene.userData.heroWarm)heroPreviewScene.userData.heroWarm.color.setHex(signature);
- heroPreviewModel.position.set(0,0,0);heroPreviewModel.rotation.y=.12;heroPreviewModel.scale.setScalar(1.04);
+ heroPreviewModel.position.set(0,0,0);heroPreviewModel.rotation.y=(type==='genji'?Math.PI:0)+.12;heroPreviewModel.scale.setScalar(1.04);
  heroPreviewScene.add(heroPreviewModel);
 }
 function heroPreviewLoop(t){
@@ -5263,7 +5263,7 @@ function heroPreviewLoop(t){
   heroPreviewRenderer.setSize(w,h,false);heroPreviewCamera.aspect=w/h;heroPreviewCamera.updateProjectionMatrix();
  }
  const dt=heroPreviewLast?Math.min(.05,(t-heroPreviewLast)/1000):0;heroPreviewLast=t;
- if(heroPreviewModel)heroPreviewModel.rotation.y=.12+Math.sin(t*.00045)*.16;
+ if(heroPreviewModel){const previewType=chosen||'frost';heroPreviewModel.rotation.y=(previewType==='genji'?Math.PI:0)+.12+Math.sin(t*.00045)*.16;}
  heroPreviewRenderer.render(heroPreviewScene,heroPreviewCamera);
  // Capture the real Genji GLB for the roster portrait after it finishes loading.
  if(heroPreviewModel?.userData?.genjiGLBReady&&!heroPreviewModel.userData.genjiPortraitCaptured){
@@ -5281,7 +5281,7 @@ function heroPreviewThumbs(){
  const sc=new THREE.Scene();heroPreviewLights(sc);const cam=new THREE.PerspectiveCamera(35,1,.1,30);cam.position.set(1.6,2.05,-4.7);cam.lookAt(0,1.25,0);
  HERO_TYPES.forEach(type=>{
   const model=makeHero(type,false);if(!model)return;
-  model.rotation.y=.12;sc.add(model);renderer.render(sc,cam);
+  model.rotation.y=(type==='genji'?Math.PI:0)+.12;sc.add(model);renderer.render(sc,cam);
   const btn=$('pick'+type[0].toUpperCase()+type.slice(1));if(btn){let img=btn.querySelector('.heroPortrait');if(!img){img=document.createElement('img');img.className='heroPortrait';img.alt='';btn.prepend(img);}try{img.src=scratch.toDataURL('image/png');}catch(e){}}
   sc.remove(model);model.traverse(o=>{if(o.isMesh)o.geometry?.dispose();});
  });
