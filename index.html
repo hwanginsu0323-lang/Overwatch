@@ -295,7 +295,7 @@ body.menu-open #mobile,body.menu-open #fullscreenBtn,body.menu-open #help,body.m
 </style>
 </head>
 <body class="menu-open">
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-18</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-19</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -5482,41 +5482,6 @@ window.addEventListener('blur',()=>{lookTouch=null;stopPad()});
 function movePad(e){let dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=43;if(len>max){dx=dx/len*max;dy=dy/len*max}stick.style.transform=`translate(${dx}px,${dy}px)`;keys.KeyA=dx< -9;keys.KeyD=dx>9;keys.KeyW=dy< -9;keys.KeyS=dy>9}
 pad?.addEventListener?.('touchstart',e=>{e.preventDefault();if(padTouch!==null)return;const t=e.changedTouches[0];if(!t)return;padTouch=t.identifier;active=true;const r=pad.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;movePad(t)},{passive:false});
 function stopPad(){padTouch=null;active=false;stick.style.transform='translate(0,0)';keys.KeyA=keys.KeyD=keys.KeyW=keys.KeyS=false}
-window.__menuAPI={showMenuPage,start,choose,openSettings,connectOnline,cancelOnline,closeSettings};
-})();
-</script>
-<script>
-/* 독립 메뉴 입력 복구: 메인 스크립트 초기화 오류가 있어도 메뉴 탐색은 작동 */
-(()=>{
- const pages=['homePage','playPage','trainingPage','heroesPage','profilePage'];
- function showPage(id){
-  if(!pages.includes(id))return;
-  document.querySelectorAll('#menu .menuPage').forEach(p=>p.classList.toggle('active',p.id===id));
-  document.querySelectorAll('#menuNav .navItem[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
-  const panel=document.getElementById('onlinePanel');
-  if(panel&&id!=='playPage')panel.style.display='none';
- }
- document.addEventListener('click',e=>{
-  const b=e.target&&e.target.closest?e.target.closest('#menu button'):null;
-  if(!b)return;
-  const api=window.__menuAPI;
-  const page=b.dataset.page||b.dataset.goto;
-  if(page){e.preventDefault();e.stopImmediatePropagation();if(api&&api.showMenuPage)api.showMenuPage(page);else showPage(page);return;}
-  const id=b.id;
-  const hero={pickFrost:'frost',pickTitan:'titan',pickGenji:'genji',pickVolt:'volt',pickFrog:'frog',pickNovar:'novar',pickDrake:'drake',pickEclipse:'eclipse',pickRaven:'raven',pickChrono:'chrono'};
-  if(hero[id]){e.preventDefault();e.stopImmediatePropagation();if(api&&api.choose)api.choose(hero[id]);else{document.querySelectorAll('#menu .hero').forEach(x=>x.classList.toggle('active',x.id===id));}return;}
-  const actions={
-   menuSettingsBtn:()=>api&&api.openSettings&&api.openSettings(),
-   soloPlay:()=>api&&api.showMenuPage&&api.showMenuPage('trainingPage'),
-   heroStart:()=>api&&api.start&&api.start(),
-   play:()=>api&&api.start&&api.start(),
-   onlineBtn:()=>{const p=document.getElementById('onlinePanel');if(p)p.style.display=p.style.display==='block'?'none':'block';},
-   queueBtn:()=>api&&api.connectOnline&&api.connectOnline(),
-   cancelQueue:()=>api&&api.cancelOnline&&api.cancelOnline(),
-   how:()=>{const p=document.getElementById('instructions');if(p)p.style.display=p.style.display==='none'?'block':'none';}
-  };
-  if(actions[id]){e.preventDefault();e.stopImmediatePropagation();actions[id]();}
- },true);
 })();
 </script>
 </body></html>
