@@ -4375,15 +4375,10 @@ function genjiPhantomFlurry(){
  const mat=(color,opacity=1)=>new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:false,side:THREE.DoubleSide});
  const glow=0x5bffad,white=0xeafff4;
  castT=1.08;castK='genjiFlurry';iframe=.9;speedFx();shake=.16;fovP=3;
- // 시작: 발밑 문양이 켜지고 에너지가 몸으로 빨려 들어간다.
- const seal=new THREE.Mesh(new THREE.RingGeometry(.35,.52,64),mat(glow,.95));
+ // 시작 연출은 발밑의 얇은 비취색 링 하나만 짧게 점등한다.
+ const seal=new THREE.Mesh(new THREE.RingGeometry(.43,.47,48),mat(glow,.55));
  seal.position.copy(origin);seal.position.y=.045;seal.rotation.x=-Math.PI/2;scene.add(seal);
- fx.push({mesh:seal,life:.62,max:.62,expand:true,grow:2.8});
- const inner=new THREE.Mesh(new THREE.RingGeometry(.08,.16,48),mat(white,.9));
- inner.position.copy(origin);inner.position.y=.055;inner.rotation.x=-Math.PI/2;scene.add(inner);
- fx.push({mesh:inner,life:.42,max:.42,expand:true,grow:5});
- for(let i=0;i<18;i++){const ang=i/18*Math.PI*2,p=origin.clone().add(new THREE.Vector3(Math.cos(ang)*1.3,.25+Math.random()*1.4,Math.sin(ang)*1.3));part(p,new THREE.Vector3(-Math.cos(ang)*2,1.4,-Math.sin(ang)*2),glow,.48,.055)}
- spawnBurst(origin.clone().add(new THREE.Vector3(0,1,0)),white,20,2.8);
+ fx.push({mesh:seal,life:.34,max:.34,expand:true,grow:1.65});
  const makePhantom=(idx)=>{
   // Use the same detailed Genji GLB as the player's selected hero, not a generic capsule dummy.
   const g=makeHero('genji',false);
@@ -4399,12 +4394,10 @@ function genjiPhantomFlurry(){
   return g;
  };
  const slashArc=(pos,rot,scale=1)=>{
-  const arc=new THREE.Mesh(new THREE.TorusGeometry(.95,.065,10,64,Math.PI*1.35),mat(glow,.98));
-  arc.position.copy(pos);arc.rotation.copy(rot);arc.scale.set(1.55*scale,1.05*scale,1);scene.add(arc);
-  fx.push({mesh:arc,life:.38,max:.38,expand:true,grow:2.1});
-  const edge=new THREE.Mesh(new THREE.TorusGeometry(.95,.018,8,64,Math.PI*1.3),mat(white,.98));
-  edge.position.copy(pos);edge.rotation.copy(rot);edge.scale.set(1.42*scale,.96*scale,1);scene.add(edge);
-  fx.push({mesh:edge,life:.24,max:.24,expand:true,grow:1.8});
+  // 분신마다 얇은 단일 검광만 남겨 화면이 겹쳐 번쩍이지 않게 한다.
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(.92,.026,7,48,Math.PI*1.12),mat(glow,.72));
+  arc.position.copy(pos);arc.rotation.copy(rot);arc.scale.set(1.18*scale,.78*scale,1);scene.add(arc);
+  fx.push({mesh:arc,life:.24,max:.24,expand:true,grow:1.35});
  };
  const runSlash=(idx)=>{
   if(!running)return;
@@ -4432,13 +4425,12 @@ function genjiPhantomFlurry(){
   }});
   const impact=dest.clone().add(new THREE.Vector3(0,1.25,0));
   slashArc(impact,new THREE.Euler(.25,yaw,(idx-1)*.72),idx===1?1.2:1);
-  const slash2=new THREE.Mesh(new THREE.TorusGeometry(.72,.045,8,48,Math.PI*1.25),mat(white,.95));
-  slash2.position.copy(impact);slash2.rotation.set(.2,yaw+(idx-1)*.7,idx%2?-.8:.8);slash2.scale.set(1.45,1,1);scene.add(slash2);
-  fx.push({mesh:slash2,life:.28,max:.28,expand:true,grow:2.6});
-  if(reachableTarget&&reachableTarget.userData.alive){hitBot(reachableTarget,idx===2?32:25,origin,1.6,.28,.34);spawnBurst(impact,glow,30,6);ring(dest.clone().setY(.07),glow,.2,3.4,.36)}
-  // 각 타격마다 칼바람이 지나간 자리에 짧은 잔광
-  const streak=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.12),mat(white,.9));streak.position.copy(impact);streak.rotation.set(0,yaw,(idx-1)*.55);scene.add(streak);
-  fx.push({mesh:streak,life:.2,max:.2,expand:true,grow:2.8});
+  if(reachableTarget&&reachableTarget.userData.alive){
+   hitBot(reachableTarget,idx===2?32:25,origin,1.6,.28,.34);
+   // 피격 지점에 작은 빛 파편과 짧은 지면 링만 표시한다.
+   spawnBurst(impact,glow,9,2.2);
+   ring(dest.clone().setY(.07),glow,.14,1.65,.22);
+  }
  };
  setTimeout(()=>runSlash(0),180);
  setTimeout(()=>runSlash(1),390);
@@ -4449,33 +4441,15 @@ function genjiPhantomFlurry(){
   const P=player.position.clone(),f=forward().setY(0).normalize(),center=P.clone().addScaledVector(f,2.1).add(new THREE.Vector3(0,1.35,0));
   let hits=0;
   for(const t of targets){if(!t.userData.alive)continue;const v=t.position.clone().sub(P).setY(0),d=v.length();if(d<4.8&&(d<.1||v.normalize().dot(f)>.42)){hitBot(t,48,P,2,.48,.45);hits++;spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.1,0)),white,38,7)}}
-  // 본체의 마지막 내려베기와 동시에 화면을 위에서 아래로 가르는 굵은 칼날 잔상
-  const bladeGlow=new THREE.Mesh(new THREE.PlaneGeometry(.72,4.8),mat(glow,.72));
-  bladeGlow.position.set(.12,.02,-1.42);bladeGlow.rotation.z=-.58;camera.add(bladeGlow);
-  fx.push({mesh:bladeGlow,life:.34,max:.34,expand:true,grow:1.9});
-  const bladeCore=new THREE.Mesh(new THREE.PlaneGeometry(.19,4.45),mat(white,.98));
-  bladeCore.position.set(.12,.02,-1.39);bladeCore.rotation.z=-.58;camera.add(bladeCore);
-  fx.push({mesh:bladeCore,life:.22,max:.22,expand:true,grow:1.55});
-  // 카메라 앞 X자 검광은 서로 다른 방향으로 크게 휘어지며 확장
-  for(let k=0;k<2;k++){
-   const arc=new THREE.Mesh(new THREE.TorusGeometry(1.15,.085,10,72,Math.PI*1.42),mat(k?white:glow,.98));
-   arc.position.set(k?.02:-.02,k?-.02:.02,-1.38);arc.rotation.set(.05,k?-.38:.38,k===0?-.92:.92);arc.scale.set(2.05,1.42,1);camera.add(arc);
-   fx.push({mesh:arc,life:.42,max:.42,expand:true,grow:2.3});
-   const line=new THREE.Mesh(new THREE.PlaneGeometry(3.8,.045),mat(white,.98));line.position.copy(arc.position);line.rotation.copy(arc.rotation);line.position.z-=.04;camera.add(line);
-   fx.push({mesh:line,life:.25,max:.25,expand:true,grow:2});
-  }
-  flash('#d8ffeb');ring(P.clone().setY(.07),glow,.3,7,.48);spawnBurst(center,white,60,9);
-  const shock=new THREE.Mesh(new THREE.RingGeometry(.2,.38,64),mat(glow,.95));shock.position.copy(P).addScaledVector(f,.9);shock.position.y=.08;shock.rotation.x=-Math.PI/2;scene.add(shock);
-  fx.push({mesh:shock,life:.48,max:.48,expand:true,grow:6});
-  // 주변에 남은 잔영을 빛 조각으로 흩어 마무리
-  for(let n=0;n<22;n++){const an=n/22*Math.PI*2,v=new THREE.Vector3(Math.cos(an)*3,1+Math.random()*3,Math.sin(an)*3);part(center.clone(),v, n%3?glow:white,.55,.06)}
-  // 피니시 타격감: 짧은 정지와 강한 카메라 킥, 낮은 충격음으로 베기의 무게를 전달
-  const impactFlash=new THREE.Mesh(new THREE.PlaneGeometry(5.8,5.8),mat(white,.28));
-  impactFlash.position.set(0,0,-2.15);camera.add(impactFlash);
-  fx.push({mesh:impactFlash,life:.095,max:.095,expand:true,grow:1.6});
-  const impactRing=new THREE.Mesh(new THREE.TorusGeometry(.48,.14,12,64),mat(white,.95));
+  // 피니시는 화면 중앙을 가로지르는 단 한 번의 가는 사선 검광으로 마무리한다.
+  const finishArc=new THREE.Mesh(new THREE.TorusGeometry(1.02,.038,7,56,Math.PI*1.18),mat(white,.82));
+  finishArc.position.set(.04,.02,-1.62);finishArc.rotation.set(.08,-.18,-.62);finishArc.scale.set(1.35,.92,1);camera.add(finishArc);
+  fx.push({mesh:finishArc,life:.26,max:.26,expand:true,grow:1.55});
+  ring(P.clone().setY(.07),glow,.18,2.8,.3);
+  // 과한 화면 플래시와 파티클 폭발 대신 작은 충격 링으로 타격을 전달한다.
+  const impactRing=new THREE.Mesh(new THREE.TorusGeometry(.42,.045,7,40),mat(glow,.78));
   impactRing.position.copy(center);impactRing.rotation.x=Math.PI/2;scene.add(impactRing);
-  fx.push({mesh:impactRing,life:.34,max:.34,expand:true,grow:7.5});
+  fx.push({mesh:impactRing,life:.24,max:.24,expand:true,grow:2.2});
   toast(hits?'공허 낙인 적중!':'공허 낙인!');
   shake=Math.max(shake,hits?1.05:.72);hitstop=Math.max(hitstop,.19);fovP=Math.max(fovP,13);
   sfx(92,.48,'sawtooth',.28,.42);setTimeout(()=>sfx(260,.16,'triangle',.12,1.8),65);
