@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-02</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-03</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -4142,7 +4142,7 @@ function attack(){const ravenFocused=chosen==='raven'&&(window.ravenFocusUntil||
  if(chosen==='novar'){sendNetEvent('attack');attackCd=.55;attackDur=.22;attackAnim=1;castT=.18;castK='novarShot';fireNovarOrb();return}
  if(chosen==='frog'){sendNetEvent('attack');attackCd=.48;attackDur=.34;attackAnim=1;frogTongueWhip();return}
  if(chosen==='volt'){sendNetEvent('attack');attackCd=.22;attackDur=.22;attackAnim=1;combo=combo%2+1;castT=.16;castK='zap';voltAttack();return}
- if(chosen==='genji'){combo=ultTime>0?combo%3+1:combo%2+1;sendNetEvent('attack',{comboPhase:combo});attackCd=ultTime>0?.68:.42;attackDur=ultTime>0?.74:.38;attackAnim=1;genjiComboPhase=combo;frostComboPhase=0;castT=ultTime>0?.34:.22;castK=ultTime>0?'slash':'throw';if(ultTime>0){lunge=4.5;hitstop=.055;genjiMelee();genjiDragonbladeAfterimage()}else genjiShuriken();sfx(ultTime>0?220:620,ultTime>0?.12:.09,ultTime>0?'sawtooth':'triangle',.055,ultTime>0?1.8:.55);swingFx();return}combo=now-lastAtk<1100?combo%3+1:1;lastAtk=now;sendNetEvent('attack',{comboPhase:combo});sfx(300,.12,'sawtooth',.06,.4);
+ if(chosen==='genji'){combo=combo%2+1;sendNetEvent('attack',{comboPhase:combo});attackCd=ultTime>0?.68:.42;attackDur=ultTime>0?.74:.38;attackAnim=1;genjiComboPhase=combo;frostComboPhase=0;castT=ultTime>0?.34:.22;castK=ultTime>0?'slash':'throw';if(ultTime>0){lunge=4.5;hitstop=.055;genjiMelee();genjiDragonbladeAfterimage()}else genjiShuriken();sfx(ultTime>0?220:620,ultTime>0?.12:.09,ultTime>0?'sawtooth':'triangle',.055,ultTime>0?1.8:.55);swingFx();return}combo=now-lastAtk<1100?combo%3+1:1;lastAtk=now;sendNetEvent('attack',{comboPhase:combo});sfx(300,.12,'sawtooth',.06,.4);
  if(fr){frostComboPhase=combo;setFrostPose('attack',combo===3?.52:.34);const fin=frostComboPhase===3;const U=ultTime>0;attackCd=fin?(U?.35:.6):(U?.2:.34);attackDur=fin?(U?.32:.52):(U?.18:.3);attackAnim=1;lunge=fin?9:6;pend={t:fin?.2:.11,f:()=>frostHit(fin)}}
  else{const fin=combo===3,cc=combo;attackCd=fin?.8:.45;attackDur=fin?.78:.5;attackAnim=1;lunge=fin?3:5;pend={t:fin?.4:.2,f:()=>titanHit(cc)}}
  swingFx()}
