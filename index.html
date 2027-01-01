@@ -1792,24 +1792,29 @@ function updateViewModel(dt){
       const p=THREE.MathUtils.clamp(1-attackAnim,0,1),phase=genjiComboPhase||combo,side=phase===2?-1:1;
       const wind=1-smooth01(0,.24,p),cut=smooth01(.18,.43,p)*(1-smooth01(.62,.82,p)),follow=smooth01(.58,.76,p)*(1-smooth01(.82,.98,p)),recover=smooth01(.84,1,p);
       if(phase===3){
-       // Finisher: raise the blade clearly above the right shoulder, hold a short beat,
-       // then make one committed diagonal cut across the view with a controlled follow-through.
-       const lift=smooth01(0,.28,p);
-       const strike=smooth01(.38,.68,p);
-       const follow3=smooth01(.68,.84,p);
-       const settle3=smooth01(.88,1,p);
-       x=base.x+.18*lift-.42*strike+.12*follow3;
-       y=base.y+.38*lift-.62*strike+.10*follow3;
-       z=base.z+.12*lift-.22*strike+.06*follow3;
-       rx=base.rx-.78*lift+1.08*strike-.22*follow3;
-       ry=base.ry-.22*lift+.34*strike-.08*follow3;
-       rz=base.rz+.28*lift-1.02*strike+.24*follow3;
-       x=THREE.MathUtils.lerp(x,base.x,settle3);
-       y=THREE.MathUtils.lerp(y,base.y,settle3);
-       z=THREE.MathUtils.lerp(z,base.z,settle3);
-       rx=THREE.MathUtils.lerp(rx,base.rx,settle3);
-       ry=THREE.MathUtils.lerp(ry,base.ry,settle3);
-       rz=THREE.MathUtils.lerp(rz,base.rz,settle3);
+       // Third cut: a committed shoulder-led diagonal draw cut, not a decorative sword wag.
+       // Hold the high guard briefly, drive the edge across the centre, then let the blade finish low.
+       const wind=smooth01(0,.25,p);
+       const cut=smooth01(.30,.67,p);
+       const follow3=smooth01(.66,.82,p);
+       const recover3=smooth01(.84,1,p);
+       const startX=.72*wind,startY=.48*wind,startZ=-.04*wind;
+       const endX=THREE.MathUtils.lerp(.72,-.86,cut);
+       const endY=THREE.MathUtils.lerp(.48,-.58,cut);
+       x=base.x+THREE.MathUtils.lerp(startX,endX,wind);
+       y=base.y+THREE.MathUtils.lerp(startY,endY,wind);
+       z=base.z+THREE.MathUtils.lerp(startZ,-.28*cut,wind);
+       rx=base.rx+THREE.MathUtils.lerp(-.42,.92,cut);
+       ry=base.ry+THREE.MathUtils.lerp(.30,-.20,cut);
+       rz=base.rz+THREE.MathUtils.lerp(.62,-1.18,cut);
+       x+=-.12*follow3;y+=-.10*follow3;z-=.05*follow3;
+       rx+=.12*follow3;rz-=.16*follow3;
+       x=THREE.MathUtils.lerp(x,base.x,recover3);
+       y=THREE.MathUtils.lerp(y,base.y,recover3);
+       z=THREE.MathUtils.lerp(z,base.z,recover3);
+       rx=THREE.MathUtils.lerp(rx,base.rx,recover3);
+       ry=THREE.MathUtils.lerp(ry,base.ry,recover3);
+       rz=THREE.MathUtils.lerp(rz,base.rz,recover3);
       }else{
        // Deliberate Genji rhythm: raise and settle, brief ready beat, one decisive diagonal cut,
        // hold the follow-through for a beat, then return to guard before the next opposite cut.
@@ -1915,14 +1920,15 @@ function updateViewModel(dt){
      const p=THREE.MathUtils.clamp(1-attackAnim,0,1),phase=genjiComboPhase||combo,side=phase===2?-1:1;
      const wind=1-smooth01(0,.24,p),cut=smooth01(.18,.43,p)*(1-smooth01(.62,.82,p)),follow=smooth01(.58,.78,p)*(1-smooth01(.82,.98,p)),recover=smooth01(.84,1,p);
      if(phase===3){
-      const lift=smooth01(0,.28,p),strike=smooth01(.38,.68,p),follow3=smooth01(.68,.84,p),settle3=smooth01(.88,1,p);
-      const tx=-.08-.72*lift+1.12*strike-.24*follow3;
-      const ty=Math.PI-.18*lift+.28*strike-.08*follow3;
-      const tz=-.58+.24*lift-1.08*strike+.26*follow3;
+      // Third-person finishing cut follows through the shoulders and torso as one decisive diagonal stroke.
+      const wind=smooth01(0,.25,p),cut=smooth01(.30,.67,p),follow3=smooth01(.66,.82,p),recover3=smooth01(.84,1,p);
+      const tx=-.08-.34*wind+1.02*cut+.14*follow3;
+      const ty=Math.PI+.26*wind-.38*cut;
+      const tz=-.58+.48*wind-1.12*cut-.18*follow3;
       dragonBody.rotation.set(
-       THREE.MathUtils.lerp(tx,-.08,settle3),
-       THREE.MathUtils.lerp(ty,Math.PI,settle3),
-       THREE.MathUtils.lerp(tz,-.58,settle3)
+       THREE.MathUtils.lerp(tx,-.08,recover3),
+       THREE.MathUtils.lerp(ty,Math.PI,recover3),
+       THREE.MathUtils.lerp(tz,-.58,recover3)
       );
      }else{
       dragonBody.rotation.set(-.08-.28*wind+.48*cut-.12*follow,Math.PI+side*(.34*wind-.42*cut+.1*follow),-.58+side*(-.82*wind+1.48*cut-.32*follow));
@@ -4087,7 +4093,7 @@ function attack(){const ravenFocused=chosen==='raven'&&(window.ravenFocusUntil||
  if(chosen==='novar'){sendNetEvent('attack');attackCd=.55;attackDur=.22;attackAnim=1;castT=.18;castK='novarShot';fireNovarOrb();return}
  if(chosen==='frog'){sendNetEvent('attack');attackCd=.48;attackDur=.34;attackAnim=1;frogTongueWhip();return}
  if(chosen==='volt'){sendNetEvent('attack');attackCd=.22;attackDur=.22;attackAnim=1;combo=combo%2+1;castT=.16;castK='zap';voltAttack();return}
- if(chosen==='genji'){combo=combo%3+1;sendNetEvent('attack',{comboPhase:combo});attackCd=ultTime>0?.48:.42;attackDur=ultTime>0?.48:.38;attackAnim=1;genjiComboPhase=combo;frostComboPhase=0;castT=ultTime>0?.28:.22;castK=ultTime>0?'slash':'throw';if(ultTime>0){lunge=combo===3?6:4.5;hitstop=.045;genjiMelee();genjiDragonbladeAfterimage()}else genjiShuriken();sfx(ultTime>0?220:620,ultTime>0?.12:.09,ultTime>0?'sawtooth':'triangle',.055,ultTime>0?1.8:.55);swingFx();return}combo=now-lastAtk<1100?combo%3+1:1;lastAtk=now;sendNetEvent('attack',{comboPhase:combo});sfx(300,.12,'sawtooth',.06,.4);
+ if(chosen==='genji'){combo=combo%3+1;sendNetEvent('attack',{comboPhase:combo});attackCd=ultTime>0?(combo===3?.58:.48):.42;attackDur=ultTime>0?(combo===3?.58:.48):.38;attackAnim=1;genjiComboPhase=combo;frostComboPhase=0;castT=ultTime>0?.28:.22;castK=ultTime>0?'slash':'throw';if(ultTime>0){lunge=combo===3?6:4.5;hitstop=.045;genjiMelee();genjiDragonbladeAfterimage()}else genjiShuriken();sfx(ultTime>0?220:620,ultTime>0?.12:.09,ultTime>0?'sawtooth':'triangle',.055,ultTime>0?1.8:.55);swingFx();return}combo=now-lastAtk<1100?combo%3+1:1;lastAtk=now;sendNetEvent('attack',{comboPhase:combo});sfx(300,.12,'sawtooth',.06,.4);
  if(fr){frostComboPhase=combo;setFrostPose('attack',combo===3?.52:.34);const fin=frostComboPhase===3;const U=ultTime>0;attackCd=fin?(U?.35:.6):(U?.2:.34);attackDur=fin?(U?.32:.52):(U?.18:.3);attackAnim=1;lunge=fin?9:6;pend={t:fin?.2:.11,f:()=>frostHit(fin)}}
  else{const fin=combo===3,cc=combo;attackCd=fin?.8:.45;attackDur=fin?.78:.5;attackAnim=1;lunge=fin?3:5;pend={t:fin?.4:.2,f:()=>titanHit(cc)}}
  swingFx()}
