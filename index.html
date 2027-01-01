@@ -1454,30 +1454,30 @@ function genjiDragonbladeAfterimage(){
  const group=new THREE.Group();group.name='GENJI_DRAGONBLADE_GREEN_AFTERIMAGE';
  const phase=genjiComboPhase,dir=phase===2?-1:1;
  const shape=new THREE.Shape();
- shape.moveTo(-1.45,-.035);
- shape.quadraticCurveTo(-.15,-.23,1.45,.035);
- shape.quadraticCurveTo(.15,.10,-1.45,-.035);
+ shape.moveTo(-.98,-.018);
+ shape.quadraticCurveTo(-.08,-.12,.98,.018);
+ shape.quadraticCurveTo(.08,.055,-.98,-.018);
  shape.closePath();
- const mat=new THREE.MeshBasicMaterial({color:0x65ed8b,transparent:true,opacity:.42,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
- const ribbon=new THREE.Mesh(new THREE.ShapeGeometry(shape,24),mat);
- ribbon.position.set(0,0,-1.22);ribbon.rotation.z=dir*.48;group.add(ribbon);
+ const mat=new THREE.MeshBasicMaterial({color:0x65ed8b,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+ const ribbon=new THREE.Mesh(new THREE.ShapeGeometry(shape,20),mat);
+ ribbon.position.set(0,0,-1.38);ribbon.rotation.z=dir*.48;group.add(ribbon);
  camera.add(group);
- const duration=.22;
+ const duration=.12;
  fx.push({mesh:group,life:duration,max:duration,update(f){
   const p=Math.max(0,f.life/duration);
-  group.scale.setScalar(.9+(1-p)*.12);
-  mat.opacity=.42*p;
+  group.scale.setScalar(.94+(1-p)*.05);
+  mat.opacity=.2*p;
  }});
 }
 function swingFx(){
  if(chosen==='genji'){
   // 용검 휘두름은 얇고 짧은 초록 검기 하나만 표시해 화면을 가리지 않게 한다.
   const phase=genjiComboPhase,dir=phase===2?-1:1;
-  const arc=new THREE.Mesh(new THREE.TorusGeometry(.94,.032,7,64,Math.PI*1.12),new THREE.MeshBasicMaterial({color:0xd8ff63,transparent:true,opacity:.58,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-  arc.position.set(phase===2?-.02:.12,-.02,-1.36);
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(.68,.016,6,48,Math.PI*.88),new THREE.MeshBasicMaterial({color:0xd8ff63,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  arc.position.set(phase===2?-.02:.12,-.02,-1.43);
   arc.rotation.set(.12,dir*-.24,dir*-.72);
-  arc.scale.set(1.45,1.08,1);
-  camera.add(arc);fx.push({mesh:arc,vel:new THREE.Vector3(),life:.19,max:.19,expand:true,grow:1.08});return
+  arc.scale.set(1.08,.72,1);
+  camera.add(arc);fx.push({mesh:arc,vel:new THREE.Vector3(),life:.11,max:.11,expand:false});return
  }
  if(chosen!=='frost')return;const fin=combo===3;
  for(let i=0;i<(fin?2:1);i++){const m=new THREE.Mesh(new THREE.RingGeometry(.55,.68,28,1,0,Math.PI*.75),new THREE.MeshBasicMaterial({color:0x9fefff,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));
@@ -4095,7 +4095,7 @@ function attack(){const ravenFocused=chosen==='raven'&&(window.ravenFocusUntil||
  if(chosen==='novar'){sendNetEvent('attack');attackCd=.55;attackDur=.22;attackAnim=1;castT=.18;castK='novarShot';fireNovarOrb();return}
  if(chosen==='frog'){sendNetEvent('attack');attackCd=.48;attackDur=.34;attackAnim=1;frogTongueWhip();return}
  if(chosen==='volt'){sendNetEvent('attack');attackCd=.22;attackDur=.22;attackAnim=1;combo=combo%2+1;castT=.16;castK='zap';voltAttack();return}
- if(chosen==='genji'){combo=combo%3+1;sendNetEvent('attack',{comboPhase:combo});attackCd=ultTime>0?(combo===3?.86:.68):.42;attackDur=ultTime>0?(combo===3?.92:.74):.38;attackAnim=1;genjiComboPhase=combo;frostComboPhase=0;castT=ultTime>0?.34:.22;castK=ultTime>0?'slash':'throw';if(ultTime>0){lunge=combo===3?6:4.5;hitstop=.055;genjiMelee();genjiDragonbladeAfterimage()}else genjiShuriken();sfx(ultTime>0?220:620,ultTime>0?.12:.09,ultTime>0?'sawtooth':'triangle',.055,ultTime>0?1.8:.55);swingFx();return}combo=now-lastAtk<1100?combo%3+1:1;lastAtk=now;sendNetEvent('attack',{comboPhase:combo});sfx(300,.12,'sawtooth',.06,.4);
+ if(chosen==='genji'){combo=combo%2+1;sendNetEvent('attack',{comboPhase:combo});attackCd=ultTime>0?.68:.42;attackDur=ultTime>0?.74:.38;attackAnim=1;genjiComboPhase=combo;frostComboPhase=0;castT=ultTime>0?.34:.22;castK=ultTime>0?'slash':'throw';if(ultTime>0){lunge=4.5;hitstop=.055;genjiMelee();genjiDragonbladeAfterimage()}else genjiShuriken();sfx(ultTime>0?220:620,ultTime>0?.12:.09,ultTime>0?'sawtooth':'triangle',.055,ultTime>0?1.8:.55);swingFx();return}combo=now-lastAtk<1100?combo%3+1:1;lastAtk=now;sendNetEvent('attack',{comboPhase:combo});sfx(300,.12,'sawtooth',.06,.4);
  if(fr){frostComboPhase=combo;setFrostPose('attack',combo===3?.52:.34);const fin=frostComboPhase===3;const U=ultTime>0;attackCd=fin?(U?.35:.6):(U?.2:.34);attackDur=fin?(U?.32:.52):(U?.18:.3);attackAnim=1;lunge=fin?9:6;pend={t:fin?.2:.11,f:()=>frostHit(fin)}}
  else{const fin=combo===3,cc=combo;attackCd=fin?.8:.45;attackDur=fin?.78:.5;attackAnim=1;lunge=fin?3:5;pend={t:fin?.4:.2,f:()=>titanHit(cc)}}
  swingFx()}
@@ -4278,7 +4278,7 @@ function genjiShuriken(){
   const flightCore=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),new THREE.MeshBasicMaterial({color:0xffffff}));flightCore.position.z=.045;g.add(flightCore);
   g.scale.setScalar(1.38);g.position.copy(origin);orientGenjiShuriken(g,dir);scene.add(g);bolts.push({g,dir,l:2.2,hit:new Set(),kind:'genji',visualOnly:false,headshotEligible:ultTime<=0,damage:ultTime>0?45:26});});
 }
-function genjiMelee(){const f=forward(),P=player.position,phase=genjiComboPhase,fin=phase===3;let n=0;targets.forEach(t=>{if(!t.userData.alive)return;const v=t.position.clone().sub(P).setY(0),d=v.length(),dot=d<.01?1:v.clone().normalize().dot(f);if(d<(fin?5.8:5.1)&&(d<1||dot>(fin?.12:.38))){n++;const side=new THREE.Vector3(f.z,0,-f.x).multiplyScalar((phase===2?-1:1)*1.55);hitBot(t,fin?72:52,P.clone().add(side),0,fin?.42:.2,fin?.75:.15);addUlt(7);spawnBurst(t.position.clone().setY(1.25),fin?0xbaffd5:0x58f29a,fin?30:18,fin?6:4.5)}});if(!n)spawnBurst(P.clone().addScaledVector(f,fin?4:3).setY(1.2),fin?0xbaffd5:0x58f29a,fin?18:9,fin?3.8:2);if(fin){ring(P.clone().addScaledVector(f,2.5).setY(1.1),0x9cffbd,.35,5.2,.28,true);shake=n?.62:.28;hitstop=n?.075:.02}else{shake=n?.3:.1;hitstop=n?.045:.015}}
+function genjiMelee(){const f=forward(),P=player.position,phase=genjiComboPhase,fin=false;let n=0;targets.forEach(t=>{if(!t.userData.alive)return;const v=t.position.clone().sub(P).setY(0),d=v.length(),dot=d<.01?1:v.clone().normalize().dot(f);if(d<(fin?5.8:5.1)&&(d<1||dot>(fin?.12:.38))){n++;const side=new THREE.Vector3(f.z,0,-f.x).multiplyScalar((phase===2?-1:1)*1.55);hitBot(t,fin?72:52,P.clone().add(side),0,fin?.42:.2,fin?.75:.15);addUlt(7);spawnBurst(t.position.clone().setY(1.25),fin?0xbaffd5:0x58f29a,fin?30:18,fin?6:4.5)}});if(!n)spawnBurst(P.clone().addScaledVector(f,fin?4:3).setY(1.2),fin?0xbaffd5:0x58f29a,fin?18:9,fin?3.8:2);if(fin){ring(P.clone().addScaledVector(f,2.5).setY(1.1),0x9cffbd,.35,5.2,.28,true);shake=n?.62:.28;hitstop=n?.075:.02}else{shake=n?.3:.1;hitstop=n?.045:.015}}
 function hitMark(){if(!gameSettings.hitMarkers)return;const h=$("hm");if(!h||performance.now()<(h._killUntil||0))return;h.classList.remove("on","headshot","kill");clearTimeout(h._hitTimer);void h.offsetWidth;h.classList.add("on");h._hitTimer=setTimeout(()=>h.classList.remove("on"),260)}
 function headshotHitMark(){if(!gameSettings.hitMarkers)return;const h=$("hm");if(!h||performance.now()<(h._killUntil||0))return;h.classList.remove("on","headshot","kill");clearTimeout(h._hitTimer);void h.offsetWidth;h.classList.add("on","headshot");h._hitTimer=setTimeout(()=>h.classList.remove("on","headshot"),300)}
 function killHitMark(){if(!gameSettings.hitMarkers)return;const h=$("hm");if(!h)return;h._killUntil=performance.now()+520;h.classList.remove("on","headshot","kill");clearTimeout(h._hitTimer);void h.offsetWidth;h.classList.add("on","kill");h._hitTimer=setTimeout(()=>{h.classList.remove("on","kill");h._killUntil=0},520)}
