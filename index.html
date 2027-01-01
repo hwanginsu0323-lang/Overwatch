@@ -295,7 +295,7 @@ body.menu-open #mobile,body.menu-open #fullscreenBtn,body.menu-open #help,body.m
 </style>
 </head>
 <body class="menu-open">
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-15</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-16</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -4986,30 +4986,41 @@ async function loadGenjiDragonbladeFP(viewRoot){
  try{
   if(!window.__chronoGLTFLoaderPromise)window.__chronoGLTFLoaderPromise=import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader());
   const loader=await window.__chronoGLTFLoaderPromise;
-  const gltf=await loader.loadAsync('./raika_sword_fp_v7%20(1).glb?v=raika-sword-fp7-1');
+  const gltf=await loader.loadAsync('./raika_sword_fp_v7%20(1).glb?v=raika-sword-fp7-2');
   if(!viewRoot)return;
   const root=new THREE.Group();root.name='GENJI_DRAGONBLADE_FIRST_PERSON';root.add(gltf.scene);
   const bounds=new THREE.Box3().setFromObject(gltf.scene),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-  // Genji Dragonblade: longer katana silhouette, dark forged steel and vivid jade energy.
-  // The full first-person assembly is enlarged so the blade reads clearly on mobile too.
-  const targetHeight=1.32,scale=targetHeight/Math.max(size.y,.01);
+  const targetHeight=1.38,scale=targetHeight/Math.max(size.y,.01);
   gltf.scene.scale.setScalar(scale);
   gltf.scene.position.set(-center.x*scale,-center.y*scale,-center.z*scale);
   root.position.set(0,-.32,-.82);root.rotation.y=0;
   root.traverse(o=>{
    if(!o.isMesh)return;
    o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;
+   const objectName=(o.name||'').toLowerCase();
    const mats=Array.isArray(o.material)?o.material:[o.material];
-   const n=(o.name||'').toLowerCase();
-   const isBladePart=/blade|sword|katana|dragon|weapon|edge|guard|hilt/.test(n);
-   for(const m of mats){
-    if(!m)continue;
-    if(isBladePart){
-     // 용검의 칼/가드/손잡이 금속 표면만 금속성으로 조정한다.
-     // 발광 색상과 세기는 GLB 원본값을 유지해 손·팔 및 칼 전체가 형광색이 되는 것을 방지한다.
-     if(m.color){m.metalness=Math.max(m.metalness||0,.78);m.roughness=Math.min(m.roughness??.5,.32);}
+   for(let i=0;i<mats.length;i++){
+    const source=mats[i];if(!source)continue;
+    const label=(objectName+' '+(source.name||'')).toLowerCase();
+    const edge=/edge|sharp|ha|cutting|silver|刃/.test(label);
+    const jade=/glow|energy|emissive|rune|gem|green|jade|light|core|dragon_eye/.test(label);
+    const gold=/gold|brass|ornament|trim|accent/.test(label);
+    const handle=/grip|handle|wrap|tsuka|hilt|leather/.test(label);
+    const mat=source.clone();
+    if(mat.color){
+     if(jade){mat.color.setHex(0x39e878);mat.emissive=new THREE.Color(0x087d39);mat.emissiveIntensity=1.15;mat.metalness=.38;mat.roughness=.24;}
+     else if(edge){mat.color.setHex(0xd9f2e5);mat.metalness=.92;mat.roughness=.19;}
+     else if(gold){mat.color.setHex(0x9cbd83);mat.metalness=.82;mat.roughness=.28;}
+     else if(handle){mat.color.setHex(0x18251f);mat.metalness=.48;mat.roughness=.62;}
+     else {mat.color.setHex(0x263b32);mat.metalness=.9;mat.roughness=.27;}
     }
+    if(mat.isMeshStandardMaterial||mat.isMeshPhysicalMaterial){
+     if(!jade&&!edge&&!gold&&!handle){mat.emissive=new THREE.Color(0x06130c);mat.emissiveIntensity=.22;}
+     mat.needsUpdate=true;
+    }
+    mats[i]=mat;
    }
+   o.material=Array.isArray(o.material)?mats:mats[0];
   });
   root.visible=false;viewRoot.add(root);
   window.__genjiDragonbladeFP=root;
