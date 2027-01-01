@@ -295,7 +295,7 @@ body.menu-open #mobile,body.menu-open #fullscreenBtn,body.menu-open #help,body.m
 </style>
 </head>
 <body class="menu-open">
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-14</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-15</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -5303,6 +5303,18 @@ function start(){
 }
 
 function showMenu(){document.body.classList.add('menu-open');running=false;$('teamHud').style.display='none';$('changeHeroBtn').style.display='none';$('settingsBtn').style.display='none';document.exitPointerLock?.();$('menu').style.display='flex';showMenuPage('homePage');$('hud').style.display='none';$('mobile').style.display='none';$('help').style.display='none';}
+ // Keep gameplay overlays suppressed when the phone rotates while the menu is open.
+ function syncMenuControls(){
+  if(running)return;
+  document.body.classList.add('menu-open');
+  ['mobile','hud','fullscreenBtn','settingsBtn','changeHeroBtn','help','teamHud','controlHud'].forEach(id=>{
+   const el=$(id);if(el){el.style.setProperty('display','none','important');el.style.setProperty('visibility','hidden','important');el.style.setProperty('pointer-events','none','important');}
+  });
+ }
+ window.addEventListener('orientationchange',()=>setTimeout(syncMenuControls,80),{passive:true});
+ window.addEventListener('resize',syncMenuControls,{passive:true});
+ if(window.visualViewport)window.visualViewport.addEventListener('resize',syncMenuControls,{passive:true});
+
 function animateOriginal(){
  window.__heroStage='프레임:시작';requestAnimationFrame(animate);if(!renderer)return;let dt=Math.min(clock.getDelta(),.04);if(chosen==='chrono'&&!window.__chronoVFX&&!window.__chronoVFXLoading)chronoVfxCall('preload');if(window.__chronoVFX)window.__chronoVFX.update(dt);if(window.__chronoMixers){for(const item of window.__chronoMixers){if(item.group&&item.group.userData&&item.group.userData.chronoModelReady){const clips=item.clips||[],fp=item.kind==='fp';let moving=false;if(player){const p=player.position;if(item.lastPlayerPos&&dt>0)moving=p.distanceTo(item.lastPlayerPos)/dt>.32;item.lastPlayerPos=p.clone();}const busy=castT>0,attacking=attackAnim>0;let wanted=busy?(fp?'Skill':'Skill'):attacking?(fp?'Shoot':'Attack'):moving?'Walk':'Idle';let clip=clips.find(c=>new RegExp(wanted,'i').test(c.name));if(!clip&&wanted!=='Idle')clip=clips.find(c=>/idle/i.test(c.name));if(clip&&(!item.currentClip||item.currentClip.name!==clip.name)){const next=item.mixer.clipAction(clip);if(wanted==='Attack'||wanted==='Shoot'||wanted==='Skill'){next.setLoop(THREE.LoopOnce,1);next.clampWhenFinished=true;}else next.setLoop(THREE.LoopRepeat,Infinity);next.reset().play();if(item.action&&item.action!==next)item.action.crossFadeTo(next,.12,false);item.action=next;item.currentClip=clip;}item.mixer.update(dt);if(fp&&item.fingerBones&&item.fingerBones.length){item.elapsed=(item.elapsed||0)+dt;const t=item.elapsed;for(const f of item.fingerBones){const wave=Math.sin(t*1.65+f.phase),curl=.055+wave*.035;const amount=f.thumb?.72:1;f.bone.rotation.x=f.x+curl*amount;f.bone.rotation.z=f.z+Math.sin(t*1.1+f.phase*.7)*.018*f.side;}}}}}hitstop=Math.max(0,hitstop-dt);if(slowT>0){slowT-=dt;dt*=.3}if(hitstop>0)dt*=.12;
  if(running){
