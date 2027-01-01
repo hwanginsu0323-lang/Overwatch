@@ -1629,8 +1629,8 @@ function ensureGenjiSourceDragonblade(){
  const pin=add(new THREE.CylinderGeometry(.024,.024,.084,18),guardGold,0,.018,-.076);pin.rotation.z=Math.PI/2;
  add(new THREE.BoxGeometry(.078,.135,.065),guardSilver,0,.052,-.106,-.34);
  add(new THREE.BoxGeometry(.072,.155,.052),guardSilver,0,-.088,-.116,.38);
- const bladeLen=1.45,segments=80,zStart=-.155;
- const curve=t=>-.105*Math.pow(t,1.45),lift=t=>.11*Math.sin(t*Math.PI*.62)-.19*Math.pow(t,1.9),width=t=>Math.max(.008,.142*(1-.91*Math.pow(Math.max(0,(t-.22)/.78),1.15)));
+ const bladeLen=1.62,segments=96,zStart=-.155;
+ const curve=t=>-.075*Math.pow(t,1.35),lift=t=>.105*Math.sin(t*Math.PI*.62)-.025*Math.pow(t,1.9),width=t=>{const taper=THREE.MathUtils.smoothstep(t,.78,1);return Math.max(.001,.142*(1-.91*Math.pow(Math.max(0,(t-.22)/.78),1.15))*(1-.985*taper));};
  const band=(mat,lo,hi)=>{
   const positions=[],uvs=[],indices=[];
   for(let i=0;i<=segments;i++){const t=i/segments,z=zStart-t*bladeLen,cx=curve(t),cy=lift(t),w=width(t);positions.push(cx,cy+(lo-.5)*w,z,cx,cy+(hi-.5)*w,z);uvs.push(t,0,t,1);if(i<segments){const b=i*2;indices.push(b,b+1,b+2,b+1,b+3,b+2);}}
