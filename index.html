@@ -1613,9 +1613,9 @@ function ensureGenjiSourceDragonblade(){
  const gripJade=new THREE.MeshStandardMaterial({color:0x6e9c22,emissive:0x263e08,emissiveIntensity:.42,metalness:.55,roughness:.25});
  const guardSilver=new THREE.MeshStandardMaterial({color:0xd8e0dc,metalness:.92,roughness:.18});
  const guardGold=new THREE.MeshStandardMaterial({color:0xb58a36,metalness:.86,roughness:.2});
- const bladeDark=new THREE.MeshStandardMaterial({color:0x26332c,metalness:.88,roughness:.2,side:THREE.DoubleSide});
- const bladeOlive=new THREE.MeshStandardMaterial({color:0xa4d82b,emissive:0x5d9f12,emissiveIntensity:1.15,roughness:.2,metalness:.38,side:THREE.DoubleSide});
- const edgeLime=new THREE.MeshStandardMaterial({color:0xe5ff70,emissive:0xb3f52c,emissiveIntensity:2.35,roughness:.16,metalness:.28,side:THREE.DoubleSide});
+ const bladeDark=new THREE.MeshBasicMaterial({color:0x31551b,side:THREE.DoubleSide});
+ const bladeOlive=new THREE.MeshBasicMaterial({color:0x91d52a,side:THREE.DoubleSide});
+ const edgeLime=new THREE.MeshBasicMaterial({color:0xeaff83,side:THREE.DoubleSide});
  const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.frustumCulled=false;root.add(m);return m};
  // Armored forearm, glove and plated knuckles from the supplied Genji sword design.
  add(new THREE.BoxGeometry(.145,.145,.54),armorDark,.08,-.175,.32,.28,-.22,-.16);
@@ -1636,7 +1636,7 @@ function ensureGenjiSourceDragonblade(){
   for(let i=0;i<=segments;i++){const t=i/segments,z=zStart-t*bladeLen,cx=curve(t),cy=lift(t),w=width(t);positions.push(cx,cy+(lo-.5)*w,z,cx,cy+(hi-.5)*w,z);uvs.push(t,0,t,1);if(i<segments){const b=i*2;indices.push(b,b+1,b+2,b+1,b+3,b+2);}}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();root.add(new THREE.Mesh(geo,mat));
  };
- band(bladeDark,.18,.72);band(bladeOlive,.68,1.03);band(edgeLime,0,.38);
+ band(bladeDark,.34,.48);band(bladeOlive,.40,1.03);band(edgeLime,0,.43);
  // Layered fuller, polished spine and bright cutting edge make the curved blade read as forged metal.
  const railPoints=(side,offset)=>{const pts=[];for(let i=0;i<=48;i++){const t=i/48,w=width(t),z=zStart-t*bladeLen;pts.push(new THREE.Vector3(curve(t)+side*w*.48,lift(t)+offset,z-.008));}return pts;};
  const spine=new THREE.CatmullRomCurve3(railPoints(0,.012));
@@ -1652,10 +1652,10 @@ function ensureGenjiSourceDragonblade(){
  add(new THREE.SphereGeometry(.055,12,10),guardGold,0,.018,.34);
  add(new THREE.SphereGeometry(.027,10,8),gripJade,0,.018,.38);
  const step=bladeLen/segments;
- for(let i=2;i<segments-2;i+=2){const t=(i+.5)/segments,z=zStart-t*bladeLen,cx=curve(t),w=width(t),base=lift(t)-w*.46,tip=base-.036,geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([cx,base,z+step*.75,cx,tip,z-step*.25,cx,base,z-step*.95],3));geo.computeVertexNormals();root.add(new THREE.Mesh(geo,edgeLime));}
- root.scale.setScalar(.66);root.rotation.order='YXZ';root.position.set(.91,-.18,-.52);root.rotation.set(1.28,.04,-.12);root.visible=false;
- // First-person Dragonblade ultimate stance matching the reference: oversized curved green blade rises vertically along the far right edge, with the hilt held low and out of the centre reticle.
- root.userData.base={x:.91,y:-.18,z:-.52,rx:1.28,ry:.04,rz:-.12};viewModel.add(root);genjiSourceBlade=root;return root;
+
+ root.scale.setScalar(.43);root.rotation.order='YXZ';root.position.set(.78,-.20,-.62);root.rotation.set(1.28,.04,-.12);root.visible=false;
+ // Reference-matched first-person stance: a slim, luminous curved green blade on the right edge, without a large dark silhouette or serrated highlights.
+ root.userData.base={x:.78,y:-.20,z:-.62,rx:1.28,ry:.04,rz:-.12};viewModel.add(root);genjiSourceBlade=root;return root;
 }
 
 const VM={},ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,eo=x=>1-Math.pow(1-x,3),ei=x=>x*x*x;
