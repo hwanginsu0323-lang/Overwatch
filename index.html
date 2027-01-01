@@ -1618,11 +1618,26 @@ function ensureGenjiSourceDragonblade(){
  const bladeOlive=new THREE.MeshBasicMaterial({color:0x91d52a,side:THREE.DoubleSide});
  const edgeLime=new THREE.MeshBasicMaterial({color:0xeaff83,side:THREE.DoubleSide});
  const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.frustumCulled=false;root.add(m);return m};
- // Armored forearm, glove and plated knuckles from the supplied Genji sword design.
- add(new THREE.BoxGeometry(.145,.145,.54),armorDark,.08,-.175,.32,.28,-.22,-.16);
- add(new THREE.BoxGeometry(.155,.052,.32),armorSilver,.06,-.102,.25,.28,-.22,-.16);
- add(new THREE.BoxGeometry(.125,.115,.2),gloveMat,.015,-.02,.08);
- for(let i=0;i<4;i++)add(new THREE.CapsuleGeometry(.012,.075,3,6),armorDark,-.035+i*.025,-.066,.045,-.18,0,-.08);
+ // Armored forearm and a more readable gripping hand, adapted from the supplied Blender design.
+ const forearm=add(new THREE.CapsuleGeometry(.071,.39,6,10),armorDark,.08,-.175,.32,.28,-.22,-.16);
+ add(new THREE.BoxGeometry(.158,.055,.34),armorSilver,.06,-.102,.25,.28,-.22,-.16);
+ add(new THREE.TorusGeometry(.079,.012,7,20),guardSilver,.08,-.105,.115,Math.PI/2,0,0);
+ // Palm sits directly behind the hilt; fingers curl around the grip instead of reading as a flat block.
+ add(new THREE.BoxGeometry(.126,.105,.155),gloveMat,.012,-.018,.075,-.12,0,-.08);
+ const fingerMat=armorDark,knuckleMat=armorSilver;
+ for(let i=0;i<4;i++){
+  const fx=-.039+i*.026,fy=-.064+Math.abs(i-1.5)*.006,fz=.025;
+  const finger=add(new THREE.CapsuleGeometry(.012,.072,4,8),fingerMat,fx,fy,fz,-.20,0,-.12);
+  add(new THREE.SphereGeometry(.014,10,8),knuckleMat,fx,fy-.004,fz-.025,-.15,0,0);
+  add(new THREE.CapsuleGeometry(.009,.035,3,7),gloveMat,fx+.002,fy+.004,fz+.043,-.30,0,-.12);
+ }
+ // Thumb wraps diagonally across the near side of the handle.
+ add(new THREE.CapsuleGeometry(.014,.075,4,8),gloveMat,.083,-.025,.075,-.35,0,-.72);
+ add(new THREE.SphereGeometry(.018,10,8),knuckleMat,.093,-.046,.043,-.25,0,-.45);
+ // Raised wrist guard and small segmented plates echo the silver/green Genji armor.
+ add(new THREE.BoxGeometry(.16,.045,.115),guardSilver,.075,-.105,.205,.28,-.22,-.16);
+ add(new THREE.BoxGeometry(.115,.018,.095),gripJade,.075,-.078,.205,.28,-.22,-.16);
+ for(let i=0;i<3;i++)add(new THREE.BoxGeometry(.13,.018,.055),armorSilver,.08,-.105,.34+i*.105,.28,-.22,-.16);
  const hilt=add(new THREE.BoxGeometry(.052,.072,.39),gripDark,0,0,.125);
  add(new THREE.BoxGeometry(.066,.056,.29),gripJade,0,.012,.095);
  add(new THREE.BoxGeometry(.068,.086,.058),guardSilver,0,-.005,.33,.3,0,0);
