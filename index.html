@@ -150,6 +150,11 @@ body.menu-open #mobile,body.menu-open #fullscreenBtn,body.menu-open #help,body.m
 .hm.kill:after{display:none}
 @keyframes killConfirm{0%{opacity:0;transform:translate(-50%,-50%) scale(.45)}35%{opacity:1;transform:translate(-50%,-50%) scale(1.18)}65%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.92)}}
  
+/* 메뉴 터치 입력 우선순위 복구 */
+body.menu-open #menu{position:fixed !important;z-index:5000 !important;pointer-events:auto !important;isolation:isolate}
+body.menu-open #menu *{pointer-events:auto}
+body.menu-open canvas{pointer-events:none !important}
+body.menu-open #mobile,body.menu-open #hud,body.menu-open #fullscreenBtn,body.menu-open #help,body.menu-open #changeHeroBtn,body.menu-open #settingsBtn,body.menu-open #ravenScopeOverlay{display:none !important;visibility:hidden !important;pointer-events:none !important}
 /* 메인 메뉴 리뉴얼 */
 #menu.mainMenu{padding:0;align-items:stretch;background:linear-gradient(105deg,#050d19f5 0%,#09182bdc 55%,#07111d55 100%);overflow:auto}
 #menuNav{width:clamp(150px,19vw,230px);min-width:150px;height:100%;padding:28px 15px;background:linear-gradient(180deg,#071321f5,#0b1a2bf0);border-right:1px solid #8aa5c333;display:flex;flex-direction:column;gap:9px;flex-shrink:0}
@@ -295,7 +300,7 @@ body.menu-open #mobile,body.menu-open #fullscreenBtn,body.menu-open #help,body.m
 </style>
 </head>
 <body class="menu-open">
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-23</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-24</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
