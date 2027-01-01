@@ -295,7 +295,7 @@ body.menu-open #mobile,body.menu-open #fullscreenBtn,body.menu-open #help,body.m
 </style>
 </head>
 <body class="menu-open">
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-21</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-22</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -5221,9 +5221,10 @@ function heroPreviewThumbs(){
 }
 function installHeroPortraits(){
  if(!window.THREE||!window.WebGLRenderingContext)return;
- try{heroPreviewThumbs();heroPreviewMakeScene();}catch(e){console.warn('Hero preview unavailable',e);}
+ try{heroPreviewThumbs();}catch(e){console.warn('Hero portraits unavailable',e);}
 }
-// 영웅 미리보기 렌더러는 영웅 선택 화면을 열 때 지연 생성한다.
+// 초상화는 초기화 시 복구하고, 별도 3D 쇼케이스 렌더러는 영웅 선택 화면에서 생성한다.
+installHeroPortraits();
 
 function choose(type){
  chosen=type;
