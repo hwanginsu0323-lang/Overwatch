@@ -5129,52 +5129,43 @@ async function loadGenjiGLBInto(group){
   const gltf=await loader.loadAsync('./genji_hero_draft.glb?v=genji-hero-draft-2');
   if(!group)return;
   const model=gltf.scene;
-  // Genji Hero Draft full-body exterior model and animation set.
-  const bodyMixer=new THREE.AnimationMixer(model),bodyActions={};
-  for(const clip of (gltf.animations||[]))bodyActions[clip.name]=bodyMixer.clipAction(clip);
-  // Capture the actual GLB rig bones so Dragonblade attacks move the whole body,
-  // not just the separately attached sword. Rest poses are preserved per bone.
-  const genjiRig=[];
+  // 이 GLB는 Z-up 좌표계로 제작되어 있다. Three.js의 Y-up에 맞춰 세워서 배치한다.
+  model.rotation.set(-Math.PI/2,0,0);
+  model.updateMatrixWorld(true);
+  // GLB에는 텍스처가 없고 각 재질의 baseColorFactor가 흰색이므로,
+  // 재질 이름에 맞는 컬러를 명시해 흑백으로 보이는 문제를 바로잡는다.
+  const genjiPalette={
+   'graphite mechanical joints':{color:0x18232d,metalness:.78,roughness:.31},
+   'ceramic silver armor':{color:0x899ba9,metalness:.72,roughness:.24},
+   'pearl white armor':{color:0xe2e9ed,metalness:.48,roughness:.22},
+   'emerald energy':{color:0x16e879,emissive:0x08c85c,emissiveIntensity:1.8,metalness:.35,roughness:.2},
+   'warm metal details':{color:0xb98543,metalness:.8,roughness:.28}
+  };
   model.traverse(o=>{
-   if(!o.isBone)return;
-   const n=(o.name||'').toLowerCase().replace(/[\\s._-]/g,'');
-   let role='';
-   if(/spine|chest|torso|upperbody/.test(n))role='torso';
-   else if(/neck|head/.test(n))role='head';
-   else if(/left.*(shoulder|upperarm|arm|elbow|forearm)|^(l|mixamorig: left)upperarm/.test(n))role='leftArm';
-   else if(/right.*(shoulder|upperarm|arm|elbow|forearm)|^(r|mixamorig:right)upperarm/.test(n))role='rightArm';
-   else if(/left.*(thigh|upleg|hip|leg|knee|calf)/.test(n))role='leftLeg';
-   else if(/right.*(thigh|upleg|hip|leg|knee|calf)/.test(n))role='rightLeg';
-   else if(/pelvis|hips|root/.test(n))role='hips';
-   if(role)genjiRig.push({bone:o,role,rest:o.quaternion.clone()});
-  });
-  group.userData.genjiRig=genjiRig;
-  const bodyIdle=bodyActions.Idle||bodyActions.idle||Object.values(bodyActions)[0];
-  if(bodyIdle){bodyIdle.setLoop(THREE.LoopRepeat);bodyIdle.play();}
-  group.userData.genjiBodyMixer=bodyMixer;
-  group.userData.genjiBodyActions=bodyActions;
-  group.userData.genjiBodyCurrent=bodyIdle?bodyIdle.getClip().name:'';
-  model.traverse(o=>{if(o.isMesh){
+   if(!o.isMesh)return;
    o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;
-   if(o.material){
-    const mats=Array.isArray(o.material)?o.material:[o.material];
-    for(const m of mats){if(m.color&&m.color.getHex()===0xffffff){m.metalness=Math.max(m.metalness||0,.62);m.roughness=Math.min(m.roughness??.7,.32);}if(m.emissive&&m.emissive.getHex()!==0x000000)m.emissiveIntensity=Math.max(m.emissiveIntensity||0,.75);}
+   const mats=Array.isArray(o.material)?o.material:[o.material];
+   for(const m of mats){
+    if(!m)continue;
+    const p=genjiPalette[(m.name||'').toLowerCase()];
+    if(p){
+     m.color.setHex(p.color);
+     m.metalness=p.metalness;
+     m.roughness=p.roughness;
+     if(p.emissive!==undefined&&m.emissive){m.emissive.setHex(p.emissive);m.emissiveIntensity=p.emissiveIntensity;}
+     m.needsUpdate=true;
+    }
    }
-  }});
-  // 원본 GLB의 외형을 그대로 사용한다. 자동 추가 갑주/바이저/발광판은
-  // 모델의 비율과 표면을 덮어 외형이 변형되어 보일 수 있어 생성하지 않는다.
+  });
+  // 축 보정 이후의 실제 높이로 크기와 바닥 위치를 계산한다.
   model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
   const h=Math.max(size.y,.1),w=Math.max(size.x,.1),front=bounds.min.z-h*.018,back=bounds.max.z+h*.035;
   const cx=center.x,y0=bounds.min.y;
   while(group.children.length)group.remove(group.children[0]);
-  group.add(model);
-  // 본체 GLB를 먼저 그룹에 연결한다. 3인칭 용검 파일 로딩이 지연되거나 실패해도
-  // 겐지 외형 자체가 기존 절차형 모델에 머무르지 않도록 본체와 무기 로딩을 분리한다.
   const fitScale=2.2/Math.max(h,.01);
   model.scale.setScalar(fitScale);
   model.position.set(-center.x*fitScale,-bounds.min.y*fitScale,-center.z*fitScale);
-  while(group.children.length)group.remove(group.children[0]);
   group.add(model);
   group.userData.genjiGLBReady=true;
   group.userData.genjiGLBDetailCount=0;
