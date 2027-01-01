@@ -295,7 +295,7 @@ body.menu-open #fullscreenBtn{display:none!important}#fullscreenBtn{display:none
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-05</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-06</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1654,9 +1654,9 @@ function ensureGenjiSourceDragonblade(){
  add(new THREE.SphereGeometry(.027,10,8),gripJade,0,.018,.38);
  const step=bladeLen/segments;
 
- root.scale.setScalar(.52);root.rotation.order='YXZ';root.position.set(.84,.40,-.60);root.rotation.set(-.06,.48,.015);root.visible=false;
+ root.scale.setScalar(.56);root.rotation.order='YXZ';root.position.set(.88,.38,-.62);root.rotation.set(-.035,.22,.01);root.visible=false;
  // Reference framing: raise the blade from the lower HUD area to mid-screen, enlarge it, and keep the hilt at the far right with the curved blade extending left.
- root.userData.base={x:.84,y:.40,z:-.60,rx:-.06,ry:.48,rz:.015};viewModel.add(root);genjiSourceBlade=root;return root;
+ root.userData.base={x:.88,y:.38,z:-.62,rx:-.035,ry:.22,rz:.01};viewModel.add(root);genjiSourceBlade=root;return root;
 }
 
 const VM={},ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,eo=x=>1-Math.pow(1-x,3),ei=x=>x*x*x;
@@ -1785,9 +1785,9 @@ function updateViewModel(dt){
      }else if(genjiUltDrawT>0){
       const p=THREE.MathUtils.clamp(1-genjiUltDrawT/.62,0,1),e=p<.62?1-Math.pow(1-p/.62,2.3):1;
       const settle=p<.62?0:1-Math.pow(1-(p-.62)/.38,3),snap=Math.sin(Math.min(1,Math.max(0,(p-.62)/.38))*Math.PI)*.055*(1-settle);
-      x=THREE.MathUtils.lerp(.98,.76,e)+snap;y=THREE.MathUtils.lerp(.08,.29,e)+snap*.35;z=THREE.MathUtils.lerp(-.34,-.58,e);
-      rx=THREE.MathUtils.lerp(-.16,-.10,e);ry=THREE.MathUtils.lerp(.72,.48,e);rz=THREE.MathUtils.lerp(-.18,.015,e);
-      if(p>=.62){x=THREE.MathUtils.lerp(.76,base.x,settle)+snap;y=THREE.MathUtils.lerp(.29,base.y,settle)+snap*.35;z=THREE.MathUtils.lerp(-.58,base.z,settle);rx=THREE.MathUtils.lerp(-.10,base.rx,settle);ry=THREE.MathUtils.lerp(1.18,base.ry,settle);rz=THREE.MathUtils.lerp(.015,base.rz,settle)-snap*.18;}
+      x=THREE.MathUtils.lerp(.98,.80,e)+snap;y=THREE.MathUtils.lerp(.08,.27,e)+snap*.35;z=THREE.MathUtils.lerp(-.34,-.62,e);
+      rx=THREE.MathUtils.lerp(-.12,-.035,e);ry=THREE.MathUtils.lerp(.48,.22,e);rz=THREE.MathUtils.lerp(-.12,.01,e);
+      if(p>=.62){x=THREE.MathUtils.lerp(.80,base.x,settle)+snap;y=THREE.MathUtils.lerp(.29,base.y,settle)+snap*.35;z=THREE.MathUtils.lerp(-.58,base.z,settle);rx=THREE.MathUtils.lerp(-.035,base.rx,settle);ry=THREE.MathUtils.lerp(.48,base.ry,settle);rz=THREE.MathUtils.lerp(.015,base.rz,settle)-snap*.18;}
      }else if(swordGuard){
       const pulse=.5+.5*Math.sin(t*17);x=.46;y=.19+pulse*.025;z=-.5;rx=.32;ry=.12;rz=-.58;
      }else if(attackAnim>0){
@@ -1823,7 +1823,7 @@ function updateViewModel(dt){
        const strike=smooth01(.24,.56,p);
        const follow=smooth01(.52,.70,p)*(1-smooth01(.76,.94,p));
        const recover=smooth01(.80,1,p);
-       const startX=side*.48,endX=-side*1.18,startY=.38,endY=-.70;
+       const startX=side*.30,endX=-side*.62,startY=.30,endY=-.58;
        const cutX=THREE.MathUtils.lerp(startX,endX,strike);
        const cutY=THREE.MathUtils.lerp(startY,endY,strike);
        const shoulder= Math.sin(strike*Math.PI);
@@ -1832,7 +1832,7 @@ function updateViewModel(dt){
        z=base.z-.14*strike-.045*follow;
        // Rotation trails the hand position slightly, giving the blade believable weight.
        rx=base.rx-.20*prep+.58*strike+.10*follow;
-       ry=base.ry+THREE.MathUtils.lerp(side*.24,-side*.62,strike)*.78-side*.10*follow;
+       ry=base.ry+THREE.MathUtils.lerp(side*.14,-side*.34,strike)*.78-side*.055*follow;
        rz=base.rz+side*.18*prep+side*.88*strike-side*.18*follow;
        x=THREE.MathUtils.lerp(x,base.x,recover);
        y=THREE.MathUtils.lerp(y,base.y,recover);
