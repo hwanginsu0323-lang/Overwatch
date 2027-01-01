@@ -295,7 +295,7 @@ body.menu-open #fullscreenBtn{display:none!important}#fullscreenBtn{display:none
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-04</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.01-05</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1654,9 +1654,9 @@ function ensureGenjiSourceDragonblade(){
  add(new THREE.SphereGeometry(.027,10,8),gripJade,0,.018,.38);
  const step=bladeLen/segments;
 
- root.scale.setScalar(.52);root.rotation.order='YXZ';root.position.set(.84,.40,-.60);root.rotation.set(-.10,1.18,.02);root.visible=false;
+ root.scale.setScalar(.52);root.rotation.order='YXZ';root.position.set(.84,.40,-.60);root.rotation.set(-.06,.48,.015);root.visible=false;
  // Reference framing: raise the blade from the lower HUD area to mid-screen, enlarge it, and keep the hilt at the far right with the curved blade extending left.
- root.userData.base={x:.84,y:.40,z:-.60,rx:-.10,ry:1.18,rz:.02};viewModel.add(root);genjiSourceBlade=root;return root;
+ root.userData.base={x:.84,y:.40,z:-.60,rx:-.06,ry:.48,rz:.015};viewModel.add(root);genjiSourceBlade=root;return root;
 }
 
 const VM={},ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,eo=x=>1-Math.pow(1-x,3),ei=x=>x*x*x;
@@ -1786,7 +1786,7 @@ function updateViewModel(dt){
       const p=THREE.MathUtils.clamp(1-genjiUltDrawT/.62,0,1),e=p<.62?1-Math.pow(1-p/.62,2.3):1;
       const settle=p<.62?0:1-Math.pow(1-(p-.62)/.38,3),snap=Math.sin(Math.min(1,Math.max(0,(p-.62)/.38))*Math.PI)*.055*(1-settle);
       x=THREE.MathUtils.lerp(.98,.76,e)+snap;y=THREE.MathUtils.lerp(.08,.29,e)+snap*.35;z=THREE.MathUtils.lerp(-.34,-.58,e);
-      rx=THREE.MathUtils.lerp(-.16,-.10,e);ry=THREE.MathUtils.lerp(.72,1.18,e);rz=THREE.MathUtils.lerp(-.18,.015,e);
+      rx=THREE.MathUtils.lerp(-.16,-.10,e);ry=THREE.MathUtils.lerp(.72,.48,e);rz=THREE.MathUtils.lerp(-.18,.015,e);
       if(p>=.62){x=THREE.MathUtils.lerp(.76,base.x,settle)+snap;y=THREE.MathUtils.lerp(.29,base.y,settle)+snap*.35;z=THREE.MathUtils.lerp(-.58,base.z,settle);rx=THREE.MathUtils.lerp(-.10,base.rx,settle);ry=THREE.MathUtils.lerp(1.18,base.ry,settle);rz=THREE.MathUtils.lerp(.015,base.rz,settle)-snap*.18;}
      }else if(swordGuard){
       const pulse=.5+.5*Math.sin(t*17);x=.46;y=.19+pulse*.025;z=-.5;rx=.32;ry=.12;rz=-.58;
