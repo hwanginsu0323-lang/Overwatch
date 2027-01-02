@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-16</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-17</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1587,6 +1587,59 @@ function ensureGenjiDragonSurge(){
   const z=-.02+i*.16,side=i%2?1:-1;
   add(new THREE.ConeGeometry(.085,.42,5,1),i%2?hornMat:plateMat,side*(.17+i*.018),.18,z,1,1,1,-.92,0,-side*.28);
  }
+ // Four articulated legs with layered scales and hooked claws complete the serpentine silhouette.
+ const limbMat=scaleMat,clawMat=hornMat;
+ for(const z of [.30,.92,1.48]){
+  for(const side of [-1,1]){
+   const shoulder=add(new THREE.OctahedronGeometry(.115,0),plateMat,side*.19,-.30,z,1.15,.9,1.25);
+   const upper=add(new THREE.CapsuleGeometry(.047,.24,4,7),limbMat,side*.29,-.43,z-.015,.9,1,1,side*.38,0,side*.24);
+   const fore=add(new THREE.CapsuleGeometry(.036,.19,4,7),darkMat,side*.36,-.57,z-.075,.9,1,1,-side*.28,0,side*.16);
+   const paw=add(new THREE.OctahedronGeometry(.085,0),plateMat,side*.39,-.68,z-.13,1.2,.65,1.35);
+   for(let claw=0;claw<3;claw++){
+    const spread=(claw-1)*.052;
+    add(new THREE.ConeGeometry(.022,.14,5,1),clawMat,side*.39+spread,-.735,z-.205,1,1,1,-.42,0,side*.18);
+   }
+  }
+ }
+ // Segmented pale jade belly plates run from the throat into the tail.
+ for(let i=0;i<10;i++){
+  const t=i/9,z=.18+t*1.38,x=-.12*Math.sin(t*Math.PI*1.6);
+  const plate=add(new THREE.OctahedronGeometry(.105,.0),plateMat,x,-.365-.48*Math.sin(t*Math.PI*.92),z,1.25,.38,1.55,.08,0,0);
+  plate.material=plateMat;
+ }
+ // Distinct eyes, nostrils and a layered open-mouth silhouette.
+ for(const side of [-1,1]){
+  add(new THREE.SphereGeometry(.047,12,10),darkMat,side*.205,.105,-.405,1,1,.72);
+  add(new THREE.SphereGeometry(.022,10,8),glowMat,side*.213,.112,-.435,1,1,.7);
+  add(new THREE.SphereGeometry(.012,8,6),hornMat,side*.215,.114,-.452);
+  add(new THREE.SphereGeometry(.018,8,6),darkMat,side*.085,-.055,-.585,1,.65,.8);
+ }
+ add(new THREE.BoxGeometry(.22,.045,.20),darkMat,0,-.205,-.59,1,.7,1.1);
+ add(new THREE.BoxGeometry(.19,.025,.15),plateMat,0,-.235,-.60,1,.7,1.1);
+ // Long swept whiskers and cheek streamers make the head readable in profile.
+ for(const side of [-1,1]){
+  const whiskerCurve=new THREE.CatmullRomCurve3([
+   new THREE.Vector3(side*.18,-.10,-.48),
+   new THREE.Vector3(side*.40,-.18,-.58),
+   new THREE.Vector3(side*.66,-.12,-.72),
+   new THREE.Vector3(side*.88,.02,-.88)
+  ]);
+  add(new THREE.TubeGeometry(whiskerCurve,28,.012,6,false),hornMat,0,0,0);
+  const streamer=add(new THREE.ConeGeometry(.045,.42,5,1),plateMat,side*.31,-.20,-.22,1,1,1,-.95,0,-side*.45);
+ }
+ // Layered dorsal fins and a tapered tail tip finish the rear silhouette.
+ for(let i=0;i<9;i++){
+  const t=i/8,z=.30+t*1.38,y=-.18-.58*Math.sin(t*Math.PI*.92);
+  const fin=add(new THREE.ConeGeometry(.065,.30*(1-.48*t),5,1),i%2?hornMat:plateMat,-.12*Math.sin(t*Math.PI*1.6),y+.16,z,1,1,1,-.22,0,0);
+ }
+ const tailCurve=new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-.02,-.68,1.45),
+  new THREE.Vector3(-.12,-.72,1.72),
+  new THREE.Vector3(-.28,-.60,1.95),
+  new THREE.Vector3(-.46,-.42,2.12)
+ ]);
+ add(new THREE.TubeGeometry(tailCurve,32,.052,8,false),scaleMat,0,0,0);
+ add(new THREE.ConeGeometry(.09,.34,5,1),hornMat,-.46,-.42,2.18,1,1,1,Math.PI/2,0,-.55);
  // No circular halo: keep the dragon silhouette sharp and uninterrupted.
  group.userData={mats,segments};group.position.set(1.24,-.42,-1.48);group.rotation.set(.28,-.34,-.16);group.scale.setScalar(.74);group.visible=false;camera.add(group);genjiDragonSurge=group;return group;
 }
