@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-21</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-22</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -4446,7 +4446,7 @@ function genjiPhantomFlurry(){
   const impactRing=new THREE.Mesh(new THREE.TorusGeometry(.42,.045,7,40),mat(glow,.78));
   impactRing.position.copy(center);impactRing.rotation.x=Math.PI/2;scene.add(impactRing);
   fx.push({mesh:impactRing,life:.24,max:.24,expand:true,grow:2.2});
-  toast(hits?'공허 낙인 적중!':'공허 낙인!');
+  toast(hits?'환영 난무 적중!':'환영 난무!');
   shake=Math.max(shake,hits?1.05:.72);hitstop=Math.max(hitstop,.19);fovP=Math.max(fovP,13);
   sfx(92,.48,'sawtooth',.28,.42);setTimeout(()=>sfx(260,.16,'triangle',.12,1.8),65);
  },850);
