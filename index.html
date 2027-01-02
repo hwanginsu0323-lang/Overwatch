@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-05</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-06</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1858,17 +1858,18 @@ function updateViewModel(dt){
        const strike=smooth01(.24,.56,p);
        const follow=smooth01(.52,.70,p)*(1-smooth01(.76,.94,p));
        const recover=smooth01(.80,1,p);
-       const startX=side*.52,endX=-side*.92,startY=.48,endY=-.82;
+       const startX=side*1.18,endX=-side*1.52,startY=.92,endY=-1.08;
        const cutX=THREE.MathUtils.lerp(startX,endX,strike);
        const cutY=THREE.MathUtils.lerp(startY,endY,strike);
-       const shoulder= Math.sin(strike*Math.PI);
-       x=base.x+THREE.MathUtils.lerp(startX*prep,cutX,prep)-side*.10*follow;
-       y=base.y+THREE.MathUtils.lerp(startY*prep,cutY,prep)-.08*follow;
-       z=base.z-.14*strike-.045*follow;
-       // Rotation trails the hand position slightly, giving the blade believable weight.
-       rx=base.rx-.20*prep+.58*strike+.10*follow;
-       ry=base.ry+THREE.MathUtils.lerp(side*.14,-side*.34,strike)*.78-side*.055*follow;
-       rz=base.rz+side*.30*prep+side*1.22*strike-side*.28*follow;
+       const shoulder=Math.sin(strike*Math.PI);
+       // 가로 화면 양끝을 가로지르도록 손과 검을 크게 이동시키고 어깨 회전을 동반한다.
+       x=base.x+THREE.MathUtils.lerp(startX*prep,cutX,prep)-side*.24*follow;
+       y=base.y+THREE.MathUtils.lerp(startY*prep,cutY,prep)-.18*follow;
+       z=base.z-.28*strike-.10*follow;
+       // 손목만 까딱이지 않도록 큰 회전과 후속 동작을 더한다.
+       rx=base.rx-.38*prep+1.02*strike+.22*follow;
+       ry=base.ry+THREE.MathUtils.lerp(side*.24,-side*.52,strike)-side*.10*follow;
+       rz=base.rz+side*.52*prep+side*2.05*strike-side*.48*follow;
        x=THREE.MathUtils.lerp(x,base.x,recover);
        y=THREE.MathUtils.lerp(y,base.y,recover);
        z=THREE.MathUtils.lerp(z,base.z,recover);
@@ -1940,10 +1941,10 @@ function updateViewModel(dt){
     const b=item.bone,rest=item.rest;
     let rx=0,ry=0,rz=0;
     if(active){
-     if(item.role==='torso'){ry=side*(.18*prep-.34*strike+.13*follow)*(1-settle);rz=side*(.08*prep+.16*strike-.06*follow)*(1-settle);rx=-.07*strike*(1-settle);}
-     else if(item.role==='hips'){ry=side*(.12*prep-.20*strike+.08*follow)*(1-settle);rz=-side*.06*strike*(1-settle);}
-     else if(item.role==='rightArm'){rx=-.34*prep+1.02*strike-.28*follow;ry=side*(.12*prep-.18*strike);rz=-.62*prep+1.18*strike-.34*follow;}
-     else if(item.role==='leftArm'){rx=.12*prep-.24*strike+.18*follow;ry=-side*(.08*prep+.12*strike);rz=.28*prep-.42*strike+.22*follow;}
+     if(item.role==='torso'){ry=side*(.28*prep-.58*strike+.22*follow)*(1-settle);rz=side*(.14*prep+.30*strike-.12*follow)*(1-settle);rx=-.14*strike*(1-settle);}
+     else if(item.role==='hips'){ry=side*(.18*prep-.34*strike+.13*follow)*(1-settle);rz=-side*.12*strike*(1-settle);}
+     else if(item.role==='rightArm'){rx=-.52*prep+1.38*strike-.42*follow;ry=side*(.20*prep-.30*strike);rz=-.88*prep+1.62*strike-.48*follow;}
+     else if(item.role==='leftArm'){rx=.18*prep-.38*strike+.26*follow;ry=-side*(.14*prep+.20*strike);rz=.42*prep-.68*strike+.34*follow;}
      else if(item.role==='leftLeg'){rx=-.10*prep+.22*strike-.12*follow;rz=side*(.08*prep-.13*strike);}
      else if(item.role==='rightLeg'){rx=.08*prep-.16*strike+.09*follow;rz=-side*(.06*prep-.10*strike);}
      else if(item.role==='head'){ry=-side*.10*strike;rz=-side*.04*strike;}
