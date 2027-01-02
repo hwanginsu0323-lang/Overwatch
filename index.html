@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-14</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-15</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1521,47 +1521,24 @@ function genjiDeflectFx(impact=false){
 
 function ensureGenjiDeflectDagger(){
  if(genjiDeflectDagger||!viewModel)return genjiDeflectDagger;
- const g=new THREE.Group();g.name='GENJI_DEFLECT_KATANA_FP';
- const dark=new THREE.MeshStandardMaterial({color:0x172127,metalness:.82,roughness:.24});
- const steel=new THREE.MeshStandardMaterial({color:0xdce7e8,metalness:.96,roughness:.16});
- const edgeMat=new THREE.MeshStandardMaterial({color:0xf4ffff,emissive:0x789b79,emissiveIntensity:.18,metalness:.9,roughness:.12});
- const jade=new THREE.MeshStandardMaterial({color:0x397d54,emissive:0x123d27,emissiveIntensity:.25,metalness:.72,roughness:.23});
- const add=(p,geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.frustumCulled=false;p.add(m);return m;};
- // Camera faces -Z: keep the entire sword silhouette in the visible XY plane.
- // Blade points left; guard crosses the blade; grip extends right into the hand.
- const bladeShape=new THREE.Shape();
- bladeShape.moveTo(-.015,-.052);
- bladeShape.quadraticCurveTo(-.43,-.047,-.83,.005);
- bladeShape.quadraticCurveTo(-1.08,.025,-1.24,.105);
- bladeShape.quadraticCurveTo(-1.17,.139,-1.02,.14);
- bladeShape.quadraticCurveTo(-.52,.105,-.015,.055);
- bladeShape.closePath();
- add(g,new THREE.ExtrudeGeometry(bladeShape,{depth:.028,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.006,bevelThickness:.006}),steel,0,0,-.014);
- const spine=new THREE.CatmullRomCurve3([new THREE.Vector3(-.03,.052,.019),new THREE.Vector3(-.43,.096,.019),new THREE.Vector3(-.86,.125,.019),new THREE.Vector3(-1.21,.14,.019)]);
- add(g,new THREE.TubeGeometry(spine,40,.008,7,false),dark,0,0,0);
- const edge=new THREE.CatmullRomCurve3([new THREE.Vector3(-.025,-.047,-.022),new THREE.Vector3(-.46,-.039,-.022),new THREE.Vector3(-.9,.015,-.022),new THREE.Vector3(-1.238,.105,-.022)]);
- add(g,new THREE.TubeGeometry(edge,44,.005,6,false),edgeMat,0,0,0);
- const hamon=new THREE.CatmullRomCurve3([new THREE.Vector3(-.08,-.005,.006),new THREE.Vector3(-.43,.018,.006),new THREE.Vector3(-.79,.068,.006),new THREE.Vector3(-1.12,.108,.006)]);
- add(g,new THREE.TubeGeometry(hamon,36,.003,5,false),jade,0,0,0);
- const guard=new THREE.Shape();
- guard.moveTo(-.16,-.055);guard.quadraticCurveTo(-.11,.035,0,.055);guard.quadraticCurveTo(.11,.035,.16,-.055);
- guard.lineTo(.115,-.071);guard.quadraticCurveTo(0,-.025,-.115,-.071);guard.closePath();
- add(g,new THREE.ExtrudeGeometry(guard,{depth:.065,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.008,bevelThickness:.006}),dark,0,0,-.032);
- // Crucial orientation fix: cylinders and wrap rings run along X, not into the screen.
- add(g,new THREE.CylinderGeometry(.034,.038,.22,12),steel,.105,0,0,0,0,Math.PI/2);
- add(g,new THREE.CylinderGeometry(.026,.03,.36,10),dark,.385,0,0,0,0,Math.PI/2);
- for(let i=0;i<7;i++)add(g,new THREE.TorusGeometry(.029,.0045,5,14),i%2?jade:steel,.245+i*.045,0,0,0,Math.PI/2,0);
- add(g,new THREE.CylinderGeometry(.042,.042,.045,10),steel,.59,0,0,0,0,Math.PI/2);
- add(g,new THREE.SphereGeometry(.032,10,8),jade,.625,0,0);
- const glove=new THREE.MeshStandardMaterial({color:0x263831,metalness:.52,roughness:.34});
- add(g,new THREE.CapsuleGeometry(.034,.16,5,8),glove,.34,-.055,.075,0,0,Math.PI/2);
- for(let i=0;i<4;i++)add(g,new THREE.CapsuleGeometry(.008,.075,3,6),dark,.27+i*.014,-.082,.035,0,0,-.18);
- add(g,new THREE.CapsuleGeometry(.009,.07,3,6),glove,.24,.012,.09,0,0,.58);
- const support=new THREE.Group();support.name='DEFLECT_SUPPORT_ARM';g.add(support);
- add(support,new THREE.CapsuleGeometry(.032,.29,5,8),dark,.12,-.22,.18,0,0,-.68);
- add(support,new THREE.BoxGeometry(.075,.024,.18),steel,.12,-.19,.17,0,0,-.68);
- add(support,new THREE.CapsuleGeometry(.03,.085,4,7),glove,.24,-.1,.09,0,0,-.55);
- g.userData={support};g.scale.setScalar(.9);g.position.set(.035,-.18,-.48);g.rotation.set(.02,.02,-.06);g.visible=false;viewModel.add(g);genjiDeflectDagger=g;return g;
+ // Reuse the same curved, forged Genji Dragonblade blade and hilt for Deflect.
+ // Copy only sword parts; do not duplicate the forearm/hand from the source assembly.
+ const source=ensureGenjiSourceDragonblade();
+ if(!source)return null;
+ const g=new THREE.Group();g.name='GENJI_DEFLECT_REPLACEMENT_DRAGONBLADE';
+ const swordParts=source.children.slice(19);
+ for(const part of swordParts){
+  const clone=part.clone(true);
+  clone.frustumCulled=false;
+  g.add(clone);
+ }
+ g.scale.setScalar(.56);
+ g.position.set(.035,-.18,-.48);
+ g.rotation.set(.02,.02,-.06);
+ g.visible=false;
+ viewModel.add(g);
+ genjiDeflectDagger=g;
+ return g;
 }
 function ensureGenjiDragonSurge(){
  if(genjiDragonSurge||!camera)return genjiDragonSurge;
