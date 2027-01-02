@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-06</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-07</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1474,12 +1474,13 @@ function swingFx(){
   // 용검 한 번의 공격에는 대각선 검기 한 줄만 생성한다. 두 번의 공격이 번갈아 X 궤적을 만든다.
   const trail=new THREE.Group(),trailMats=[];
   const dir=genjiComboPhase===2?-1:1;
-  const a=new THREE.Vector2(-2.05,-1.18*dir),b=new THREE.Vector2(2.05,1.18*dir);
+  // 화면 모서리에서 반대 모서리까지 뻗는 굵은 단일 궤적. 고정 X가 아니라 한 번에 한 방향만 표시.
+  const a=new THREE.Vector2(-1.78,1.02*dir),b=new THREE.Vector2(1.78,-1.02*dir);
   const mid=new THREE.Vector2(0,0),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
   const layers=[
-   {w:.30,c:0x087b35,o:.22},{w:.22,c:0x12d94b,o:.34},
-   {w:.135,c:0x68f044,o:.43},{w:.068,c:0xc0ff72,o:.52},
-   {w:.024,c:0xf0ffd0,o:.64}
+   {w:.52,c:0x087b35,o:.28},{w:.36,c:0x12d94b,o:.42},
+   {w:.24,c:0x68f044,o:.52},{w:.13,c:0xc0ff72,o:.62},
+   {w:.055,c:0xf0ffd0,o:.76}
   ];
   for(const layer of layers){
    const w=layer.w,sh=new THREE.Shape();
@@ -1495,8 +1496,8 @@ function swingFx(){
   const lineMat=new THREE.LineBasicMaterial({color:0xe1ffd0,transparent:true,opacity:.7,blending:THREE.AdditiveBlending});
   const geo=new THREE.BufferGeometry().setFromPoints([a,mid,b]);
   trail.add(new THREE.Line(geo,lineMat));trailMats.push({mat:lineMat,opacity:.7});
-  trail.position.set(0,0,-1.24);trail.scale.setScalar(.72);camera.add(trail);
-  fx.push({mesh:trail,vel:new THREE.Vector3(),life:.24,max:.24,expand:false,update(f){const p=1-Math.max(0,f.life/f.max);trail.scale.setScalar(.72+p*.34);const k=Math.max(0,f.life/f.max);for(const item of trailMats)item.mat.opacity=item.opacity*k;}});
+  trail.position.set(dir*.72,-dir*.42,-1.08);trail.scale.set(.12,.82,1);camera.add(trail);
+  fx.push({mesh:trail,vel:new THREE.Vector3(),life:.30,max:.30,expand:false,update(f){const p=1-Math.max(0,f.life/f.max);trail.scale.x=.12+p*1.18;trail.position.x=dir*(.72-p*1.44);trail.position.y=-dir*(.42-p*.84);const k=Math.max(0,f.life/f.max);for(const item of trailMats)item.mat.opacity=item.opacity*k;}});
   return
  }
  if(chosen!=='frost')return;const fin=combo===3;
@@ -1858,18 +1859,18 @@ function updateViewModel(dt){
        const strike=smooth01(.24,.56,p);
        const follow=smooth01(.52,.70,p)*(1-smooth01(.76,.94,p));
        const recover=smooth01(.80,1,p);
-       const startX=side*1.18,endX=-side*1.52,startY=.92,endY=-1.08;
+       const startX=side*1.72,endX=-side*2.02,startY=1.30,endY=-1.42;
        const cutX=THREE.MathUtils.lerp(startX,endX,strike);
        const cutY=THREE.MathUtils.lerp(startY,endY,strike);
        const shoulder=Math.sin(strike*Math.PI);
        // 가로 화면 양끝을 가로지르도록 손과 검을 크게 이동시키고 어깨 회전을 동반한다.
-       x=base.x+THREE.MathUtils.lerp(startX*prep,cutX,prep)-side*.24*follow;
-       y=base.y+THREE.MathUtils.lerp(startY*prep,cutY,prep)-.18*follow;
-       z=base.z-.28*strike-.10*follow;
+       x=base.x+THREE.MathUtils.lerp(startX*prep,cutX,prep)-side*.34*follow;
+       y=base.y+THREE.MathUtils.lerp(startY*prep,cutY,prep)-.26*follow;
+       z=base.z-.38*strike-.16*follow;
        // 손목만 까딱이지 않도록 큰 회전과 후속 동작을 더한다.
-       rx=base.rx-.38*prep+1.02*strike+.22*follow;
-       ry=base.ry+THREE.MathUtils.lerp(side*.24,-side*.52,strike)-side*.10*follow;
-       rz=base.rz+side*.52*prep+side*2.05*strike-side*.48*follow;
+       rx=base.rx-.52*prep+1.42*strike+.30*follow;
+       ry=base.ry+THREE.MathUtils.lerp(side*.32,-side*.72,strike)-side*.14*follow;
+       rz=base.rz+side*.72*prep+side*2.72*strike-side*.62*follow;
        x=THREE.MathUtils.lerp(x,base.x,recover);
        y=THREE.MathUtils.lerp(y,base.y,recover);
        z=THREE.MathUtils.lerp(z,base.z,recover);
@@ -1941,10 +1942,10 @@ function updateViewModel(dt){
     const b=item.bone,rest=item.rest;
     let rx=0,ry=0,rz=0;
     if(active){
-     if(item.role==='torso'){ry=side*(.28*prep-.58*strike+.22*follow)*(1-settle);rz=side*(.14*prep+.30*strike-.12*follow)*(1-settle);rx=-.14*strike*(1-settle);}
-     else if(item.role==='hips'){ry=side*(.18*prep-.34*strike+.13*follow)*(1-settle);rz=-side*.12*strike*(1-settle);}
-     else if(item.role==='rightArm'){rx=-.52*prep+1.38*strike-.42*follow;ry=side*(.20*prep-.30*strike);rz=-.88*prep+1.62*strike-.48*follow;}
-     else if(item.role==='leftArm'){rx=.18*prep-.38*strike+.26*follow;ry=-side*(.14*prep+.20*strike);rz=.42*prep-.68*strike+.34*follow;}
+     if(item.role==='torso'){ry=side*(.38*prep-.76*strike+.28*follow)*(1-settle);rz=side*(.20*prep+.42*strike-.16*follow)*(1-settle);rx=-.20*strike*(1-settle);}
+     else if(item.role==='hips'){ry=side*(.24*prep-.44*strike+.16*follow)*(1-settle);rz=-side*.16*strike*(1-settle);}
+     else if(item.role==='rightArm'){rx=-.68*prep+1.72*strike-.52*follow;ry=side*(.28*prep-.42*strike);rz=-1.08*prep+2.02*strike-.62*follow;}
+     else if(item.role==='leftArm'){rx=.24*prep-.52*strike+.34*follow;ry=-side*(.20*prep+.28*strike);rz=.56*prep-.88*strike+.44*follow;}
      else if(item.role==='leftLeg'){rx=-.10*prep+.22*strike-.12*follow;rz=side*(.08*prep-.13*strike);}
      else if(item.role==='rightLeg'){rx=.08*prep-.16*strike+.09*follow;rz=-side*(.06*prep-.10*strike);}
      else if(item.role==='head'){ry=-side*.10*strike;rz=-side*.04*strike;}
