@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-10</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-11</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1471,16 +1471,30 @@ function genjiDragonbladeAfterimage(){
 }
 function swingFx(){
  if(chosen==='genji'&&ultTime>0){
-  const blade=ensureGenjiSourceDragonblade();if(!blade)return;
-  const trail=new THREE.Group(),mats=[];
-  const layers=[{w:.30,c:0x063f2b,o:.24,offset:.145},{w:.25,c:0x008b50,o:.31,offset:.112},{w:.20,c:0x00dc69,o:.39,offset:.080},{w:.145,c:0x83f52b,o:.48,offset:.052},{w:.105,c:0xe2ff35,o:.42,offset:.025},{w:.060,c:0x43f5d0,o:.34,offset:-.008},{w:.030,c:0xf1fff0,o:.64,offset:-.030},{w:.012,c:0xffffff,o:.78,offset:-.043}];
+  ensureGenjiSourceDragonblade();
+  // Two broad, opposing screen-space cuts: phase 1 rises, phase 2 falls.
+  // The trail is independent of the GLB blade axis so it remains visible even
+  // when an imported animation clip changes the sword's local orientation.
+  const phase=genjiComboPhase||combo,trail=new THREE.Group(),mats=[];
+  const start=phase===2?new THREE.Vector2(-1.72,1.62):new THREE.Vector2(-1.72,-1.48);
+  const end=phase===2?new THREE.Vector2(1.92,-1.62):new THREE.Vector2(1.92,1.48);
+  const layers=[{w:.31,c:0x063f2b,o:.28},{w:.255,c:0x008b50,o:.38},{w:.205,c:0x00dc69,o:.48},{w:.155,c:0x83f52b,o:.56},{w:.112,c:0xe2ff35,o:.50},{w:.074,c:0x43f5d0,o:.42},{w:.042,c:0xf1fff0,o:.72},{w:.020,c:0xffffff,o:.86}];
   for(const layer of layers){
-   const pts=[];for(let n=0;n<=32;n++){const t=n/32,z=-.155-t*1.88,cx=-.075*Math.pow(t,1.35),cy=.105*Math.sin(t*Math.PI*.62)-.025*Math.pow(t,1.9),w=layer.w*(1-.78*t);pts.push(new THREE.Vector3(cx-w*.5+layer.offset,cy,z),new THREE.Vector3(cx+w*.5+layer.offset,cy,z));}
-   const geo=new THREE.BufferGeometry().setFromPoints(pts),indices=[];for(let n=0;n<32;n++){const k=n*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}geo.setIndex(indices);geo.computeVertexNormals();
-   const mat=new THREE.MeshBasicMaterial({color:layer.c,transparent:true,opacity:layer.o,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});trail.add(new THREE.Mesh(geo,mat));mats.push({mat,opacity:layer.o});
+   const positions=[],indices=[],steps=48;
+   for(let n=0;n<=steps;n++){
+    const t=n/steps, x=THREE.MathUtils.lerp(start.x,end.x,t);
+    const y=THREE.MathUtils.lerp(start.y,end.y,t)+Math.sin(t*Math.PI)*.12;
+    const taper=.18+.82*Math.sin(Math.PI*t);
+    const w=layer.w*taper;
+    positions.push(x,y-w*.5,-1.22,x,y+w*.5,-1.22);
+    if(n<steps){const k=n*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}
+   }
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();
+   const mat=new THREE.MeshBasicMaterial({color:layer.c,transparent:true,opacity:layer.o,side:THREE.DoubleSide,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending});
+   const mesh=new THREE.Mesh(geo,mat);mesh.renderOrder=999;trail.add(mesh);mats.push({mat,opacity:layer.o});
   }
-  trail.renderOrder=999;trail.traverse(o=>{if(o.material){o.material.depthTest=false;o.material.depthWrite=false;o.renderOrder=999;}});camera.add(trail);const targetPos=new THREE.Vector3(),targetQuat=new THREE.Quaternion(),camQuat=new THREE.Quaternion(),localQuat=new THREE.Quaternion();let initialized=false;
-  fx.push({mesh:trail,life:.42,max:.42,update(f){blade.getWorldPosition(targetPos);camera.worldToLocal(targetPos);blade.getWorldQuaternion(targetQuat);camera.getWorldQuaternion(camQuat);localQuat.copy(camQuat).invert().multiply(targetQuat);if(!initialized){trail.position.copy(targetPos);trail.quaternion.copy(localQuat);initialized=true;}else{trail.position.lerp(targetPos,.82);trail.quaternion.slerp(localQuat,.82);}const k=Math.max(0,f.life/f.max);for(const item of mats)item.mat.opacity=item.opacity*k;}});
+  trail.renderOrder=999;camera.add(trail);
+  fx.push({mesh:trail,life:.38,max:.38,update(f){const k=Math.max(0,f.life/f.max);for(const item of mats)item.mat.opacity=item.opacity*k;}});
   return
  }
  if(chosen!=='frost')return;const fin=combo===3;
