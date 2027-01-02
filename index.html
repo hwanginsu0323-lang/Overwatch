@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-18</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-19</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1833,11 +1833,11 @@ function updateViewModel(dt){
        const strike=smooth01(.24,.56,p);
        const follow=smooth01(.52,.70,p)*(1-smooth01(.76,.94,p));
        const recover=smooth01(.80,1,p);
-       const startX=side*2.30,endX=-side*2.42,startY=phase===2?1.48:1.42,endY=phase===2?-1.48:-1.42;
+       const startX=side*3.00,endX=-side*3.15,startY=phase===2?1.48:1.42,endY=phase===2?-1.48:-1.42;
        const cutX=THREE.MathUtils.lerp(startX,endX,strike);
        const cutY=THREE.MathUtils.lerp(startY,endY,strike);
        const shoulder=Math.sin(strike*Math.PI);
-       // 가로 화면 양끝을 가로지르도록 손과 검을 크게 이동시키고 어깨 회전을 동반한다.
+       // X자 참격을 기존보다 약 30% 더 넓혀 화면 좌우 끝까지 뻗게 하고 어깨 회전을 동반한다.
        x=base.x+THREE.MathUtils.lerp(startX*prep,cutX,prep)-side*.34*follow;
        y=base.y+THREE.MathUtils.lerp(startY*prep,cutY,prep)-.26*follow;
        z=base.z-.62*strike-.22*follow;
