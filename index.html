@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-08</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-09</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1473,7 +1473,7 @@ function swingFx(){
  if(chosen==='genji'&&ultTime>0){
   const blade=ensureGenjiSourceDragonblade();if(!blade)return;
   const trail=new THREE.Group(),mats=[];
-  const layers=[{w:.22,c:0x087b35,o:.24,offset:.12},{w:.15,c:0x12d94b,o:.34,offset:.085},{w:.09,c:0x68f044,o:.44,offset:.055},{w:.045,c:0xc0ff72,o:.56,offset:.03},{w:.018,c:0xf0ffd0,o:.68,offset:.012}];
+  const layers=[{w:.30,c:0x063f2b,o:.24,offset:.145},{w:.25,c:0x008b50,o:.31,offset:.112},{w:.20,c:0x00dc69,o:.39,offset:.080},{w:.145,c:0x83f52b,o:.48,offset:.052},{w:.105,c:0xe2ff35,o:.42,offset:.025},{w:.060,c:0x43f5d0,o:.34,offset:-.008},{w:.030,c:0xf1fff0,o:.64,offset:-.030},{w:.012,c:0xffffff,o:.78,offset:-.043}];
   for(const layer of layers){
    const pts=[];for(let n=0;n<=32;n++){const t=n/32,z=-.155-t*1.88,cx=-.075*Math.pow(t,1.35),cy=.105*Math.sin(t*Math.PI*.62)-.025*Math.pow(t,1.9),w=layer.w*(1-.78*t);pts.push(new THREE.Vector3(cx-w*.5+layer.offset,cy,z),new THREE.Vector3(cx+w*.5+layer.offset,cy,z));}
    const geo=new THREE.BufferGeometry().setFromPoints(pts),indices=[];for(let n=0;n<32;n++){const k=n*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}geo.setIndex(indices);geo.computeVertexNormals();
