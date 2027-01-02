@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-20</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-21</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -4416,8 +4416,8 @@ function genjiPhantomFlurry(){
    // 측면 분신은 가로로 가로지르고, 마지막 정면 분신은 정면에서 파고들며 내려벤다.
    g.rotation.y=yaw+(idx===0?-.72:idx===1?.72:Math.PI)+(p-.5)*(idx===2?-.9:idx===0?1.25:-1.25);
    g.rotation.z=(idx===1?1:-1)*Math.sin(p*Math.PI)*.24;
-   const fade=THREE.MathUtils.clamp((f.life-.12)/.28,0,1);
-   g.traverse(o=>{if(o.isMesh)o.material.opacity=fade});
+   // 매 프레임 전체 GLB 트리를 순회하며 모든 재질 opacity를 갱신하던 비용을 제거한다.
+   // 분신은 일정한 잔상 농도로 이동하고 수명이 끝나면 fx 정리 단계에서 한 번에 제거된다.
   }});
   const impact=dest.clone().add(new THREE.Vector3(0,1.25,0));
   slashArc(impact,new THREE.Euler(.25,yaw,(idx-1)*.72),idx===1?1.2:1);
@@ -4436,7 +4436,7 @@ function genjiPhantomFlurry(){
   if(!running)return;
   const P=player.position.clone(),f=forward().setY(0).normalize(),center=P.clone().addScaledVector(f,2.1).add(new THREE.Vector3(0,1.35,0));
   let hits=0;
-  for(const t of targets){if(!t.userData.alive)continue;const v=t.position.clone().sub(P).setY(0),d=v.length();if(d<4.8&&(d<.1||v.normalize().dot(f)>.42)){hitBot(t,48,P,2,.48,.45);hits++;spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.1,0)),white,38,7)}}
+  for(const t of targets){if(!t.userData.alive)continue;const v=t.position.clone().sub(P).setY(0),d=v.length();if(d<4.8&&(d<.1||v.normalize().dot(f)>.42)){hitBot(t,48,P,2,.48,.45);hits++;spawnBurst(t.position.clone().add(new THREE.Vector3(0,1.1,0)),white,16,5.2)}}
   // 피니시는 화면 중앙을 가로지르는 단 한 번의 가는 사선 검광으로 마무리한다.
   const finishArc=new THREE.Mesh(new THREE.TorusGeometry(1.02,.038,7,56,Math.PI*1.18),mat(white,.82));
   finishArc.position.set(.04,.02,-1.62);finishArc.rotation.set(.08,-.18,-.62);finishArc.scale.set(1.35,.92,1);camera.add(finishArc);
