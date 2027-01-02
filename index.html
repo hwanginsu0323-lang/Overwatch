@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-25</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-26</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1801,10 +1801,12 @@ function updateViewModel(dt){
    const sourceBlade=ensureGenjiSourceDragonblade();
    if(sourceBlade){
     const base=sourceBlade.userData.base,active=ultTime>0,sheathing=genjiSheatheT>0;
-    const swordGuard=active&&shieldTime>0;
-    sourceBlade.visible=active||sheathing;
+    const swordGuard=shieldTime>0&&chosen==='genji'&&ultTime<=0;
+    sourceBlade.visible=active||sheathing||swordGuard;
+    const deflectSword=ensureGenjiDeflectDagger();if(deflectSword)deflectSword.visible=false;
     if(sourceBlade.visible){
      let x=base.x,y=base.y,z=base.z,rx=base.rx,ry=base.ry,rz=base.rz;
+     if(swordGuard){const pulse=THREE.MathUtils.clamp(genjiDeflectPulse/.45,0,1),w=Math.sin(t*7)*.012;x=.62;y=.02;z=-.68;rx=-.18;ry=-.42;rz=-.78+w-pulse*.06;}
      if(sheathing){
       const p=THREE.MathUtils.clamp(1-genjiSheatheT/.58,0,1),e=p*p*(3-2*p);
       x=THREE.MathUtils.lerp(base.x,.88,e);y=THREE.MathUtils.lerp(base.y,-.58,e);z=THREE.MathUtils.lerp(base.z,-.24,e);
