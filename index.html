@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-09</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-10</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1479,8 +1479,8 @@ function swingFx(){
    const geo=new THREE.BufferGeometry().setFromPoints(pts),indices=[];for(let n=0;n<32;n++){const k=n*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}geo.setIndex(indices);geo.computeVertexNormals();
    const mat=new THREE.MeshBasicMaterial({color:layer.c,transparent:true,opacity:layer.o,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});trail.add(new THREE.Mesh(geo,mat));mats.push({mat,opacity:layer.o});
   }
-  camera.add(trail);const targetPos=new THREE.Vector3(),targetQuat=new THREE.Quaternion(),camQuat=new THREE.Quaternion(),localQuat=new THREE.Quaternion();let initialized=false;
-  fx.push({mesh:trail,life:.34,max:.34,update(f){blade.getWorldPosition(targetPos);camera.worldToLocal(targetPos);blade.getWorldQuaternion(targetQuat);camera.getWorldQuaternion(camQuat);localQuat.copy(camQuat).invert().multiply(targetQuat);if(!initialized){trail.position.copy(targetPos);trail.quaternion.copy(localQuat);initialized=true;}else{trail.position.lerp(targetPos,.72);trail.quaternion.slerp(localQuat,.72);}const k=Math.max(0,f.life/f.max);for(const item of mats)item.mat.opacity=item.opacity*k;}});
+  trail.renderOrder=999;trail.traverse(o=>{if(o.material){o.material.depthTest=false;o.material.depthWrite=false;o.renderOrder=999;}});camera.add(trail);const targetPos=new THREE.Vector3(),targetQuat=new THREE.Quaternion(),camQuat=new THREE.Quaternion(),localQuat=new THREE.Quaternion();let initialized=false;
+  fx.push({mesh:trail,life:.42,max:.42,update(f){blade.getWorldPosition(targetPos);camera.worldToLocal(targetPos);blade.getWorldQuaternion(targetQuat);camera.getWorldQuaternion(camQuat);localQuat.copy(camQuat).invert().multiply(targetQuat);if(!initialized){trail.position.copy(targetPos);trail.quaternion.copy(localQuat);initialized=true;}else{trail.position.lerp(targetPos,.82);trail.quaternion.slerp(localQuat,.82);}const k=Math.max(0,f.life/f.max);for(const item of mats)item.mat.opacity=item.opacity*k;}});
   return
  }
  if(chosen!=='frost')return;const fin=combo===3;
@@ -1841,7 +1841,7 @@ function updateViewModel(dt){
        const strike=smooth01(.24,.56,p);
        const follow=smooth01(.52,.70,p)*(1-smooth01(.76,.94,p));
        const recover=smooth01(.80,1,p);
-       const startX=side*1.72,endX=-side*2.02,startY=1.30,endY=-1.42;
+       const startX=side*1.72,endX=-side*2.02,startY=phase===2?1.62:1.30,endY=phase===2?-1.62:-1.42;
        const cutX=THREE.MathUtils.lerp(startX,endX,strike);
        const cutY=THREE.MathUtils.lerp(startY,endY,strike);
        const shoulder=Math.sin(strike*Math.PI);
