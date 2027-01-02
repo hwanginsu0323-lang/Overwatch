@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-30</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-31</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1521,18 +1521,16 @@ function genjiDeflectFx(impact=false){
 
 function ensureGenjiDeflectDagger(){
  if(genjiDeflectDagger||!viewModel)return genjiDeflectDagger;
- // Reuse the same curved, forged Genji Dragonblade blade and hilt for Deflect.
- // Copy only sword parts; do not duplicate the forearm/hand from the source assembly.
- const source=ensureGenjiSourceDragonblade();
- if(!source)return null;
- const g=new THREE.Group();g.name='GENJI_DEFLECT_REPLACEMENT_DRAGONBLADE';
- const swordParts=source.children.slice(19);
- for(const part of swordParts){
+ // Deflect uses Genji's regular short katana from the normal first-person weapon,
+ // not the oversized Dragonblade. Clone only the sword mesh group, never the arm.
+ if(!bladeG)return null;
+ const g=new THREE.Group();g.name='GENJI_DEFLECT_KATANA';
+ for(const part of bladeG.children){
   const clone=part.clone(true);
   clone.frustumCulled=false;
   g.add(clone);
  }
- g.scale.setScalar(.68);
+ g.scale.setScalar(.82);
  g.position.set(.035,-.18,-.48);
  g.rotation.set(.02,.02,-.06);
  g.visible=false;
