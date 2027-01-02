@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-27</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-28</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1709,20 +1709,21 @@ function updateViewModel(dt){
    const guarding=shieldTime>0&&ultTime<=0;dagger.visible=guarding;
    if(guarding){
     const now=performance.now(),poseSet=[
-     {x:.18,y:-.12,rz:-.82,ry:-.28,bx:.22,by:-.16,br:-.92},
-     {x:.22,y:-.10,rz:-.76,ry:-.22,bx:.25,by:-.14,br:-.86},
-     {x:.16,y:-.14,rz:-.90,ry:-.32,bx:.20,by:-.18,br:-.98},
-     {x:.24,y:-.12,rz:-.72,ry:-.18,bx:.27,by:-.16,br:-.82}
+     // 원본 "용검 납도 모션 추가.html"의 deflectGuardAngles
+     {x:-.24,y:.06,rotZ:.56,rotY:.34,bladeX:.06,bladeY:-.14,bladeRotZ:-.28},
+     {x:.19,y:.08,rotZ:-.46,rotY:-.28,bladeX:-.04,bladeY:-.12,bladeRotZ:.24},
+     {x:-.28,y:-.05,rotZ:.72,rotY:.42,bladeX:.08,bladeY:-.18,bladeRotZ:-.36},
+     {x:.22,y:-.04,rotZ:-.62,rotY:-.36,bladeX:-.02,bladeY:-.17,bladeRotZ:.32}
     ];
     const p=poseSet[genjiDeflectStep%poseSet.length],impact=genjiDeflectHitAt>now;
     const impactQ=impact?THREE.MathUtils.clamp((genjiDeflectHitAt-now)/.15,0,1):0;
     const snap=impact?Math.sin((1-impactQ)*Math.PI):0;
     const patrolX=Math.sin(t*8)*.009,patrolY=Math.cos(t*11)*.008;
     // 실제 방어 검을 화면 오른쪽 아래 손잡이-왼쪽 위 칼끝의 넓은 대각선으로 고정한다.
-    dagger.position.set((impact?p.bx:.20+patrolX)-snap*.035,(impact?p.by:-.13+patrolY)+snap*.045,impact?-.58-snap*.045:-.54);
-    dagger.rotation.set(impact?.10+snap*.08:.04+patrolY*.5,impact?p.ry:.02+patrolX,impact?p.br-snap*.08:-.84+patrolX*.45);
+    dagger.position.set((impact?p.bladeX:.02+patrolX*.6)-snap*.035,(impact?p.bladeY:-.17+patrolY*.5)+snap*.045,impact?-.52-snap*.08:-.46);
+    dagger.rotation.set(impact?.14+snap*.08:.06+patrolY*.8,impact?p.rotY*.65:.08+patrolX*1.4,impact?p.bladeRotZ-snap*.1:-.12+patrolX*1.2);
     const support=dagger.userData.support;
-    if(support){support.position.set(p.x*.35+snap*.035,p.y*.35+snap*.045,-.02-snap*.035);support.rotation.set(.18+snap*.12,p.ry*.5,p.rz*.72-snap*.12);}
+    if(support){support.position.set(p.x*.35+snap*.04,.21+p.y*.35+snap*.02,-.46-snap*.06);support.rotation.set(.14,.18+p.rotY*.5+snap*.1,.16+p.bladeRotZ*.5);}
    }
   }
   const swiftSlash=ensureGenjiSwiftSlash();if(swiftSlash){genjiSwiftSlashT=Math.max(0,genjiSwiftSlashT-dt);if(genjiSwiftSlashT>0){const q=1-genjiSwiftSlashT/.28,e=q*q*(3-2*q);swiftSlash.visible=true;swiftSlash.scale.set(.72+e*.52,.72+e*.42,1);swiftSlash.rotation.z=-.24+e*.48;swiftSlash.position.set(0,Math.sin(q*Math.PI)*.025,-1.08);swiftSlash.userData.mats.forEach((m,i)=>m.opacity=(i===2?1:.92)*(1-q));}else swiftSlash.visible=false;}
@@ -1802,8 +1803,8 @@ function updateViewModel(dt){
    if(sourceBlade){
     const base=sourceBlade.userData.base,active=ultTime>0,sheathing=genjiSheatheT>0;
     const swordGuard=shieldTime>0&&chosen==='genji'&&ultTime<=0;
-    sourceBlade.visible=active||sheathing||swordGuard;
-    const deflectSword=ensureGenjiDeflectDagger();if(deflectSword)deflectSword.visible=false;
+    sourceBlade.visible=active||sheathing;
+    const deflectSword=ensureGenjiDeflectDagger();if(deflectSword)deflectSword.visible=swordGuard;
     if(sourceBlade.visible){
      let x=base.x,y=base.y,z=base.z,rx=base.rx,ry=base.ry,rz=base.rz;
      if(swordGuard){const pulse=THREE.MathUtils.clamp(genjiDeflectPulse/.45,0,1),w=Math.sin(t*7)*.012;x=.62;y=.02;z=-.68;rx=-.18;ry=-.42;rz=-.78+w-pulse*.06;}
@@ -2287,7 +2288,7 @@ B.rx-=.16*airBob;Dg.rx-=.12*airBob;B.py+=.055*airBob;Dg.py+=.04*airBob;
  Dg.ry+=sign*.34*cut-sign*.1*follow;Dg.rx+=.18*cut-.07*follow;Dg.px-=sign*.1*cut;
  ry+=sign*.16*cut;
 }else if(p<1&&!ultTime){const wind=1-smooth01(0,.24,p),release=smooth01(.1,.4,p)*(1-smooth01(.55,.9,p));G.rz+=.16*wind-.22*release;G.rx+=.08*wind-.18*release;G.pz-=.05*release}
-const guardBlend=sm('genjiGuardBlend',gj&&shieldTime>0?1:0,17,dt);if(gj&&guardBlend>.001){const pulse=THREE.MathUtils.clamp(genjiDeflectPulse/.45,0,1);/* 검을 몸 앞 대각선으로 비스듬히 세우고 손잡이는 오른쪽 아래에 둔다. */G.rx+=guardBlend*(-.18-pulse*.08);G.ry+=guardBlend*(-.48+pulse*.08);G.rz+=guardBlend*(-.72-pulse*.12);G.px+=guardBlend*(-.025+pulse*.035);G.py+=guardBlend*(-.055);G.pz+=guardBlend*(-.16);/* 반대 팔은 몸 쪽으로 당겨 양팔이 겹치지 않게 한다. */Dg.rx+=guardBlend*(-.16-pulse*.05);Dg.ry-=guardBlend*.16;Dg.rz+=guardBlend*.28;Dg.px+=guardBlend*.1;Dg.py-=guardBlend*.025;rx+=guardBlend*(-.045+pulse*.08);ry+=guardBlend*pulse*.045}
+const guardBlend=sm('genjiGuardBlend',gj&&shieldTime>0?1:0,17,dt);if(gj&&guardBlend>.001){const pulse=THREE.MathUtils.clamp(genjiDeflectPulse/.45,0,1),poseSet=[{x:-.24,y:.06,rotZ:.56,rotY:.34},{x:.19,y:.08,rotZ:-.46,rotY:-.28},{x:-.28,y:-.05,rotZ:.72,rotY:.42},{x:.22,y:-.04,rotZ:-.62,rotY:-.36}],pose=poseSet[genjiDeflectStep%poseSet.length];/* 원본 프롬프트의 양팔 가드 각도 반영 */G.rx+=guardBlend*(.24+pulse*.1);G.ry+=guardBlend*pose.rotY;G.rz+=guardBlend*(pose.rotZ+pulse*.12);G.px+=guardBlend*(-.22+pose.x*.18);G.py+=guardBlend*(.04+pose.y*.25);G.pz-=guardBlend*.12;Dg.rx+=guardBlend*(.24+pulse*.1);Dg.ry-=guardBlend*pose.rotY;Dg.rz-=guardBlend*(pose.rotZ-pulse*.12);Dg.px+=guardBlend*(.24-pose.x*.18);Dg.py+=guardBlend*(.04+pose.y*.25);Dg.pz-=guardBlend*.12;rx+=guardBlend*(-.045+pulse*.08);ry+=guardBlend*pulse*.045}
 if(castT>0&&castK==='u'&&genjiDrawT<=0)G.rz-=.12;
 // 모든 영웅 공통 스킬 시전 모션: 준비-발동-회수 구간을 1인칭 팔/손에 직접 반영
 const skillPoseAge=(performance.now()-(window.__heroSkillPoseStarted||0))*.001;
