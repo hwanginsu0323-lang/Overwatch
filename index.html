@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-11</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-12</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1480,7 +1480,7 @@ function swingFx(){
   const end=phase===2?new THREE.Vector2(1.92,-1.62):new THREE.Vector2(1.92,1.48);
   const layers=[{w:.31,c:0x063f2b,o:.28},{w:.255,c:0x008b50,o:.38},{w:.205,c:0x00dc69,o:.48},{w:.155,c:0x83f52b,o:.56},{w:.112,c:0xe2ff35,o:.50},{w:.074,c:0x43f5d0,o:.42},{w:.042,c:0xf1fff0,o:.72},{w:.020,c:0xffffff,o:.86}];
   for(const layer of layers){
-   const positions=[],indices=[],steps=48;
+   const positions=[],indices=[],steps=64;
    for(let n=0;n<=steps;n++){
     const t=n/steps, x=THREE.MathUtils.lerp(start.x,end.x,t);
     const y=THREE.MathUtils.lerp(start.y,end.y,t)+Math.sin(t*Math.PI)*.12;
@@ -1489,12 +1489,19 @@ function swingFx(){
     positions.push(x,y-w*.5,-1.22,x,y+w*.5,-1.22);
     if(n<steps){const k=n*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}
    }
-   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.setDrawRange(0,0);geo.computeVertexNormals();
    const mat=new THREE.MeshBasicMaterial({color:layer.c,transparent:true,opacity:layer.o,side:THREE.DoubleSide,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending});
-   const mesh=new THREE.Mesh(geo,mat);mesh.renderOrder=999;trail.add(mesh);mats.push({mat,opacity:layer.o});
+   const mesh=new THREE.Mesh(geo,mat);mesh.renderOrder=999;trail.add(mesh);mats.push({mat,geo,opacity:layer.o});
   }
   trail.renderOrder=999;camera.add(trail);
-  fx.push({mesh:trail,life:.38,max:.38,update(f){const k=Math.max(0,f.life/f.max);for(const item of mats)item.mat.opacity=item.opacity*k;}});
+  // Grow the energy ribbon across the screen along the cut path, then let it linger and fade.
+  // It is a camera-space afterimage, not a child of the sword model.
+  fx.push({mesh:trail,life:.52,max:.52,update(f){
+   const elapsed=f.max-f.life,progress=THREE.MathUtils.clamp(elapsed/.18,0,1);
+   const visible=Math.floor(64*progress)*6;
+   const fade=elapsed<.18?1:THREE.MathUtils.clamp((.52-elapsed)/.34,0,1);
+   for(const item of mats){item.geo.setDrawRange(0,visible);item.mat.opacity=item.opacity*fade;}
+  }});
   return
  }
  if(chosen!=='frost')return;const fin=combo===3;
