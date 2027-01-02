@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-12</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-13</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1476,17 +1476,17 @@ function swingFx(){
   // The trail is independent of the GLB blade axis so it remains visible even
   // when an imported animation clip changes the sword's local orientation.
   const phase=genjiComboPhase||combo,trail=new THREE.Group(),mats=[];
-  const start=phase===2?new THREE.Vector2(-1.72,1.62):new THREE.Vector2(-1.72,-1.48);
-  const end=phase===2?new THREE.Vector2(1.92,-1.62):new THREE.Vector2(1.92,1.48);
-  const layers=[{w:.31,c:0x063f2b,o:.28},{w:.255,c:0x008b50,o:.38},{w:.205,c:0x00dc69,o:.48},{w:.155,c:0x83f52b,o:.56},{w:.112,c:0xe2ff35,o:.50},{w:.074,c:0x43f5d0,o:.42},{w:.042,c:0xf1fff0,o:.72},{w:.020,c:0xffffff,o:.86}];
+  const start=phase===2?new THREE.Vector2(-2.05,1.92):new THREE.Vector2(-2.05,-1.82);
+  const end=phase===2?new THREE.Vector2(2.18,-1.92):new THREE.Vector2(2.18,1.82);
+  const layers=[{w:.58,c:0x063f2b,o:.32},{w:.48,c:0x008b50,o:.42},{w:.39,c:0x00dc69,o:.54},{w:.30,c:0x83f52b,o:.62},{w:.22,c:0xe2ff35,o:.58},{w:.145,c:0x43f5d0,o:.50},{w:.085,c:0xf1fff0,o:.78},{w:.038,c:0xffffff,o:.92}];
   for(const layer of layers){
    const positions=[],indices=[],steps=64;
    for(let n=0;n<=steps;n++){
     const t=n/steps, x=THREE.MathUtils.lerp(start.x,end.x,t);
-    const y=THREE.MathUtils.lerp(start.y,end.y,t)+Math.sin(t*Math.PI)*.12;
+    const y=THREE.MathUtils.lerp(start.y,end.y,t)+Math.sin(t*Math.PI)*.24;
     const taper=.18+.82*Math.sin(Math.PI*t);
     const w=layer.w*taper;
-    positions.push(x,y-w*.5,-1.22,x,y+w*.5,-1.22);
+    positions.push(x,y-w*.5,-1.05,x,y+w*.5,-1.05);
     if(n<steps){const k=n*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}
    }
    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.setDrawRange(0,0);geo.computeVertexNormals();
@@ -1496,10 +1496,10 @@ function swingFx(){
   trail.renderOrder=999;camera.add(trail);
   // Grow the energy ribbon across the screen along the cut path, then let it linger and fade.
   // It is a camera-space afterimage, not a child of the sword model.
-  fx.push({mesh:trail,life:.52,max:.52,update(f){
-   const elapsed=f.max-f.life,progress=THREE.MathUtils.clamp(elapsed/.18,0,1);
+  fx.push({mesh:trail,life:.68,max:.68,update(f){
+   const elapsed=f.max-f.life,progress=THREE.MathUtils.clamp(elapsed/.22,0,1);
    const visible=Math.floor(64*progress)*6;
-   const fade=elapsed<.18?1:THREE.MathUtils.clamp((.52-elapsed)/.34,0,1);
+   const fade=elapsed<.22?1:THREE.MathUtils.clamp((.68-elapsed)/.46,0,1);
    for(const item of mats){item.geo.setDrawRange(0,visible);item.mat.opacity=item.opacity*fade;}
   }});
   return
@@ -1862,18 +1862,18 @@ function updateViewModel(dt){
        const strike=smooth01(.24,.56,p);
        const follow=smooth01(.52,.70,p)*(1-smooth01(.76,.94,p));
        const recover=smooth01(.80,1,p);
-       const startX=side*1.72,endX=-side*2.02,startY=phase===2?1.62:1.30,endY=phase===2?-1.62:-1.42;
+       const startX=side*2.02,endX=-side*2.28,startY=phase===2?1.88:1.58,endY=phase===2?-1.88:-1.72;
        const cutX=THREE.MathUtils.lerp(startX,endX,strike);
        const cutY=THREE.MathUtils.lerp(startY,endY,strike);
        const shoulder=Math.sin(strike*Math.PI);
        // 가로 화면 양끝을 가로지르도록 손과 검을 크게 이동시키고 어깨 회전을 동반한다.
        x=base.x+THREE.MathUtils.lerp(startX*prep,cutX,prep)-side*.34*follow;
        y=base.y+THREE.MathUtils.lerp(startY*prep,cutY,prep)-.26*follow;
-       z=base.z-.38*strike-.16*follow;
+       z=base.z-.62*strike-.22*follow;
        // 손목만 까딱이지 않도록 큰 회전과 후속 동작을 더한다.
-       rx=base.rx-.52*prep+1.42*strike+.30*follow;
+       rx=base.rx-.68*prep+1.72*strike+.38*follow;
        ry=base.ry+THREE.MathUtils.lerp(side*.32,-side*.72,strike)-side*.14*follow;
-       rz=base.rz+side*.72*prep+side*2.72*strike-side*.62*follow;
+       rz=base.rz+side*.92*prep+side*3.18*strike-side*.78*follow;
        x=THREE.MathUtils.lerp(x,base.x,recover);
        y=THREE.MathUtils.lerp(y,base.y,recover);
        z=THREE.MathUtils.lerp(z,base.z,recover);
