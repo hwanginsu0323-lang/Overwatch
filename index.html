@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-26</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-27</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1780,7 +1780,7 @@ function updateViewModel(dt){
    // 궁극기 종료 시 GLB 용검을 허리 쪽 칼집 방향으로 부드럽게 회수한다.
    if(genjiSheatheT>0){
     genjiSheatheT=Math.max(0,genjiSheatheT-dt);
-    const p=1-genjiSheatheT/.58,e=p*p*(3-2*p);
+    const p=1-genjiSheatheT/.42,e=p*p*(3-2*p);
     dragonFP.position.set(THREE.MathUtils.lerp(0,-.19,e),THREE.MathUtils.lerp(-.32,-.58,e),THREE.MathUtils.lerp(-.82,-.48,e));
     dragonFP.rotation.set(THREE.MathUtils.lerp(0,.62,e),THREE.MathUtils.lerp(0,.22,e),THREE.MathUtils.lerp(0,-.48,e));
     if(genjiSheatheT<=0){dragonFP.visible=false;dragonFP.position.set(0,-.32,-.82);dragonFP.rotation.set(0,0,0);}
@@ -1808,7 +1808,7 @@ function updateViewModel(dt){
      let x=base.x,y=base.y,z=base.z,rx=base.rx,ry=base.ry,rz=base.rz;
      if(swordGuard){const pulse=THREE.MathUtils.clamp(genjiDeflectPulse/.45,0,1),w=Math.sin(t*7)*.012;x=.62;y=.02;z=-.68;rx=-.18;ry=-.42;rz=-.78+w-pulse*.06;}
      if(sheathing){
-      const p=THREE.MathUtils.clamp(1-genjiSheatheT/.58,0,1),e=p*p*(3-2*p);
+      const p=THREE.MathUtils.clamp(1-genjiSheatheT/.42,0,1),e=p*p*(3-2*p);
       x=THREE.MathUtils.lerp(base.x,.88,e);y=THREE.MathUtils.lerp(base.y,-.58,e);z=THREE.MathUtils.lerp(base.z,-.24,e);
       rx=THREE.MathUtils.lerp(base.rx,.42,e);ry=THREE.MathUtils.lerp(base.ry,-.52,e);rz=THREE.MathUtils.lerp(base.rz,-.68,e);
      }else if(genjiUltDrawT>0){
@@ -1951,7 +1951,7 @@ function updateViewModel(dt){
   if(dragonBody){
    const bladeActive=ultTime>0||genjiSheatheT>0;
    dragonBody.visible=bladeActive;
-   if(genjiSheatheT>0){const p=1-genjiSheatheT/.58,e=p*p*(3-2*p);dragonBody.rotation.set(-.08+e*.38,Math.PI,-.58-e*.48);}
+   if(genjiSheatheT>0){const p=1-genjiSheatheT/.42,e=p*p*(3-2*p);dragonBody.rotation.set(-.08+e*.38,Math.PI,-.58-e*.48);}
    if(bladeActive){
     if(attackAnim>0){
      const p=THREE.MathUtils.clamp(1-attackAnim,0,1),phase=genjiComboPhase||combo,side=phase===2?-1:1;
@@ -5406,7 +5406,7 @@ function animateOriginal(){
   for(const r of remotePlayers.values()){if(r.group.parent!==scene)scene.add(r.group);r.group.visible=true;const target=r.targetPosition||r.group.position,priorX=r.group.position.x,priorZ=r.group.position.z,alpha=1-Math.exp(-dt*22);r.group.position.lerp(target,alpha);let turn=((((r.targetYaw??r.data.yaw??0)-r.group.rotation.y)+Math.PI*3)%(Math.PI*2))-Math.PI;r.group.rotation.y+=turn*(1-Math.exp(-dt*12));if(r.liftStartedAt){const lt=(performance.now()-r.liftStartedAt)/(r.liftDuration||1500);if(lt>=1){r.liftStartedAt=0;r.targetLiftY=0;}else r.targetLiftY=lt<.28?4.2*lt/.28:lt<.58?4.2:4.2*(1-(lt-.58)/.42);}r.group.position.y+=( (r.targetLiftY||0)-r.group.position.y)*(1-Math.exp(-dt*14));const visualSpeed=dt>0?Math.hypot(r.group.position.x-priorX,r.group.position.z-priorZ)/dt:0;r.gaitWeight=THREE.MathUtils.lerp(r.gaitWeight||0,visualSpeed>.16?THREE.MathUtils.clamp((r.motionSpeed||visualSpeed)/2.6,0,1):0,1-Math.exp(-dt*8));animateHeroMotion(r.avatar,Math.max(visualSpeed,(r.motionSpeed||0)*.72),dt,r.gaitWeight);}
   for(const t of targets){if(!t.userData.alive&&t.userData.respawnAt&&performance.now()>=t.userData.respawnAt){t.position.copy(t.userData.home);t.userData.hp=100;t.userData.bar.scale.x=1;t.userData.alive=true;t.userData.respawnAt=0;t.visible=true;t.scale.set(1,1,1);}}
    if(netDeadUntil>0){const left=Math.max(0,(netDeadUntil-performance.now())/1000);$('respawnTimer').textContent='부활 중... '+left.toFixed(1);}
-  attackCd=Math.max(0,attackCd-dt);skillCd=skillCd.map(x=>Math.max(0,x-dt));const prevUltTime=ultTime;ultTime=Math.max(0,ultTime-dt);if(chosen==='genji'&&prevUltTime>0&&ultTime===0)genjiSheatheT=.58;shieldTime=Math.max(0,shieldTime-dt);
+  attackCd=Math.max(0,attackCd-dt);skillCd=skillCd.map(x=>Math.max(0,x-dt));const prevUltTime=ultTime;ultTime=Math.max(0,ultTime-dt);if(chosen==='genji'&&prevUltTime>0&&ultTime===0)genjiSheatheT=.42;shieldTime=Math.max(0,shieldTime-dt);
   // 전투 중 시간 경과에 따른 기본 궁극기 충전: 약 143초에 100% (공격 충전과 중첩)
   if(performance.now()>=netDeadUntil)ult=Math.min(100,ult+0.7*dt);
   if(chosen==='frog'&&frogRegenT>0){
