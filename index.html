@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-28</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-29</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1777,7 +1777,7 @@ function updateViewModel(dt){
   if(dragonFP){
    // Show the drawn sword during Dragonblade, Deflect, and Swift Strike.
    const genjiSwordPose=shieldTime>0||genjiDashRoll>0||(castK==='genjiFlurry'&&castT>0);
-   dragonFP.visible=ultTime>0||genjiSheatheT>0||(genjiSwordPose&&shieldTime<=0);
+   dragonFP.visible=ultTime>0||genjiSheatheT>0||genjiSwordPose;
    // 궁극기 종료 시 GLB 용검을 허리 쪽 칼집 방향으로 부드럽게 회수한다.
    if(genjiSheatheT>0){
     genjiSheatheT=Math.max(0,genjiSheatheT-dt);
@@ -1804,7 +1804,7 @@ function updateViewModel(dt){
     const base=sourceBlade.userData.base,active=ultTime>0,sheathing=genjiSheatheT>0;
     const swordGuard=shieldTime>0&&chosen==='genji'&&ultTime<=0;
     sourceBlade.visible=active||sheathing;
-    const deflectSword=ensureGenjiDeflectDagger();if(deflectSword)deflectSword.visible=swordGuard;
+    const deflectSword=ensureGenjiDeflectDagger();if(deflectSword)deflectSword.visible=swordGuard&&!window.__genjiDragonbladeFP;
     if(sourceBlade.visible){
      let x=base.x,y=base.y,z=base.z,rx=base.rx,ry=base.ry,rz=base.rz;
      if(swordGuard){const pulse=THREE.MathUtils.clamp(genjiDeflectPulse/.45,0,1),w=Math.sin(t*7)*.012;x=.62;y=.02;z=-.68;rx=-.18;ry=-.42;rz=-.78+w-pulse*.06;}
