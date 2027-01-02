@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-19</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-20</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -2268,7 +2268,7 @@ B.rx-=.16*airBob;Dg.rx-=.12*airBob;B.py+=.055*airBob;Dg.py+=.04*airBob;
  Dg.ry+=sign*.34*cut-sign*.1*follow;Dg.rx+=.18*cut-.07*follow;Dg.px-=sign*.1*cut;
  ry+=sign*.16*cut;
 }else if(p<1&&!ultTime){const wind=1-smooth01(0,.24,p),release=smooth01(.1,.4,p)*(1-smooth01(.55,.9,p));G.rz+=.16*wind-.22*release;G.rx+=.08*wind-.18*release;G.pz-=.05*release}
-const guardBlend=sm('genjiGuardBlend',gj&&shieldTime>0?1:0,17,dt);if(gj&&guardBlend>.001){const pulse=THREE.MathUtils.clamp(genjiDeflectPulse/.45,0,1);G.rx+=guardBlend*(-.28-pulse*.22);G.ry+=guardBlend*(-.22+pulse*.13);G.rz+=guardBlend*(-1.18-pulse*.38);G.px+=guardBlend*(-.17+pulse*.08);G.py+=guardBlend*(-.1);G.pz+=guardBlend*(-.24);Dg.rx+=guardBlend*(-.27-pulse*.1);Dg.ry-=guardBlend*.08;Dg.rz+=guardBlend*.52;Dg.px+=guardBlend*.18;Dg.py-=guardBlend*.04;rx+=guardBlend*(-.1+pulse*.2);ry+=guardBlend*pulse*.1}
+const guardBlend=sm('genjiGuardBlend',gj&&shieldTime>0?1:0,17,dt);if(gj&&guardBlend>.001){const pulse=THREE.MathUtils.clamp(genjiDeflectPulse/.45,0,1);/* 검을 몸 앞 대각선으로 비스듬히 세우고 손잡이는 오른쪽 아래에 둔다. */G.rx+=guardBlend*(-.18-pulse*.08);G.ry+=guardBlend*(-.48+pulse*.08);G.rz+=guardBlend*(-.72-pulse*.12);G.px+=guardBlend*(-.025+pulse*.035);G.py+=guardBlend*(-.055);G.pz+=guardBlend*(-.16);/* 반대 팔은 몸 쪽으로 당겨 양팔이 겹치지 않게 한다. */Dg.rx+=guardBlend*(-.16-pulse*.05);Dg.ry-=guardBlend*.16;Dg.rz+=guardBlend*.28;Dg.px+=guardBlend*.1;Dg.py-=guardBlend*.025;rx+=guardBlend*(-.045+pulse*.08);ry+=guardBlend*pulse*.045}
 if(castT>0&&castK==='u'&&genjiDrawT<=0)G.rz-=.12;
 // 모든 영웅 공통 스킬 시전 모션: 준비-발동-회수 구간을 1인칭 팔/손에 직접 반영
 const skillPoseAge=(performance.now()-(window.__heroSkillPoseStarted||0))*.001;
