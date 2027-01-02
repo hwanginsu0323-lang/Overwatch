@@ -1795,8 +1795,8 @@ function updateViewModel(dt){
    }
    // When the replacement FP4 rig is ready, never reveal the legacy procedural arms.
    const hasReplacementFP=!!(window.__genjiFP4&&window.__genjiFP4.ready);
-   if(bladeArmG)bladeArmG.visible=(!hasReplacementFP||swordGuard)&&ultTime<=0;
-   if(dagArmG)dagArmG.visible=(!hasReplacementFP||swordGuard)&&ultTime<=0;
+   if(bladeArmG)bladeArmG.visible=(!hasReplacementFP||shieldTime>0)&&ultTime<=0;
+   if(dagArmG)dagArmG.visible=(!hasReplacementFP||shieldTime>0)&&ultTime<=0;
    if(hasReplacementFP&&genjiVM.heldShuriken)genjiVM.heldShuriken.forEach(o=>o.visible=false);
    // Prompt-authored curved Genji Dragonblade replaces the older generic GLB silhouette in first person.
    const sourceBlade=ensureGenjiSourceDragonblade();
