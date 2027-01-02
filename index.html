@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-07</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-08</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1471,38 +1471,20 @@ function genjiDragonbladeAfterimage(){
 }
 function swingFx(){
  if(chosen==='genji'&&ultTime>0){
-  // 용검 한 번의 공격에는 대각선 검기 한 줄만 생성한다. 두 번의 공격이 번갈아 X 궤적을 만든다.
-  const trail=new THREE.Group(),trailMats=[];
-  const dir=genjiComboPhase===2?-1:1;
-  // 화면 모서리에서 반대 모서리까지 뻗는 굵은 단일 궤적. 고정 X가 아니라 한 번에 한 방향만 표시.
-  const a=new THREE.Vector2(-1.78,1.02*dir),b=new THREE.Vector2(1.78,-1.02*dir);
-  const mid=new THREE.Vector2(0,0),dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
-  const layers=[
-   {w:.52,c:0x087b35,o:.28},{w:.36,c:0x12d94b,o:.42},
-   {w:.24,c:0x68f044,o:.52},{w:.13,c:0xc0ff72,o:.62},
-   {w:.055,c:0xf0ffd0,o:.76}
-  ];
+  const blade=ensureGenjiSourceDragonblade();if(!blade)return;
+  const trail=new THREE.Group(),mats=[];
+  const layers=[{w:.22,c:0x087b35,o:.24,offset:.12},{w:.15,c:0x12d94b,o:.34,offset:.085},{w:.09,c:0x68f044,o:.44,offset:.055},{w:.045,c:0xc0ff72,o:.56,offset:.03},{w:.018,c:0xf0ffd0,o:.68,offset:.012}];
   for(const layer of layers){
-   const w=layer.w,sh=new THREE.Shape();
-   sh.moveTo(a.x+nx*w*.5,a.y+ny*w*.5);
-   sh.quadraticCurveTo(mid.x+nx*w*.5,mid.y+ny*w*.5,b.x+nx*w*.5,b.y+ny*w*.5);
-   sh.lineTo(b.x-nx*w*.5,b.y-ny*w*.5);
-   sh.quadraticCurveTo(mid.x-nx*w*.5,mid.y-ny*w*.5,a.x-nx*w*.5,a.y-ny*w*.5);
-   sh.closePath();
-   const mat=new THREE.MeshBasicMaterial({color:layer.c,transparent:true,opacity:layer.o,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
-   trailMats.push({mat,opacity:layer.o});
-   const mesh=new THREE.Mesh(new THREE.ShapeGeometry(sh,48),mat);mesh.position.z=trail.children.length*.001;trail.add(mesh);
+   const pts=[];for(let n=0;n<=32;n++){const t=n/32,z=-.155-t*1.88,cx=-.075*Math.pow(t,1.35),cy=.105*Math.sin(t*Math.PI*.62)-.025*Math.pow(t,1.9),w=layer.w*(1-.78*t);pts.push(new THREE.Vector3(cx-w*.5+layer.offset,cy,z),new THREE.Vector3(cx+w*.5+layer.offset,cy,z));}
+   const geo=new THREE.BufferGeometry().setFromPoints(pts),indices=[];for(let n=0;n<32;n++){const k=n*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}geo.setIndex(indices);geo.computeVertexNormals();
+   const mat=new THREE.MeshBasicMaterial({color:layer.c,transparent:true,opacity:layer.o,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});trail.add(new THREE.Mesh(geo,mat));mats.push({mat,opacity:layer.o});
   }
-  const lineMat=new THREE.LineBasicMaterial({color:0xe1ffd0,transparent:true,opacity:.7,blending:THREE.AdditiveBlending});
-  const geo=new THREE.BufferGeometry().setFromPoints([a,mid,b]);
-  trail.add(new THREE.Line(geo,lineMat));trailMats.push({mat:lineMat,opacity:.7});
-  trail.position.set(dir*.72,-dir*.42,-1.08);trail.scale.set(.12,.82,1);camera.add(trail);
-  fx.push({mesh:trail,vel:new THREE.Vector3(),life:.30,max:.30,expand:false,update(f){const p=1-Math.max(0,f.life/f.max);trail.scale.x=.12+p*1.18;trail.position.x=dir*(.72-p*1.44);trail.position.y=-dir*(.42-p*.84);const k=Math.max(0,f.life/f.max);for(const item of trailMats)item.mat.opacity=item.opacity*k;}});
+  camera.add(trail);const targetPos=new THREE.Vector3(),targetQuat=new THREE.Quaternion(),camQuat=new THREE.Quaternion(),localQuat=new THREE.Quaternion();let initialized=false;
+  fx.push({mesh:trail,life:.34,max:.34,update(f){blade.getWorldPosition(targetPos);camera.worldToLocal(targetPos);blade.getWorldQuaternion(targetQuat);camera.getWorldQuaternion(camQuat);localQuat.copy(camQuat).invert().multiply(targetQuat);if(!initialized){trail.position.copy(targetPos);trail.quaternion.copy(localQuat);initialized=true;}else{trail.position.lerp(targetPos,.72);trail.quaternion.slerp(localQuat,.72);}const k=Math.max(0,f.life/f.max);for(const item of mats)item.mat.opacity=item.opacity*k;}});
   return
  }
  if(chosen!=='frost')return;const fin=combo===3;
- for(let i=0;i<(fin?2:1);i++){const m=new THREE.Mesh(new THREE.RingGeometry(.55,.68,28,1,0,Math.PI*.75),new THREE.MeshBasicMaterial({color:0x9fefff,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));
-  const side=fin?(i?-1:1):(combo===1?1:-1);m.position.set(side*.1,0,-1.1);m.rotation.z=side>0?.5:2.4;if(fin)m.scale.setScalar(1.35);camera.add(m);fx.push({mesh:m,vel:new THREE.Vector3(),life:.22,max:.22,expand:true,grow:2.5})}}
+ for(let i=0;i<(fin?2:1);i++){const m=new THREE.Mesh(new THREE.RingGeometry(.55,.68,28,1,0,Math.PI*.75),new THREE.MeshBasicMaterial({color:0x9fefff,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));const side=fin?(i?-1:1):(combo===1?1:-1);m.position.set(side*.1,0,-1.1);m.rotation.z=side>0?.5:2.4;if(fin)m.scale.setScalar(1.35);camera.add(m);fx.push({mesh:m,vel:new THREE.Vector3(),life:.22,max:.22,expand:true,grow:2.5})}}
 
 function genjiDeflectFx(impact=false){
  // 튕겨내기 발동 시 전방 방벽/원형 보호막은 표시하지 않는다.
