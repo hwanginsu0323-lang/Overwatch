@@ -295,7 +295,7 @@ body.menu-open #mobile{display:none!important;visibility:hidden!important;pointe
 </style>
 </head>
 <body>
-<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-23</div>
+<div id="buildVersion" aria-label="게임 업데이트 버전"><span class="updateTag">UPDATED</span><b>BUILD</b> v2027.01.02-24</div>
 <div id="menu" class="mainMenu">
  <aside id="menuNav" aria-label="메인 메뉴">
   <div class="navBrand">HS<span>3D</span></div>
@@ -1564,18 +1564,34 @@ function ensureGenjiDragonSurge(){
  }
  const curve=new THREE.CatmullRomCurve3(pts);
  const body=new THREE.Mesh(new THREE.TubeGeometry(curve,96,.052,8,false),glow);body.renderOrder=998;group.add(body);
- // Dragon head: narrow snout, swept horns, cheek fins and luminous eyes.
- const head=new THREE.Group();head.position.copy(pts[0]);head.rotation.y=-.22;group.add(head);
- const skull=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),jade);skull.scale.set(1.12,.78,1.45);head.add(skull);
- const muzzle=new THREE.Mesh(new THREE.ConeGeometry(.115,.34,6,1),pale);muzzle.rotation.x=-Math.PI/2;muzzle.position.z=-.25;head.add(muzzle);
- const jaw=new THREE.Mesh(new THREE.BoxGeometry(.19,.055,.24),dark);jaw.position.set(0,-.105,-.20);head.add(jaw);
+ // Large frontal eastern-dragon face: broad crown, layered horns, glowing eyes,
+ // long whiskers and a visibly open jaw, matching the supplied reference.
+ const head=new THREE.Group();head.position.copy(pts[0]);head.rotation.y=-.10;head.scale.setScalar(1.48);group.add(head);
+ const skull=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),jade);skull.scale.set(1.42,1.02,1.28);head.add(skull);
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(.20,10,8),pale);crown.scale.set(1.30,.50,.86);crown.position.set(0,.17,.015);head.add(crown);
+ const snout=new THREE.Mesh(new THREE.ConeGeometry(.155,.43,8,1),pale);snout.rotation.x=-Math.PI/2;snout.position.set(0,-.015,-.30);head.add(snout);
+ const nose=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),jade);nose.scale.set(1.18,.62,.72);nose.position.set(0,.035,-.43);head.add(nose);
+ const mouth=new THREE.Mesh(new THREE.BoxGeometry(.205,.105,.19),dark);mouth.position.set(0,-.155,-.36);head.add(mouth);
+ const lowerJaw=new THREE.Mesh(new THREE.BoxGeometry(.245,.085,.27),pale);lowerJaw.position.set(0,-.235,-.30);lowerJaw.rotation.x=-.12;head.add(lowerJaw);
+ const chin=new THREE.Mesh(new THREE.ConeGeometry(.09,.22,7,1),jade);chin.rotation.x=-Math.PI/2;chin.position.set(0,-.245,-.48);head.add(chin);
+ // Brow ridges and luminous eye sockets frame the bright yellow eyes.
  for(const side of [-1,1]){
-  const eye=new THREE.Mesh(new THREE.SphereGeometry(.027,8,6),glow);eye.position.set(side*.13,.035,-.13);head.add(eye);
-  const horn=new THREE.Mesh(new THREE.ConeGeometry(.052,.48,5,1),pale);horn.position.set(side*.13,.24,.02);horn.rotation.set(-.62,0,side*-.38);head.add(horn);
-  const whiskerCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.12,-.04,-.22),new THREE.Vector3(side*.32,-.12,-.35),new THREE.Vector3(side*.52,-.03,-.55)]);
-  head.add(new THREE.Mesh(new THREE.TubeGeometry(whiskerCurve,20,.012,5,false),pale));
-  const cheek=new THREE.Mesh(new THREE.ConeGeometry(.055,.30,5,1),jade);cheek.position.set(side*.17,-.10,-.08);cheek.rotation.z=side*.9;head.add(cheek);
+  const socket=new THREE.Mesh(new THREE.SphereGeometry(.075,9,7),dark);socket.scale.set(1.12,.70,.52);socket.position.set(side*.145,.105,-.205);head.add(socket);
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.047,10,8),glow);eye.scale.set(1.22,.72,.55);eye.position.set(side*.145,.112,-.235);head.add(eye);
+  const pupil=new THREE.Mesh(new THREE.BoxGeometry(.012,.052,.018),dark);pupil.position.set(side*.145,.112,-.267);head.add(pupil);
+  const brow=new THREE.Mesh(new THREE.ConeGeometry(.075,.27,6,1),pale);brow.position.set(side*.15,.205,-.10);brow.rotation.set(-.55,0,side*-.55);head.add(brow);
+  // Large swept-back crown horns and layered cheek fins.
+  const horn=new THREE.Mesh(new THREE.ConeGeometry(.085,.56,7,1),pale);horn.position.set(side*.22,.30,.08);horn.rotation.set(-.48,0,side*-.48);head.add(horn);
+  const rearHorn=new THREE.Mesh(new THREE.ConeGeometry(.052,.38,6,1),jade);rearHorn.position.set(side*.29,.18,.19);rearHorn.rotation.set(-.72,0,side*-.72);head.add(rearHorn);
+  for(let k=0;k<2;k++){const fin=new THREE.Mesh(new THREE.ConeGeometry(.075,.30-k*.045,6,1),k?pale:jade);fin.position.set(side*(.23+k*.045),-.015-k*.105,.02);fin.rotation.set(-.35,0,side*(.9+k*.12));head.add(fin);}
+  const whiskerCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.17,-.105,-.38),new THREE.Vector3(side*.38,-.13,-.42),new THREE.Vector3(side*.62,-.015,-.50),new THREE.Vector3(side*.82,.12,-.62)]);
+  head.add(new THREE.Mesh(new THREE.TubeGeometry(whiskerCurve,28,.018,6,false),pale));
+  const whiskerTip=new THREE.Mesh(new THREE.ConeGeometry(.025,.13,5,1),pale);whiskerTip.position.set(side*.82,.12,-.62);whiskerTip.rotation.z=side*-1.15;head.add(whiskerTip);
+  const cheekPlate=new THREE.Mesh(new THREE.SphereGeometry(.12,9,7),pale);cheekPlate.scale.set(.55,1.25,.62);cheekPlate.position.set(side*.22,-.12,-.20);head.add(cheekPlate);
+  const nostril=new THREE.Mesh(new THREE.SphereGeometry(.018,7,6),dark);nostril.position.set(side*.055,.055,-.49);head.add(nostril);
  }
+ // Layered forehead crest gives the silhouette the broad, spiked crown seen in the reference.
+ for(let k=0;k<3;k++){const crest=new THREE.Mesh(new THREE.ConeGeometry(.095-k*.012,.25+k*.035,6,1),k===1?pale:jade);crest.position.set((k-1)*.13,.31,.02+k*.025);crest.rotation.z=(k-1)*-.38;head.add(crest);}
  // A tapered tail plume and small dorsal fins emphasize the serpentine motion.
  for(let i=3;i<22;i+=2){
   const p=pts[i],fin=new THREE.Mesh(new THREE.ConeGeometry(.045,.20*(1-i/30),5,1),pale);
